@@ -1,0 +1,24 @@
+{
+  "meta": {
+    "version": "1.0.0",
+    "exported_at": "2025-10-11T12:17:12.417Z",
+    "exported_by": "Test"
+  },
+  "device_templates": {
+    "WATER_GATE_v1": {
+      "measurement": "WATER_GATE",
+      "type": null,
+      "version": 1,
+      "sensors": {}
+    }
+  },
+  "stations": {
+    "TestStation001": {
+      "devices": [],
+      "mqtt_targets": [
+        "test"
+      ],
+      "simulate_mode": true
+    }
+  }
+}

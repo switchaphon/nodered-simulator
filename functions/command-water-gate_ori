@@ -1,0 +1,70 @@
+const DEBUG = false;
+
+if (DEBUG) {
+node.warn("Incoming payload: " + JSON.stringify(msg.payload, null, 2));
+}  
+ 
+// Get current flow context key
+const stationPrefix = msg.payload.stationCode.toUpperCase();
+const commuId = msg.payload.serial.split('-')[2];
+const ctxPrefix = `prev_${msg.payload.serial}`;
+
+if (DEBUG) {
+    node.warn("Handle WATER_GATE :" + JSON.stringify({
+        stationPrefix: stationPrefix,
+        serial: msg.payload.serial,
+        commuId: commuId,
+        ctxPrefix: ctxPrefix
+    }, null, 2));
+}
+
+// Get SENSOR_DOOR_LEVEL as new command flow context for simulation
+const currentDoorLevel = flow.get(ctxPrefix + "_SENSOR_DOOR_LEVEL");
+const statusFullyOpen = flow.get(ctxPrefix + "_STATUS_FULLY_OPEN");
+const statusFullyClose = flow.get(ctxPrefix + "_STATUS_FULLY_CLOSE");
+
+// Check for any errors
+let hasError = false;
+const ctxError = `${ctxPrefix}_ERROR`;
+const errorValue = flow.get(ctxError);
+
+if (errorValue === 1) {
+    hasError = true;
+    node.warn('Found ' + ctxError)
+} else {
+    hasError = false;
+    node.warn('Not found ' + ctxError)
+}
+
+// Prepare ACK messages
+let ack_messages = [];
+let commandStatus = null;
+
+if (!hasError) {
+    // Update SENSOR_TARGET_DOOR_LEVEL as target by new command flow context for simulation
+    flow.set(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL", msg.payload.target_door_level);
+    commandStatus = 'SUCCESS';
+} else {
+    commandStatus = 'ERROR';
+}
+
+const ack = {
+    id: msg.payload.id,
+    status_command: commandStatus,
+    serial: msg.payload.serial,
+    stationCode: msg.payload.stationCode,
+    measurement: "WATER_GATE",
+    timestamp: Date.now(),
+    target_door_level: msg.payload.target_door_level,
+    sensor_door_level: currentDoorLevel,
+    status_fully_open: statusFullyOpen,
+    status_fully_close: statusFullyClose
+
+};
+
+ack_messages.push({
+    topic: `data_ack/${msg.payload.stationCode.toLowerCase()}/${msg.payload.measurement.toLowerCase()}`,
+    payload: ack,
+});
+
+return ack_messages;

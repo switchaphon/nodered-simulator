@@ -14,8 +14,8 @@
  * - Final status sent after Phase 2 KEEPALIVEs
  */
 
-const DEBUG = true;
-const CODE_VERSION = "v4.2-STREAM-BEFORE-ACK-2025-10-27";
+const DEBUG = false;
+const CODE_VERSION = "v4.3-MACHINE-NOT-FOUND-2025-10-27";
 
 /**
  * Send acknowledgment message to data_ack topic
@@ -151,6 +151,20 @@ const stationPrefix = msg.payload.stationCode.toUpperCase();
 const commuId = msg.payload.serial.split('-')[2];
 const ctxPrefix = `prev_${msg.payload.serial}`;
 
+// ===== STATION FILTERING (HARDCODED FOR TESTING) =====
+// TODO: Remove or update this filter before production deployment
+const ALLOWED_STATIONS = ["STATION888"]; // Add your test stations here
+
+if (!ALLOWED_STATIONS.includes(stationPrefix)) {
+    if (DEBUG) {
+        node.warn(`[${executionId}] FILTERED: Station ${stationPrefix} not in allowed list [${ALLOWED_STATIONS.join(', ')}]`);
+        node.warn(`[${executionId}] Command ignored - no response sent`);
+    }
+    return null; // Ignore command silently (no ACK sent)
+}
+
+if (DEBUG) node.warn(`[${executionId}] Station ${stationPrefix} is allowed - processing command`);
+
 const mode = flow.get(`${ctxPrefix}_MODE`) || 'NORMAL';
 if (DEBUG) node.warn(`[${executionId}] Locked MODE: ${mode}`);
 
@@ -160,6 +174,38 @@ if (!msg.payload.status || msg.payload.status !== 'CREATED') {
     sendAck('WRONG_COMMAND', 0, executionId);
     return null;
 }
+
+// ===== DEVICE/MACHINE VALIDATION =====
+// Check if device exists before processing command
+const stations = flow.get("_stations");
+const stationConfig = stations?.[msg.payload.stationCode.toLowerCase()];
+
+if (!stationConfig) {
+    node.warn(`[${executionId}] Station ${msg.payload.stationCode} not found in configuration`);
+    sendAck('MACHINE_NOT_FOUND', 0, executionId);
+    return null;
+}
+
+const serialParts = msg.payload.serial.split('-');
+const deviceCommuId = serialParts.slice(1).join('-');
+
+let deviceExists = false;
+if (stationConfig.devices && Array.isArray(stationConfig.devices)) {
+    for (const device of stationConfig.devices) {
+        if (device.commu_id === deviceCommuId) {
+            deviceExists = true;
+            break;
+        }
+    }
+}
+
+if (!deviceExists) {
+    node.warn(`[${executionId}] Device/Machine ${deviceCommuId} not found in station ${msg.payload.stationCode}`);
+    sendAck('MACHINE_NOT_FOUND', 0, executionId);
+    return null;
+}
+
+if (DEBUG) node.warn(`[${executionId}] Device ${deviceCommuId} found in station ${msg.payload.stationCode}`);
 
 // ===== CHECK ERROR STATUS =====
 let hasError = false;

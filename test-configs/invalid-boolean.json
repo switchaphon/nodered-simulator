@@ -1,0 +1,32 @@
+{
+  "meta": {
+    "version": "1.0.0",
+    "exported_at": "2025-10-11T12:17:12.486Z",
+    "exported_by": "Test"
+  },
+  "device_templates": {
+    "WATER_GATE_v1": {
+      "measurement": "WATER_GATE",
+      "type": null,
+      "version": 1,
+      "sensors": {}
+    }
+  },
+  "stations": {
+    "teststation": {
+      "devices": [
+        {
+          "template": "WATER_GATE_v1",
+          "id": "test-001",
+          "commu_id": "001-GATE",
+          "offline": "false",
+          "offline_sensors": []
+        }
+      ],
+      "mqtt_targets": [
+        "test"
+      ],
+      "simulate_mode": "true"
+    }
+  }
+}

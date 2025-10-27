@@ -1,0 +1,48 @@
+{
+  "meta": {
+    "version": "1.0.0",
+    "exported_at": "2025-10-11T12:17:12.382Z",
+    "exported_by": "Test"
+  },
+  "device_templates": {
+    "WATER_LEVEL_SENSOR_v1": {
+      "measurement": "MEASUREMENT_DEVICE",
+      "type": "WATER_LEVEL",
+      "version": 1,
+      "sensors": {
+        "SENSOR_WATER_LEVEL": {
+          "min": 0,
+          "max": 10
+        }
+      }
+    }
+  },
+  "stations": {
+    "teststation": {
+      "devices": [
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "test-001",
+          "commu_id": "001-WATERLEVEL",
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "situation": [
+                {
+                  "from": "7:00",
+                  "to": "11:00",
+                  "case": "up"
+                }
+              ]
+            }
+          },
+          "offline": false,
+          "offline_sensors": []
+        }
+      ],
+      "mqtt_targets": [
+        "test"
+      ],
+      "simulate_mode": true
+    }
+  }
+}
