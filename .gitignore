@@ -1,0 +1,95 @@
+# Node-RED Simulator - .gitignore
+
+# ==========================================
+# Node.js / NPM
+# ==========================================
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# ==========================================
+# Node-RED Runtime Files
+# ==========================================
+# Runtime configuration (contains sensitive data)
+.config.*.json
+.config.*.json.backup
+
+# Flow backups
+*.backup
+.simulator_flow.json.backup
+
+# ==========================================
+# Managed Configuration
+# ==========================================
+# Exclude actual config, keep example
+managed_config.json
+
+# ==========================================
+# Temporary & Backup Files
+# ==========================================
+backup_*/
+*.tmp
+*.temp
+*.log
+*.pid
+
+# ==========================================
+# IDE & Editor Files
+# ==========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ==========================================
+# Operating System Files
+# ==========================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Desktop.ini
+
+# ==========================================
+# Claude Code
+# ==========================================
+.claude/
+
+# ==========================================
+# Python
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+
+# ==========================================
+# Test & Development
+# ==========================================
+test-results/
+coverage/
+.nyc_output/
+
+# ==========================================
+# Environment Variables
+# ==========================================
+.env
+.env.local
+.env.*.local
+
+# ==========================================
+# Git
+# ==========================================
+*.orig
