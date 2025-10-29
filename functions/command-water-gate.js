@@ -5,9 +5,99 @@
  */
 
 const DEBUG = false;
-const CODE_VERSION = "v3.0-NO-SETTIMEOUT-2024-10-24";
+const CODE_VERSION = "v4.0-COMPLETE-2025-10-28";
 
-function sendAck(status, execId) {
+/**
+ * Trigger data_stream publish by sending message to simulation nodes
+ */
+function triggerDataStreamPublish(stationId, serial, measurement, delayMs, execId) {
+    const stations = flow.get("_stations");
+    const stationConfig = stations[stationId.toLowerCase()];
+
+    if (!stationConfig) {
+        node.warn(`[${execId}] Station ${stationId} not found in configuration`);
+        return;
+    }
+
+    const simulateMode = stationConfig.simulate_mode ?? true;
+    const serialParts = serial.split('-');
+    // commuId is the combination of parts [1] and [2]: "001-WATERGATE"
+    const commuId = serialParts.slice(1).join('-');
+
+    if (DEBUG) node.warn(`[${execId}] Looking for device with commu_id: ${commuId} in station ${stationId}`);
+
+    let deviceConfig = null;
+    for (const device of stationConfig.devices) {
+        if (device.commu_id === commuId) {
+            deviceConfig = device;
+            break;
+        }
+    }
+
+    if (!deviceConfig) {
+        node.warn(`[${execId}] Device ${commuId} not found in station ${stationId}`);
+        return;
+    }
+
+    const deviceTemplates = flow.get("_device_templates");
+    const template = deviceTemplates[deviceConfig.template];
+
+    if (!template) {
+        if (DEBUG) node.warn(`[${execId}] Template ${deviceConfig.template} not found`);
+        return;
+    }
+
+    const overridedSensors = {};
+    const tmplSensors = template.sensors || {};
+    const override = deviceConfig.override_sensors || {};
+
+    for (let sensorKey in tmplSensors) {
+        if (Array.isArray(deviceConfig.offline_sensors) && deviceConfig.offline_sensors.includes(sensorKey)) {
+            continue;
+        }
+        const templateSensor = tmplSensors[sensorKey] || {};
+        const overrideSensor = override[sensorKey] || {};
+        overridedSensors[sensorKey] = { ...templateSensor, ...overrideSensor };
+    }
+
+    const triggerMsg = {
+        payload: {
+            station_id: stationId.toLowerCase(),
+            measurement: measurement,
+            type: template.type || null,
+            devices: {
+                [commuId]: {
+                    id: deviceConfig.id,
+                    template: deviceConfig.template,
+                    override_sensors: overridedSensors,
+                    offline: false,
+                    offline_sensors: deviceConfig.offline_sensors || []
+                }
+            },
+            area: stationConfig.area ?? null,
+            runoff: stationConfig.runoff ?? null,
+            rain_to_rise_delay: stationConfig.rain_to_rise_delay ?? null,
+            passive_drainage_rate: stationConfig.passive_drainage_rate ?? null,
+            mqtt_targets: stationConfig.mqtt_targets ?? [],
+            simulate_mode: simulateMode
+        }
+    };
+
+    if (DEBUG) node.warn(`[${execId}] Successfully prepared data_stream trigger for device ${commuId}`);
+
+    setTimeout(() => {
+        node.send([null, triggerMsg]);
+        if (DEBUG) node.warn(`[${execId}] [t+${delayMs}ms] Triggered data_stream (simulate_mode: ${simulateMode})`);
+    }, delayMs);
+}
+
+function sendAck(status, delayMs, execId) {
+    // Read dynamic values from flow context (will be updated during ACKNOWLEDGE loop)
+    const ctxPrefix = `prev_${msg.payload.serial}`;
+    const currentDoorLevel = flow.get(ctxPrefix + "_SENSOR_DOOR_LEVEL");
+    const statusFullyOpen = flow.get(ctxPrefix + "_STATUS_FULLY_OPEN");
+    const statusFullyClose = flow.get(ctxPrefix + "_STATUS_FULLY_CLOSE");
+
     const ack = {
         id: msg.payload.id,
         status_command: status,
@@ -27,23 +117,74 @@ function sendAck(status, execId) {
         payload: ack
     };
 
-    node.send(ackMsg);
-    if (DEBUG) node.warn(`[${execId}] Sent ACK: ${status}`);
+    if (delayMs) {
+        setTimeout(() => {
+            node.send([ackMsg, null]);
+            if (DEBUG) node.warn(`[${execId}] [t+${delayMs}ms] Sent ACK: ${status}`);
+        }, delayMs);
+    } else {
+        node.send([ackMsg, null]);
+        if (DEBUG) node.warn(`[${execId}] [t+0ms] Sent ACK: ${status}`);
+    }
 }
 
 // Generate unique execution ID for tracking
 const executionId = `${msg.payload.id}_${Date.now()}`;
 
 if (DEBUG) {
-    node.warn("Incoming payload: " + JSON.stringify(msg.payload, null, 2));
+    node.warn(`\n========================================`);
+    node.warn(`=== Command WATER_GATE Received ===`);
     node.warn(`CODE VERSION: ${CODE_VERSION}`);
     node.warn(`Execution ID: ${executionId}`);
+    node.warn("Payload: " + JSON.stringify(msg.payload, null, 2));
 }
+
+// ===== STATUS VALIDATION =====
+if (!msg.payload.status || msg.payload.status !== 'CREATED') {
+    if (DEBUG) node.warn(`[${executionId}] Invalid status: ${msg.payload.status} (expected: CREATED)`);
+    sendAck('WRONG_COMMAND', 0, executionId);
+    return null;
+}
+
+// ===== STATION VALIDATION =====
+const stations = flow.get("_stations");
+const stationConfig = stations?.[msg.payload.stationCode.toLowerCase()];
+
+if (!stationConfig) {
+    node.warn(`[${executionId}] Station ${msg.payload.stationCode} not found in configuration`);
+    sendAck('MACHINE_NOT_FOUND', 0, executionId);
+    return null;
+}
+
+// ===== DEVICE/MACHINE VALIDATION =====
+const serialParts = msg.payload.serial.split('-');
+const deviceCommuId = serialParts.slice(1).join('-');
+
+let deviceExists = false;
+if (stationConfig.devices && Array.isArray(stationConfig.devices)) {
+    for (const device of stationConfig.devices) {
+        if (device.commu_id === deviceCommuId) {
+            deviceExists = true;
+            break;
+        }
+    }
+}
+
+if (!deviceExists) {
+    node.warn(`[${executionId}] Device/Machine ${deviceCommuId} not found in station ${msg.payload.stationCode}`);
+    sendAck('MACHINE_NOT_FOUND', 0, executionId);
+    return null;
+}
+
+if (DEBUG) node.warn(`[${executionId}] Device ${deviceCommuId} found in station ${msg.payload.stationCode}`);
 
 // Get current flow context key
 const stationPrefix = msg.payload.stationCode.toUpperCase();
 const commuId = msg.payload.serial.split('-')[2];
 const ctxPrefix = `prev_${msg.payload.serial}`;
+
+// Tolerance constant used throughout the code (for initialization and ACKNOWLEDGE loop)
+const tolerance = 1; // cm
 
 if (DEBUG) {
     node.warn("Handle WATER_GATE :" + JSON.stringify({
@@ -54,10 +195,20 @@ if (DEBUG) {
     }, null, 2));
 }
 
-// Get SENSOR_DOOR_LEVEL as new command flow context for simulation
-const currentDoorLevel = flow.get(ctxPrefix + "_SENSOR_DOOR_LEVEL");
-const statusFullyOpen = flow.get(ctxPrefix + "_STATUS_FULLY_OPEN");
-const statusFullyClose = flow.get(ctxPrefix + "_STATUS_FULLY_CLOSE");
+// Calculate initial STATUS_FULLY_OPEN and STATUS_FULLY_CLOSE based on current door position
+// These are sensor readings that reflect physical gate position at command start
+const initialDoorLevel = flow.get(ctxPrefix + "_SENSOR_DOOR_LEVEL") || 0;
+const initialGateHeight = flow.get(ctxPrefix + "_GATE_HEIGHT") || 100;
+
+const initialFullyOpen = initialDoorLevel >= initialGateHeight ? 1 : 0;
+const initialFullyClose = initialDoorLevel <= tolerance ? 1 : 0;
+
+flow.set(ctxPrefix + "_STATUS_FULLY_OPEN", initialFullyOpen);
+flow.set(ctxPrefix + "_STATUS_FULLY_CLOSE", initialFullyClose);
+
+if (DEBUG) {
+    node.warn(`[${executionId}] Initial gate status: door=${initialDoorLevel}cm, fullyOpen=${initialFullyOpen}, fullyClose=${initialFullyClose}`);
+}
 
 //--
 
@@ -95,37 +246,371 @@ if (DEBUG) {
 
 //--
 
-// === Case: DISCARDED / INTERRUPT before INITIATED === //
-if (mode === 'DISCARDED' || mode === 'INTERRUPT') {
-    sendAck(mode, executionId);
-    if (DEBUG) node.warn(`[${executionId}] Path: ${mode} → Final status sent`);
+// ===== GENERATE RANDOM KEEPALIVE COUNTS =====
+const phase1Count = Math.floor(Math.random() * 3) + 1; // 1, 2, or 3
+
+if (DEBUG) {
+    node.warn(`[${executionId}] Random KEEPALIVE count for Phase 1: ${phase1Count}`);
+}
+
+// ===== PHASE 1: SEND KEEPALIVEs (every 3 seconds) =====
+for (let i = 0; i < phase1Count; i++) {
+    sendAck('KEEPALIVE', i * 3000, executionId);
+}
+
+const phase1End = phase1Count * 3000;
+
+if (DEBUG) {
+    node.warn(`[${executionId}] Phase 1 ends at t+${phase1End}ms`);
+}
+
+// ===== CHECKPOINT 1: EARLY TERMINATION (INTERRUPT1, TIMEOUT1, DISCARDED) =====
+if (mode === 'INTERRUPT1') {
+    sendAck('INTERRUPT', phase1End + 3000, executionId);
+    if (DEBUG) node.warn(`[${executionId}] Path: INTERRUPT1 → Final at t+${phase1End + 3000}ms`);
+    if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
     return null;
 }
 
-// === Send INITIATED immediately === //
-sendAck("INITIATED", executionId);
+if (mode === 'TIMEOUT1') {
+    sendAck('TIMEOUT', phase1End + 3000, executionId);
+    if (DEBUG) node.warn(`[${executionId}] Path: TIMEOUT1 → Final at t+${phase1End + 3000}ms`);
+    if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
+    return null;
+}
 
-// === Send final result immediately === //
-if (mode === 'INTERRUPT') {
-    sendAck("INTERRUPT", executionId);
-    if (DEBUG) node.warn(`[${executionId}] Final status: INTERRUPT`);
-} else if (mode === 'TIMEOUT') {
-    sendAck("TIMEOUT", executionId);
-    if (DEBUG) node.warn(`[${executionId}] Final status: TIMEOUT`);
-} else {
-    // NORMAL mode
-    if (!hasError) {
-        flow.set(ctxPrefix + "_STATUS_GATE_ON", msg.payload.target_door_level);
-        sendAck("SUCCESS", executionId);
-        if (DEBUG) node.warn(`[${executionId}] Final status: SUCCESS`);
+if (mode === 'DISCARDED') {
+    sendAck('DISCARDED', phase1End + 3000, executionId);
+    if (DEBUG) node.warn(`[${executionId}] Path: DISCARDED → Final at t+${phase1End + 3000}ms`);
+    if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
+    return null;
+}
+
+// ===== SEND INITIATED STATUS =====
+if (DEBUG) {
+    node.warn(`[${executionId}] Path: Complex (${mode}) → Proceeding to INITIATED`);
+}
+
+sendAck('INITIATED', phase1End + 3000, executionId);
+
+// ===== GENERATE PHASE 2 KEEPALIVE COUNT =====
+const phase2Count = Math.floor(Math.random() * 3) + 1; // 1, 2, or 3
+
+if (DEBUG) {
+    node.warn(`[${executionId}] Random KEEPALIVE count for Phase 2: ${phase2Count}`);
+}
+
+// ===== PHASE 2: SEND KEEPALIVEs (every 3 seconds after INITIATED) =====
+for (let i = 0; i < phase2Count; i++) {
+    sendAck('KEEPALIVE', phase1End + 3000 + (i * 3000), executionId);
+}
+
+const phase2End = phase1End + 3000 + (phase2Count * 3000);
+
+if (DEBUG) {
+    node.warn(`[${executionId}] Phase 2 ends at t+${phase2End}ms`);
+}
+
+// ===== CHECKPOINT 2: PRE-MOVEMENT CHECKS (INTERRUPT2, TIMEOUT2, ERROR) =====
+
+if (mode === 'INTERRUPT2') {
+    sendAck('INTERRUPT', phase2End + 3000, executionId);
+    if (DEBUG) node.warn(`[${executionId}] Path: INTERRUPT2 → Final at t+${phase2End + 3000}ms`);
+    if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
+    return null;
+}
+
+if (mode === 'TIMEOUT2') {
+    sendAck('TIMEOUT', phase2End + 3000, executionId);
+    if (DEBUG) node.warn(`[${executionId}] Path: TIMEOUT2 → Final at t+${phase2End + 3000}ms`);
+    if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
+    return null;
+}
+
+// PRE-MOVEMENT ERROR CHECK
+if (hasError) {
+    sendAck('ERROR', phase2End + 3000, executionId);
+    if (DEBUG) node.warn(`[${executionId}] Path: ERROR (pre-movement) → Final at t+${phase2End + 3000}ms`);
+    if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
+    return null;
+}
+
+// ===== PHASE 3: ACKNOWLEDGE LOOP (Gate Movement Simulation) =====
+
+if (DEBUG) {
+    node.warn(`[${executionId}] Passed all pre-movement checks → Proceeding to ACKNOWLEDGE loop`);
+}
+
+// Initialize door level simulation
+let currentDelay = phase2End + 3000;
+let currentDoorLevel = flow.get(ctxPrefix + "_SENSOR_DOOR_LEVEL") || 0;
+const targetDoorLevel = msg.payload.target_door_level;
+// tolerance is already defined at the top of the code (line 187)
+// step will be calculated randomly for each iteration inside the loop
+const gateHeight = flow.get(ctxPrefix + "_GATE_HEIGHT") || 100;
+
+// Store target door level for simulation
+flow.set(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL", targetDoorLevel);
+
+if (DEBUG) {
+    node.warn(`[${executionId}] ACKNOWLEDGE loop initialization:`);
+    node.warn(`  - currentDoorLevel: ${currentDoorLevel} cm`);
+    node.warn(`  - targetDoorLevel: ${targetDoorLevel} cm`);
+    node.warn(`  - tolerance: ${tolerance} cm`);
+    node.warn(`  - step: random 10-20 cm per iteration`);
+    node.warn(`  - gateHeight: ${gateHeight} cm`);
+}
+
+let iterationCount = 0;
+const maxIterations = 100; // Safety limit
+
+// Flag to track if execution was interrupted during ACKNOWLEDGE loop
+let wasInterrupted = false;
+
+// ACKNOWLEDGE loop: simulate gate movement
+while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCount < maxIterations) {
+    // Calculate random step for this iteration (10-20 cm)
+    const step = Math.floor(Math.random() * 11) + 10;
+
+    // Calculate next door position
+    let nextDoorLevel;
+    let statusGateOn;
+
+    if (targetDoorLevel > currentDoorLevel) {
+        // Opening (moving up)
+        nextDoorLevel = Math.min(currentDoorLevel + step, targetDoorLevel);
+        statusGateOn = 1; // opening
     } else {
-        sendAck("ERROR", executionId);
-        if (DEBUG) node.warn(`[${executionId}] Final status: ERROR`);
+        // Closing (moving down)
+        nextDoorLevel = Math.max(currentDoorLevel - step, targetDoorLevel);
+        statusGateOn = 2; // closing
     }
+
+    // Capture values for setTimeout closure
+    const doorLevelForThisIteration = nextDoorLevel;
+    const gateStatusForThisIteration = statusGateOn;
+    const stepForThisIteration = step;
+    const previousDoorLevel = currentDoorLevel; // Save current position before movement
+    const delayForThisIteration = currentDelay;
+    const iterationNumber = iterationCount + 1;
+
+    // Random check timing: interruption can occur at any point during this 3s iteration (0-3000ms)
+    const randomCheckDelay = Math.floor(Math.random() * 3001); // 0-3000ms
+
+    // Schedule interruption check at random time during this iteration
+    setTimeout(() => {
+        // Check if execution was already interrupted by a previous iteration
+        if (wasInterrupted) {
+            if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration + randomCheckDelay}ms] Skipping check #${iterationNumber} - already interrupted`);
+            return;
+        }
+
+        // ===== CHECKPOINT 3: DURING-MOVEMENT CHECKS (at random time) =====
+
+        // Check for errors that occurred during movement
+        const errorValue = flow.get(ctxPrefix + "_ERROR") || 0;
+        if (errorValue === 1) {
+            if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration + randomCheckDelay}ms] ERROR detected during movement at iteration #${iterationNumber} (gate stops at ${previousDoorLevel}cm)`);
+
+            // Set flag to prevent SUCCESS from being sent
+            wasInterrupted = true;
+
+            // Gate stopped at PREVIOUS position (before this movement would have occurred)
+            flow.set(ctxPrefix + "_SENSOR_DOOR_LEVEL", previousDoorLevel);
+            flow.set(ctxPrefix + "_STATUS_GATE_ON", 0);
+
+            // Set target = current to tell simulation to stop moving
+            flow.set(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL", previousDoorLevel);
+
+            // Update fully open/close status based on where gate stopped
+            const fullyOpen = previousDoorLevel >= gateHeight ? 1 : 0;
+            const fullyClose = previousDoorLevel <= tolerance ? 1 : 0;
+            flow.set(ctxPrefix + "_STATUS_FULLY_OPEN", fullyOpen);
+            flow.set(ctxPrefix + "_STATUS_FULLY_CLOSE", fullyClose);
+
+            // Trigger data_stream with current partial position
+            triggerDataStreamPublish(
+                msg.payload.stationCode,
+                msg.payload.serial,
+                msg.payload.measurement,
+                1000,  // 1 second delay
+                executionId
+            );
+
+            // Send ERROR after data_stream
+            setTimeout(() => {
+                sendAck('ERROR', 0, executionId);
+            }, 2000); // 2 seconds (1s after data_stream)
+
+            return; // Stop further processing
+        }
+
+        // Check for INTERRUPT3
+        const currentMode = flow.get(ctxPrefix + "_MODE") || 'NORMAL';
+        if (currentMode === 'INTERRUPT3') {
+            if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration + randomCheckDelay}ms] INTERRUPT3 detected during movement at iteration #${iterationNumber} (gate stops at ${previousDoorLevel}cm)`);
+
+            // Set flag to prevent SUCCESS from being sent
+            wasInterrupted = true;
+
+            // Gate stopped at PREVIOUS position (before this movement would have occurred)
+            flow.set(ctxPrefix + "_SENSOR_DOOR_LEVEL", previousDoorLevel);
+            flow.set(ctxPrefix + "_STATUS_GATE_ON", 0);
+
+            // Set target = current to tell simulation to stop moving
+            flow.set(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL", previousDoorLevel);
+
+            // Update fully open/close status based on where gate stopped
+            const fullyOpen = previousDoorLevel >= gateHeight ? 1 : 0;
+            const fullyClose = previousDoorLevel <= tolerance ? 1 : 0;
+            flow.set(ctxPrefix + "_STATUS_FULLY_OPEN", fullyOpen);
+            flow.set(ctxPrefix + "_STATUS_FULLY_CLOSE", fullyClose);
+
+            // Trigger data_stream with current partial position
+            triggerDataStreamPublish(
+                msg.payload.stationCode,
+                msg.payload.serial,
+                msg.payload.measurement,
+                1000,  // 1 second delay
+                executionId
+            );
+
+            // Send INTERRUPT after data_stream
+            setTimeout(() => {
+                sendAck('INTERRUPT', 0, executionId);
+            }, 2000); // 2 seconds (1s after data_stream)
+
+            return; // Stop further processing
+        }
+
+        // Check for TIMEOUT3
+        if (currentMode === 'TIMEOUT3') {
+            if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration + randomCheckDelay}ms] TIMEOUT3 detected during movement at iteration #${iterationNumber} (gate stops at ${previousDoorLevel}cm)`);
+
+            // Set flag to prevent SUCCESS from being sent
+            wasInterrupted = true;
+
+            // Gate stopped at PREVIOUS position (before this movement would have occurred)
+            flow.set(ctxPrefix + "_SENSOR_DOOR_LEVEL", previousDoorLevel);
+            flow.set(ctxPrefix + "_STATUS_GATE_ON", 0);
+
+            // Set target = current to tell simulation to stop moving
+            flow.set(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL", previousDoorLevel);
+
+            // Update fully open/close status based on where gate stopped
+            const fullyOpen = previousDoorLevel >= gateHeight ? 1 : 0;
+            const fullyClose = previousDoorLevel <= tolerance ? 1 : 0;
+            flow.set(ctxPrefix + "_STATUS_FULLY_OPEN", fullyOpen);
+            flow.set(ctxPrefix + "_STATUS_FULLY_CLOSE", fullyClose);
+
+            // Trigger data_stream with current partial position
+            triggerDataStreamPublish(
+                msg.payload.stationCode,
+                msg.payload.serial,
+                msg.payload.measurement,
+                1000,  // 1 second delay
+                executionId
+            );
+
+            // Send TIMEOUT after data_stream
+            setTimeout(() => {
+                sendAck('TIMEOUT', 0, executionId);
+            }, 2000); // 2 seconds (1s after data_stream)
+
+            return; // Stop further processing
+        }
+
+        // ===== NO INTERRUPTION - PROCEED WITH NORMAL MOVEMENT =====
+        // If we reach here, no interruption occurred, so gate moves to new position
+
+        // Update flow context (gate has moved to this position)
+        flow.set(ctxPrefix + "_SENSOR_DOOR_LEVEL", doorLevelForThisIteration);
+        flow.set(ctxPrefix + "_STATUS_GATE_ON", gateStatusForThisIteration);
+
+        // Update STATUS_FULLY_OPEN and STATUS_FULLY_CLOSE based on new position
+        const currentFullyOpen = doorLevelForThisIteration >= gateHeight ? 1 : 0;
+        const currentFullyClose = doorLevelForThisIteration <= tolerance ? 1 : 0;
+        flow.set(ctxPrefix + "_STATUS_FULLY_OPEN", currentFullyOpen);
+        flow.set(ctxPrefix + "_STATUS_FULLY_CLOSE", currentFullyClose);
+
+    }, delayForThisIteration + randomCheckDelay);
+
+    // Schedule ACKNOWLEDGE at exactly 3s mark (regardless of when interruption check happened)
+    setTimeout(() => {
+        if (wasInterrupted) {
+            if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration}ms] Skipping ACKNOWLEDGE #${iterationNumber} - interrupted`);
+            return;
+        }
+
+        // Send ACKNOWLEDGE with current door level
+        sendAck('ACKNOWLEDGE', 0, executionId);
+
+        if (DEBUG) {
+            node.warn(`[${executionId}] [t+${delayForThisIteration}ms] ACKNOWLEDGE #${iterationNumber}: door ${doorLevelForThisIteration}cm (step: ${stepForThisIteration}cm), status ${gateStatusForThisIteration} (${gateStatusForThisIteration === 1 ? 'opening' : 'closing'})`);
+        }
+
+    }, delayForThisIteration);
+
+    // Update for next iteration
+    currentDoorLevel = nextDoorLevel;
+    currentDelay += 3000;
+    iterationCount++;
 }
 
 if (DEBUG) {
-    node.warn(`[${executionId}] === Command Processing Complete ===\n`);
+    node.warn(`[${executionId}] ACKNOWLEDGE loop will run ${iterationCount} iterations`);
+    node.warn(`[${executionId}] Final door level will be: ${currentDoorLevel} cm`);
+    node.warn(`[${executionId}] ACKNOWLEDGE loop ends at t+${currentDelay}ms`);
 }
+
+// ===== FINAL STATUS (After ACKNOWLEDGE loop completes successfully) =====
+
+setTimeout(() => {
+    // Check if execution was interrupted during ACKNOWLEDGE loop
+    if (wasInterrupted) {
+        if (DEBUG) {
+            node.warn(`[${executionId}] Execution was interrupted - skipping SUCCESS`);
+        }
+        return; // Don't send SUCCESS if interrupted
+    }
+
+    // NORMAL mode - SUCCESS
+    // Gate has reached target position, set status to stopped
+    flow.set(ctxPrefix + "_STATUS_GATE_ON", 0);
+
+    // Update fully open/close status based on final door position
+    const finalDoorLevel = flow.get(ctxPrefix + "_SENSOR_DOOR_LEVEL");
+    const fullyOpen = finalDoorLevel >= gateHeight ? 1 : 0;
+    const fullyClose = finalDoorLevel <= tolerance ? 1 : 0;
+    flow.set(ctxPrefix + "_STATUS_FULLY_OPEN", fullyOpen);
+    flow.set(ctxPrefix + "_STATUS_FULLY_CLOSE", fullyClose);
+
+    if (DEBUG) {
+        node.warn(`[${executionId}] ACKNOWLEDGE loop completed successfully`);
+        node.warn(`[${executionId}] Final door level: ${finalDoorLevel}cm`);
+        node.warn(`[${executionId}] Updated ${ctxPrefix}_STATUS_GATE_ON = 0 (stopped at target)`);
+        node.warn(`[${executionId}] Updated ${ctxPrefix}_STATUS_FULLY_OPEN = ${fullyOpen}`);
+        node.warn(`[${executionId}] Updated ${ctxPrefix}_STATUS_FULLY_CLOSE = ${fullyClose}`);
+    }
+
+    // Trigger data_stream with final door position (gate at target)
+    triggerDataStreamPublish(
+        msg.payload.stationCode,
+        msg.payload.serial,
+        msg.payload.measurement,
+        1000,  // 1 second delay
+        executionId
+    );
+
+    // Send SUCCESS after data_stream
+    setTimeout(() => {
+        sendAck('SUCCESS', 0, executionId);
+        if (DEBUG) {
+            node.warn(`[${executionId}] Final status: SUCCESS`);
+            node.warn(`[${executionId}] === Command Processing Complete ===\n`);
+        }
+    }, 2000); // 2 seconds (1s after data_stream)
+
+}, currentDelay + 3000);
 
 return null;
