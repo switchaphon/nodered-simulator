@@ -15,7 +15,7 @@
  */
 
 const DEBUG = false;
-const CODE_VERSION = "v4.3-MACHINE-NOT-FOUND-2025-10-27";
+const CODE_VERSION = "v4.4-ERROR-TIMEOUT-MODES-2025-10-29";
 
 /**
  * Send acknowledgment message to data_ack topic
@@ -239,10 +239,24 @@ if (DEBUG) {
     node.warn(`[${executionId}] Phase 1 ends at t+${phase1End}ms`);
 }
 
-// ===== BRANCH: SIMPLE PATHS (INTERRUPT1, DISCARDED) =====
+// ===== BRANCH: SIMPLE PATHS (INTERRUPT1, TIMEOUT1, ERROR1, DISCARDED) =====
 if (mode === 'INTERRUPT1') {
     sendAck('INTERRUPT', phase1End + 3000, executionId);
     if (DEBUG) node.warn(`[${executionId}] Path: INTERRUPT1 → Final at t+${phase1End + 3000}ms`);
+    if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
+    return null;
+}
+
+if (mode === 'TIMEOUT1') {
+    sendAck('TIMEOUT', phase1End + 3000, executionId);
+    if (DEBUG) node.warn(`[${executionId}] Path: TIMEOUT1 → Final at t+${phase1End + 3000}ms`);
+    if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
+    return null;
+}
+
+if (mode === 'ERROR1') {
+    sendAck('ERROR', phase1End + 3000, executionId);
+    if (DEBUG) node.warn(`[${executionId}] Path: ERROR1 → Final at t+${phase1End + 3000}ms`);
     if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
     return null;
 }
@@ -254,7 +268,7 @@ if (mode === 'DISCARDED') {
     return null;
 }
 
-// ===== BRANCH: COMPLEX PATHS (NORMAL, INTERRUPT2, TIMEOUT) =====
+// ===== BRANCH: COMPLEX PATHS (NORMAL, INTERRUPT2, TIMEOUT2, ERROR2) =====
 
 if (DEBUG) {
     node.warn(`[${executionId}] Path: Complex (${mode}) → Phase 2`);
@@ -288,8 +302,8 @@ setTimeout(() => {
         sendAck('INTERRUPT', 2000, executionId);  // 2 seconds delay (1s after data_stream)
         if (DEBUG) node.warn(`[${executionId}] Final status: INTERRUPT (data_stream scheduled)`);
 
-    } else if (mode === 'TIMEOUT') {
-        // For TIMEOUT: trigger data_stream with current values, then send ACK
+    } else if (mode === 'TIMEOUT2') {
+        // For TIMEOUT2: trigger data_stream with current values, then send ACK
         triggerDataStreamPublish(
             msg.payload.stationCode,
             msg.payload.serial,
@@ -298,7 +312,7 @@ setTimeout(() => {
             executionId
         );
         sendAck('TIMEOUT', 2000, executionId);  // 2 seconds delay (1s after data_stream)
-        if (DEBUG) node.warn(`[${executionId}] Final status: TIMEOUT (data_stream scheduled)`);
+        if (DEBUG) node.warn(`[${executionId}] Final status: TIMEOUT2 (data_stream scheduled)`);
 
     } else {
         // NORMAL mode
@@ -321,7 +335,7 @@ setTimeout(() => {
                 node.warn(`[${executionId}] Final status: SUCCESS (data_stream scheduled with updated status)`);
             }
         } else {
-            // ERROR: trigger data_stream with current values (pump status NOT updated), then send ACK
+            // ERROR2: trigger data_stream with current values (pump status NOT updated), then send ACK
             triggerDataStreamPublish(
                 msg.payload.stationCode,
                 msg.payload.serial,
@@ -330,7 +344,7 @@ setTimeout(() => {
                 executionId
             );
             sendAck('ERROR', 2000, executionId);  // 2 seconds delay (1s after data_stream)
-            if (DEBUG) node.warn(`[${executionId}] Final status: ERROR (pump status NOT updated, data_stream scheduled)`);
+            if (DEBUG) node.warn(`[${executionId}] Final status: ERROR2 (pump status NOT updated, data_stream scheduled)`);
         }
     }
 }, phase2End + 3000);
