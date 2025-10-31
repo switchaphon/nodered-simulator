@@ -5,7 +5,7 @@
  */
 
 const DEBUG = false;
-const CODE_VERSION = "v4.0-COMPLETE-2025-10-28";
+const CODE_VERSION = "v4.2-AUTO-TRIGGER-2025-10-31";
 
 /**
  * Trigger data_stream publish by sending message to simulation nodes
@@ -264,7 +264,7 @@ if (DEBUG) {
     node.warn(`[${executionId}] Phase 1 ends at t+${phase1End}ms`);
 }
 
-// ===== CHECKPOINT 1: EARLY TERMINATION (INTERRUPT1, TIMEOUT1, DISCARDED) =====
+// ===== CHECKPOINT 1: EARLY TERMINATION (INTERRUPT1, TIMEOUT1, ERROR1, DISCARDED) =====
 if (mode === 'INTERRUPT1') {
     sendAck('INTERRUPT', phase1End + 3000, executionId);
     if (DEBUG) node.warn(`[${executionId}] Path: INTERRUPT1 → Final at t+${phase1End + 3000}ms`);
@@ -275,6 +275,13 @@ if (mode === 'INTERRUPT1') {
 if (mode === 'TIMEOUT1') {
     sendAck('TIMEOUT', phase1End + 3000, executionId);
     if (DEBUG) node.warn(`[${executionId}] Path: TIMEOUT1 → Final at t+${phase1End + 3000}ms`);
+    if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
+    return null;
+}
+
+if (mode === 'ERROR1') {
+    sendAck('ERROR', phase1End + 3000, executionId);
+    if (DEBUG) node.warn(`[${executionId}] Path: ERROR1 → Final at t+${phase1End + 3000}ms`);
     if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
     return null;
 }
@@ -311,7 +318,7 @@ if (DEBUG) {
     node.warn(`[${executionId}] Phase 2 ends at t+${phase2End}ms`);
 }
 
-// ===== CHECKPOINT 2: PRE-MOVEMENT CHECKS (INTERRUPT2, TIMEOUT2, ERROR) =====
+// ===== CHECKPOINT 2: PRE-MOVEMENT CHECKS (INTERRUPT2, TIMEOUT2, ERROR2) =====
 
 if (mode === 'INTERRUPT2') {
     sendAck('INTERRUPT', phase2End + 3000, executionId);
@@ -327,10 +334,17 @@ if (mode === 'TIMEOUT2') {
     return null;
 }
 
-// PRE-MOVEMENT ERROR CHECK
+if (mode === 'ERROR2') {
+    sendAck('ERROR', phase2End + 3000, executionId);
+    if (DEBUG) node.warn(`[${executionId}] Path: ERROR2 → Final at t+${phase2End + 3000}ms`);
+    if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
+    return null;
+}
+
+// PRE-MOVEMENT ERROR CHECK (legacy _ERROR flag for backward compatibility)
 if (hasError) {
     sendAck('ERROR', phase2End + 3000, executionId);
-    if (DEBUG) node.warn(`[${executionId}] Path: ERROR (pre-movement) → Final at t+${phase2End + 3000}ms`);
+    if (DEBUG) node.warn(`[${executionId}] Path: ERROR (legacy flag, pre-movement) → Final at t+${phase2End + 3000}ms`);
     if (DEBUG) node.warn(`[${executionId}] *** RETURNING EARLY - NO MORE CODE SHOULD EXECUTE ***`);
     return null;
 }
@@ -346,19 +360,38 @@ let currentDelay = phase2End + 3000;
 let currentDoorLevel = flow.get(ctxPrefix + "_SENSOR_DOOR_LEVEL") || 0;
 const targetDoorLevel = msg.payload.target_door_level;
 // tolerance is already defined at the top of the code (line 187)
-// step will be calculated randomly for each iteration inside the loop
+// step will be calculated randomly for each iteration inside the loop (10-20cm)
+const avgStep = 15; // Average step size (middle of 10-20cm range)
 const gateHeight = flow.get(ctxPrefix + "_GATE_HEIGHT") || 100;
 
 // Store target door level for simulation
 flow.set(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL", targetDoorLevel);
+
+// Calculate estimated number of iterations needed
+const estimatedDistance = Math.abs(targetDoorLevel - currentDoorLevel);
+const estimatedIterations = Math.ceil(estimatedDistance / avgStep);
+
+// Auto-trigger modes: If ERROR3/INTERRUPT3/TIMEOUT3 is set at start, randomly decide when to trigger it
+let triggerIterationForMode = null;
+if (mode === 'ERROR3' || mode === 'INTERRUPT3' || mode === 'TIMEOUT3') {
+    // Trigger between iteration 1 and estimated iterations (or at least iteration 2)
+    const maxTriggerIteration = Math.max(estimatedIterations, 2);
+    triggerIterationForMode = Math.floor(Math.random() * maxTriggerIteration) + 1;
+
+    if (DEBUG) {
+        node.warn(`[${executionId}] Auto-trigger mode detected: ${mode}`);
+        node.warn(`[${executionId}] Will trigger at iteration #${triggerIterationForMode} (out of estimated ${estimatedIterations} iterations)`);
+    }
+}
 
 if (DEBUG) {
     node.warn(`[${executionId}] ACKNOWLEDGE loop initialization:`);
     node.warn(`  - currentDoorLevel: ${currentDoorLevel} cm`);
     node.warn(`  - targetDoorLevel: ${targetDoorLevel} cm`);
     node.warn(`  - tolerance: ${tolerance} cm`);
-    node.warn(`  - step: random 10-20 cm per iteration`);
+    node.warn(`  - step: random 10-20 cm per iteration (avg: ${avgStep}cm)`);
     node.warn(`  - gateHeight: ${gateHeight} cm`);
+    node.warn(`  - estimatedIterations: ${estimatedIterations}`);
 }
 
 let iterationCount = 0;
@@ -407,10 +440,54 @@ while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCoun
 
         // ===== CHECKPOINT 3: DURING-MOVEMENT CHECKS (at random time) =====
 
-        // Check for errors that occurred during movement
+        // Get current MODE for checking INTERRUPT3, TIMEOUT3, ERROR3
+        const currentMode = flow.get(ctxPrefix + "_MODE") || 'NORMAL';
+
+        // Check if this is the iteration where auto-trigger should occur
+        const shouldTriggerMode = (triggerIterationForMode !== null && iterationNumber === triggerIterationForMode);
+
+        // Check for ERROR3 mode (during movement, detected at random time)
+        // Trigger if: (1) MODE changed dynamically to ERROR3, OR (2) Auto-trigger iteration reached
+        if (currentMode === 'ERROR3' && (triggerIterationForMode === null || shouldTriggerMode)) {
+            if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration + randomCheckDelay}ms] ERROR3 detected during movement at iteration #${iterationNumber} (gate stops at ${previousDoorLevel}cm)`);
+
+            // Set flag to prevent SUCCESS from being sent
+            wasInterrupted = true;
+
+            // Gate stopped at PREVIOUS position (before this movement would have occurred)
+            flow.set(ctxPrefix + "_SENSOR_DOOR_LEVEL", previousDoorLevel);
+            flow.set(ctxPrefix + "_STATUS_GATE_ON", 0);
+
+            // Set target = current to tell simulation to stop moving
+            flow.set(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL", previousDoorLevel);
+
+            // Update fully open/close status based on where gate stopped
+            const fullyOpen = previousDoorLevel >= gateHeight ? 1 : 0;
+            const fullyClose = previousDoorLevel <= tolerance ? 1 : 0;
+            flow.set(ctxPrefix + "_STATUS_FULLY_OPEN", fullyOpen);
+            flow.set(ctxPrefix + "_STATUS_FULLY_CLOSE", fullyClose);
+
+            // Trigger data_stream with current partial position
+            triggerDataStreamPublish(
+                msg.payload.stationCode,
+                msg.payload.serial,
+                msg.payload.measurement,
+                1000,  // 1 second delay
+                executionId
+            );
+
+            // Send ERROR after data_stream
+            setTimeout(() => {
+                sendAck('ERROR', 0, executionId);
+            }, 2000); // 2 seconds (1s after data_stream)
+
+            return; // Stop further processing
+        }
+
+        // Check for legacy _ERROR flag (backward compatibility with pre-movement check)
         const errorValue = flow.get(ctxPrefix + "_ERROR") || 0;
         if (errorValue === 1) {
-            if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration + randomCheckDelay}ms] ERROR detected during movement at iteration #${iterationNumber} (gate stops at ${previousDoorLevel}cm)`);
+            if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration + randomCheckDelay}ms] ERROR (legacy flag) detected during movement at iteration #${iterationNumber} (gate stops at ${previousDoorLevel}cm)`);
 
             // Set flag to prevent SUCCESS from being sent
             wasInterrupted = true;
@@ -446,8 +523,8 @@ while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCoun
         }
 
         // Check for INTERRUPT3
-        const currentMode = flow.get(ctxPrefix + "_MODE") || 'NORMAL';
-        if (currentMode === 'INTERRUPT3') {
+        // Trigger if: (1) MODE changed dynamically to INTERRUPT3, OR (2) Auto-trigger iteration reached
+        if (currentMode === 'INTERRUPT3' && (triggerIterationForMode === null || shouldTriggerMode)) {
             if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration + randomCheckDelay}ms] INTERRUPT3 detected during movement at iteration #${iterationNumber} (gate stops at ${previousDoorLevel}cm)`);
 
             // Set flag to prevent SUCCESS from being sent
@@ -484,7 +561,8 @@ while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCoun
         }
 
         // Check for TIMEOUT3
-        if (currentMode === 'TIMEOUT3') {
+        // Trigger if: (1) MODE changed dynamically to TIMEOUT3, OR (2) Auto-trigger iteration reached
+        if (currentMode === 'TIMEOUT3' && (triggerIterationForMode === null || shouldTriggerMode)) {
             if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration + randomCheckDelay}ms] TIMEOUT3 detected during movement at iteration #${iterationNumber} (gate stops at ${previousDoorLevel}cm)`);
 
             // Set flag to prevent SUCCESS from being sent

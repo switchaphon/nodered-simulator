@@ -1,6 +1,6 @@
 # Command WATER_GATE - Logic & Scenarios Documentation
 
-**Version:** v4.0-COMPLETE-2025-10-28
+**Version:** v4.2-AUTO-TRIGGER-2025-10-31
 **Node ID:** f46b1a783d51f253
 **File:** [functions/command-water-gate.js](functions/command-water-gate.js)
 
@@ -23,7 +23,7 @@ The Command WATER_GATE function simulates a realistic water gate control system 
 
 | Variable | Type | Purpose |
 |----------|------|---------|
-| `{ctxPrefix}_MODE` | String | Operating mode (NORMAL, ERROR, TIMEOUT1-3, INTERRUPT1-3, DISCARDED) |
+| `{ctxPrefix}_MODE` | String | Operating mode (NORMAL, ERROR1-3, TIMEOUT1-3, INTERRUPT1-3, DISCARDED) |
 | `{ctxPrefix}_ERROR` | Number | Error flag (0 = no error, 1 = error present) |
 | `{ctxPrefix}_SENSOR_DOOR_LEVEL` | Number | Current gate position in cm |
 | `{ctxPrefix}_SENSOR_TARGET_DOOR_LEVEL` | Number | Target gate position in cm |
@@ -133,8 +133,9 @@ flow.set(ctxPrefix + "_STATUS_FULLY_CLOSE", initialFullyClose);
 ### **Phase 3: ACKNOWLEDGE Loop (Gate Movement)** (Lines 338-558)
 - **Duration:** Variable based on distance to target (3 seconds per iteration)
 - **Messages:** `ACKNOWLEDGE` sent every 3 seconds during movement
-- **Movement:** Random 10-20 cm per iteration
+- **Movement:** Random 10-20 cm per iteration (varies each iteration)
 - **Interruption Checks:** At random time (0-3000ms) during each iteration
+- **Movement Strategy:** Check interruption FIRST, then move if no interruption
 - **Purpose:** Simulate progressive gate movement with real-time monitoring
 
 ### **Phase 4: Final Status** (Lines 566-614)
@@ -177,6 +178,19 @@ Early termination modes that stop execution before sending `INITIATED`.
 - **State Changes:** None
 - **data_stream:** Not triggered
 - **Use Case:** Command times out before gate initiation
+
+#### Mode: **ERROR1** ⭐ NEW v4.2
+- **When:** MODE = 'ERROR1'
+- **Timeline:**
+  ```
+  t=0s     → Command received
+  t=3-9s   → KEEPALIVEs (Phase 1)
+  t=6-12s  → ERROR (final)
+  ```
+- **Response:** `ERROR`
+- **State Changes:** None
+- **data_stream:** Not triggered
+- **Use Case:** Error detected during initial processing (before INITIATED sent)
 
 #### Mode: **DISCARDED**
 - **When:** MODE = 'DISCARDED'
@@ -228,7 +242,23 @@ Pre-movement validation that occurs after INITIATED but before ACKNOWLEDGE loop.
 - **Gate Position:** Unchanged
 - **Use Case:** Timeout during gate preparation phase
 
-#### Mode: **NORMAL** + **ERROR** Flag (Pre-Movement)
+#### Mode: **ERROR2** ⭐ NEW v4.2
+- **When:** MODE = 'ERROR2'
+- **Timeline:**
+  ```
+  t=0s      → Command received
+  t=3-9s    → KEEPALIVEs (Phase 1)
+  t=6-12s   → INITIATED
+  t=9-21s   → KEEPALIVEs (Phase 2)
+  t=12-24s  → ERROR (final)
+  ```
+- **Response:** `ERROR`
+- **State Changes:** None
+- **data_stream:** Not triggered
+- **Gate Position:** Unchanged
+- **Use Case:** Error detected after initiation but before gate movement begins (pre-movement checks failed)
+
+#### Mode: **NORMAL** + **ERROR** Flag (Pre-Movement) - LEGACY
 - **When:** MODE = 'NORMAL' AND `{ctxPrefix}_ERROR` = 1
 - **Timeline:**
   ```
@@ -249,8 +279,53 @@ Pre-movement validation that occurs after INITIATED but before ACKNOWLEDGE loop.
 ### **Checkpoint 3: During Movement** (Lines 400-536)
 Dynamic checks that occur during the ACKNOWLEDGE loop (gate movement).
 
-#### Mode: **ERROR** (During Movement)
-- **When:** `{ctxPrefix}_ERROR` changes to 1 during movement
+**Random Interruption Timing Strategy:**
+- Each iteration has TWO setTimeout callbacks:
+  1. **Interruption check** at random time: `delayForThisIteration + randomCheckDelay` (0-3000ms)
+  2. **ACKNOWLEDGE message** at fixed time: `delayForThisIteration` (exactly 3s)
+- Interruption check happens BEFORE gate movement
+- If interrupted: gate stays at previous position, ACKNOWLEDGE skipped
+- If not interrupted: gate moves to next position, ACKNOWLEDGE sent
+
+**Auto-Trigger Feature** ⭐ NEW v4.2:
+- When ERROR3/INTERRUPT3/TIMEOUT3 mode is set at command start:
+  - System automatically calculates estimated iterations needed
+  - Randomly selects which iteration to trigger the mode
+  - No need for setTimeout - just set the mode once!
+- Example: Gate closing 200→100cm (~7 iterations)
+  - System randomly picks iteration #4
+  - ERROR3 triggers during iteration #4 at random time (0-3000ms)
+
+#### Mode: **ERROR3** ⭐ NEW v4.2
+- **When:** MODE = 'ERROR3' (with auto-trigger)
+- **Check Timing:** Random time (0-3000ms) during randomly selected iteration
+- **Timeline:**
+  ```
+  t=0s         → Command received (MODE set to ERROR3)
+  t=3-9s       → KEEPALIVEs (Phase 1)
+  t=6-12s      → INITIATED
+  t=9-21s      → KEEPALIVEs (Phase 2)
+  t=12s        → ACKNOWLEDGE #1 sent (gate at 185cm)
+  t=15s        → ACKNOWLEDGE #2 sent (gate at 170cm)
+  t=18s        → ACKNOWLEDGE #3 sent (gate at 155cm)
+  t=19.8s      → Random check #4 (at 1800ms into iteration)
+                  → ERROR3 auto-triggered! (selected iteration #4)
+                  → Gate stops at 155cm (previous position)
+  t=20.8s      → data_stream (gate at 155cm)
+  t=21.8s      → ERROR (final)
+  ```
+- **Response:** `ERROR`
+- **State Changes:**
+  - Gate stops at **previous** position (before this iteration would have moved it)
+  - `STATUS_GATE_ON` = 0 (stopped)
+  - `SENSOR_TARGET_DOOR_LEVEL` = previous position (to stop simulation)
+  - Fully_open/fully_close updated based on stopped position
+- **data_stream:** Triggered with gate at **partial** position (previous confirmed position)
+- **Gate Position:** Stopped at last confirmed position
+- **Use Case:** Simulating random error occurrence during gate movement
+
+#### Mode: **ERROR** (Legacy _ERROR Flag During Movement)
+- **When:** `{ctxPrefix}_ERROR` changes to 1 during movement (backward compatibility)
 - **Check Timing:** Random time (0-3000ms) during each iteration
 - **Timeline:**
   ```
@@ -258,20 +333,23 @@ Dynamic checks that occur during the ACKNOWLEDGE loop (gate movement).
   t=3-9s       → KEEPALIVEs (Phase 1)
   t=6-12s      → INITIATED
   t=9-21s      → KEEPALIVEs (Phase 2)
-  t=12-24s     → ACKNOWLEDGE #1 (gate moving)
-  t=15-27s     → ACKNOWLEDGE #2 (gate moving)
-  t=16-28s     → ERROR detected! (random time)
-  t=16.5-28.5s → data_stream (partial position)
-  t=17.5-29.5s → ERROR (final)
+  t=12s        → ACKNOWLEDGE #1 sent (gate at 15cm)
+  t=13.2s      → Random check #2 (at 1200ms into iteration)
+  t=15s        → ACKNOWLEDGE #2 sent (gate at 30cm)
+  t=16.7s      → Random check #3 (at 1700ms into iteration)
+                  → ERROR detected!
+                  → Gate stops at 30cm (previous position, before next move)
+  t=17.7s      → data_stream (gate at 30cm)
+  t=18.7s      → ERROR (final)
   ```
 - **Response:** `ERROR`
 - **State Changes:**
-  - Gate stops at **previous** position (before current iteration)
+  - Gate stops at **previous** position (before this iteration would have moved it)
   - `STATUS_GATE_ON` = 0 (stopped)
-  - `SENSOR_TARGET_DOOR_LEVEL` = current position (to stop simulation)
+  - `SENSOR_TARGET_DOOR_LEVEL` = previous position (to stop simulation)
   - Fully_open/fully_close updated based on stopped position
-- **data_stream:** Triggered with gate at **partial** position
-- **Gate Position:** Stopped mid-movement
+- **data_stream:** Triggered with gate at **partial** position (previous confirmed position)
+- **Gate Position:** Stopped at last confirmed position (not mid-movement)
 - **Use Case:** Motor failure, obstacle detected, sensor malfunction during movement
 
 #### Mode: **INTERRUPT3**
@@ -283,20 +361,23 @@ Dynamic checks that occur during the ACKNOWLEDGE loop (gate movement).
   t=3-9s       → KEEPALIVEs (Phase 1)
   t=6-12s      → INITIATED
   t=9-21s      → KEEPALIVEs (Phase 2)
-  t=12-24s     → ACKNOWLEDGE #1 (gate at 30cm)
-  t=15-27s     → ACKNOWLEDGE #2 (gate at 45cm)
-  t=16-28s     → INTERRUPT3 mode set! (random time)
-  t=16.5-28.5s → data_stream (gate at 45cm)
-  t=17.5-29.5s → INTERRUPT (final)
+  t=12s        → ACKNOWLEDGE #1 sent (gate at 30cm)
+  t=14.3s      → Random check #2 (at 2300ms into iteration)
+  t=15s        → ACKNOWLEDGE #2 sent (gate at 45cm)
+  t=15.8s      → Random check #3 (at 800ms into iteration)
+                  → INTERRUPT3 mode detected!
+                  → Gate stops at 45cm (previous position)
+  t=16.8s      → data_stream (gate at 45cm)
+  t=17.8s      → INTERRUPT (final)
   ```
 - **Response:** `INTERRUPT`
 - **State Changes:**
-  - Gate stops at **previous** position
+  - Gate stops at **previous** position (last confirmed position)
   - `STATUS_GATE_ON` = 0 (stopped)
-  - `SENSOR_TARGET_DOOR_LEVEL` = current position
+  - `SENSOR_TARGET_DOOR_LEVEL` = previous position
   - Fully_open/fully_close updated based on stopped position
-- **data_stream:** Triggered with gate at **partial** position
-- **Gate Position:** Stopped mid-movement
+- **data_stream:** Triggered with gate at **partial** position (previous confirmed position)
+- **Gate Position:** Stopped at last confirmed position
 - **Use Case:** User cancels command while gate is moving, emergency stop triggered
 
 #### Mode: **TIMEOUT3**
@@ -308,21 +389,25 @@ Dynamic checks that occur during the ACKNOWLEDGE loop (gate movement).
   t=3-9s       → KEEPALIVEs (Phase 1)
   t=6-12s      → INITIATED
   t=9-21s      → KEEPALIVEs (Phase 2)
-  t=12-24s     → ACKNOWLEDGE #1 (gate at 20cm)
-  t=15-27s     → ACKNOWLEDGE #2 (gate at 35cm)
-  t=18-30s     → ACKNOWLEDGE #3 (gate at 50cm)
-  t=20-32s     → TIMEOUT3 mode set! (random time)
-  t=20.5-32.5s → data_stream (gate at 50cm)
-  t=21.5-33.5s → TIMEOUT (final)
+  t=12s        → ACKNOWLEDGE #1 sent (gate at 20cm)
+  t=13.9s      → Random check #2 (at 1900ms into iteration)
+  t=15s        → ACKNOWLEDGE #2 sent (gate at 35cm)
+  t=16.1s      → Random check #3 (at 1100ms into iteration)
+  t=18s        → ACKNOWLEDGE #3 sent (gate at 50cm)
+  t=20.5s      → Random check #4 (at 2500ms into iteration)
+                  → TIMEOUT3 mode detected!
+                  → Gate stops at 50cm (previous position)
+  t=21.5s      → data_stream (gate at 50cm)
+  t=22.5s      → TIMEOUT (final)
   ```
 - **Response:** `TIMEOUT`
 - **State Changes:**
-  - Gate stops at **previous** position
+  - Gate stops at **previous** position (last confirmed position)
   - `STATUS_GATE_ON` = 0 (stopped)
-  - `SENSOR_TARGET_DOOR_LEVEL` = current position
+  - `SENSOR_TARGET_DOOR_LEVEL` = previous position
   - Fully_open/fully_close updated based on stopped position
-- **data_stream:** Triggered with gate at **partial** position
-- **Gate Position:** Stopped mid-movement
+- **data_stream:** Triggered with gate at **partial** position (previous confirmed position)
+- **Gate Position:** Stopped at last confirmed position
 - **Use Case:** Movement timeout (gate too slow, mechanical resistance)
 
 #### Mode: **NORMAL** (Successful Movement)
@@ -359,7 +444,7 @@ Dynamic checks that occur during the ACKNOWLEDGE loop (gate movement).
 
 ```javascript
 while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCount < maxIterations) {
-    // Random step: 10-20 cm per iteration
+    // Random step: 10-20 cm per iteration (NEW: varies each iteration)
     const step = Math.floor(Math.random() * 11) + 10;
 
     // Calculate next position
@@ -371,16 +456,32 @@ while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCoun
         statusGateOn = 2; // closing
     }
 
+    // Capture previous position (for stopping if interrupted)
+    const previousDoorLevel = currentDoorLevel;
+
+    // Random check delay: 0-3000ms
+    const randomCheckDelay = Math.floor(Math.random() * 3001);
+
     // Schedule interruption check at RANDOM time (0-3000ms)
     setTimeout(() => {
         // Check for ERROR, INTERRUPT3, TIMEOUT3
-        // If interruption: gate stops at PREVIOUS position
-        // If no interruption: gate moves to NEXT position
+        if (ERROR || INTERRUPT3 || TIMEOUT3) {
+            // Gate stops at PREVIOUS position (before this movement)
+            flow.set(ctxPrefix + "_SENSOR_DOOR_LEVEL", previousDoorLevel);
+            // Send error/interrupt message, skip ACKNOWLEDGE
+            wasInterrupted = true;
+        } else {
+            // No interruption: gate moves to NEXT position
+            flow.set(ctxPrefix + "_SENSOR_DOOR_LEVEL", nextDoorLevel);
+            flow.set(ctxPrefix + "_STATUS_GATE_ON", statusGateOn);
+        }
     }, delayForThisIteration + randomCheckDelay);
 
     // Schedule ACKNOWLEDGE at EXACTLY 3s mark
     setTimeout(() => {
-        sendAck('ACKNOWLEDGE', 0, executionId);
+        if (!wasInterrupted) {
+            sendAck('ACKNOWLEDGE', 0, executionId);
+        }
     }, delayForThisIteration);
 
     iterationCount++;
@@ -392,31 +493,47 @@ while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCoun
 
 #### 1. **Progressive Movement**
 - Gate moves incrementally, not instantly
-- Each iteration: 10-20 cm (random)
+- Each iteration: 10-20 cm (random, varies per iteration)
 - Realistic simulation of physical gate movement
+- **NEW:** Step size recalculated every iteration for more realistic variation
 
 #### 2. **Tolerance-Based Completion**
 - Loop continues while `|target - current| > 1cm`
 - Gate considered "at target" within 1cm tolerance
 - Prevents infinite loops from rounding errors
 
-#### 3. **Random Interruption Timing**
-- Interruption checks happen at **random** time (0-3000ms) within each 3s iteration
-- ACKNOWLEDGE always sent at **exactly** 3s mark
-- Simulates real-world asynchronous error detection
+#### 3. **Random Interruption Timing** ⭐ NEW FEATURE
+- **Two setTimeout callbacks per iteration:**
+  1. **Interruption check** at random time: 0-3000ms into iteration
+  2. **ACKNOWLEDGE message** at fixed time: exactly 3000ms
+- Interruption checks happen **BEFORE** gate movement
+- ACKNOWLEDGE only sent if no interruption detected
+- Simulates real-world asynchronous error detection at unpredictable moments
+- **Examples:**
+  ```
+  Iteration 1: Check at 500ms  → No error → Gate moves → ACK at 3000ms
+  Iteration 2: Check at 2100ms → No error → Gate moves → ACK at 6000ms
+  Iteration 3: Check at 1300ms → ERROR!   → Gate stops → No ACK
+  ```
 
-#### 4. **Previous Position Stopping**
+#### 4. **Previous Position Stopping** ⭐ ENHANCED
 - When interrupted, gate stops at **previous** position (not next position)
-- Simulates physical inertia (gate can't instantly reverse)
+- **Check-first strategy:** Interruption detected BEFORE movement occurs
+- Simulates physical safety system (check sensors before moving)
 - Example:
   ```
-  Gate at 30cm → Moving to 45cm → ERROR at t+1.5s → Gate stops at 30cm
+  t=12s: Gate at 30cm, planning to move to 45cm
+  t=13.3s: Random check detects ERROR
+  t=13.3s: Gate stays at 30cm (doesn't move to 45cm)
+  t=14.3s: data_stream shows gate at 30cm
+  t=15.3s: ERROR sent
   ```
 
 #### 5. **State Synchronization**
 - `sendAck()` reads **current** values from flow context
 - ACK messages always reflect **latest** gate position
 - Fully_open/fully_close status updated with each movement
+- Status flags reflect real-time sensor state during movement
 
 ### Loop Termination Conditions
 
@@ -507,22 +624,47 @@ t=27000ms → SUCCESS
 Total: ~27 seconds (7 iterations)
 ```
 
-### Example 3: INTERRUPT3 During Movement
+### Example 3: INTERRUPT3 During Movement (Random Check Timing)
 ```
 Current: 20cm, Target: 80cm, Distance: 60cm
 
 t=0ms     → Command received
 t=3000ms  → INITIATED
-t=6000ms  → ACKNOWLEDGE #1 (20→35cm)
-t=9000ms  → ACKNOWLEDGE #2 (35→50cm)
-t=11500ms → MODE changed to INTERRUPT3! (random time)
-t=12500ms → data_stream (gate at 50cm - previous position)
-t=13500ms → INTERRUPT
-Gate final position: 50cm (stopped mid-movement)
-Total: ~13.5 seconds
+t=4200ms  → Random check #1 (at 1200ms) - No interruption
+t=6000ms  → ACKNOWLEDGE #1 (gate moved 20→35cm)
+t=8900ms  → Random check #2 (at 2900ms) - No interruption
+t=9000ms  → ACKNOWLEDGE #2 (gate moved 35→50cm)
+t=10300ms → Random check #3 (at 1300ms) - INTERRUPT3 detected!
+t=10300ms → Gate stops at 50cm (previous position, doesn't move to next)
+t=11300ms → data_stream (gate at 50cm)
+t=12300ms → INTERRUPT
+Gate final position: 50cm (stopped at last confirmed position)
+Total: ~12.3 seconds
 ```
 
-### Example 4: ERROR Pre-Movement
+### Example 4: Random Step Sizes and Check Timing ⭐ NEW
+```
+Current: 0cm, Target: 50cm, Distance: 50cm
+
+t=0ms     → Command received
+t=3000ms  → INITIATED
+t=3700ms  → Random check #1 (at 700ms) - No interruption
+            → Gate moves 0→18cm (random step: 18cm)
+t=6000ms  → ACKNOWLEDGE #1 sent (gate at 18cm)
+t=7200ms  → Random check #2 (at 1200ms) - No interruption
+            → Gate moves 18→30cm (random step: 12cm)
+t=9000ms  → ACKNOWLEDGE #2 sent (gate at 30cm)
+t=11800ms → Random check #3 (at 2800ms) - No interruption
+            → Gate moves 30→45cm (random step: 15cm)
+t=12000ms → ACKNOWLEDGE #3 sent (gate at 45cm)
+t=12900ms → Random check #4 (at 900ms) - No interruption
+            → Gate moves 45→50cm (random step: 10cm, capped at target)
+t=15000ms → ACKNOWLEDGE #4 sent (gate at 50cm)
+t=18000ms → SUCCESS
+Total: ~18 seconds (4 iterations with varying steps)
+```
+
+### Example 5: ERROR Pre-Movement
 ```
 Current: 40cm, Target: 60cm, ERROR = 1
 
@@ -811,6 +953,339 @@ flow.set('prev_STATION888-001-WATERGATE_GATE_HEIGHT', 100);
 
 ---
 
+## Version 4.1 Features: Random Interruption Timing
+
+### Overview
+Version 4.1 introduces a significant enhancement to make gate movement simulation more realistic by implementing random interruption check timing and variable step sizes.
+
+### Key Enhancements
+
+#### 1. **Random Interruption Check Timing**
+**Before v4.1:** Interruptions checked at fixed time (start of each 3s iteration)
+```
+t=0s  → Check → Move → ACKNOWLEDGE
+t=3s  → Check → Move → ACKNOWLEDGE
+t=6s  → Check → Move → ACKNOWLEDGE
+```
+
+**After v4.1:** Interruptions checked at random time (0-3000ms into each iteration)
+```
+t=0s    → ACKNOWLEDGE #1
+t=0.5s  → Random check (500ms)  → No error → Gate moves
+t=3s    → ACKNOWLEDGE #2
+t=5.2s  → Random check (2200ms) → ERROR! → Gate stops
+```
+
+**Benefits:**
+- More realistic: Errors don't always occur at predictable moments
+- Better testing: Each run produces different timing patterns
+- Simulates asynchronous sensor readings and fault detection
+- Reflects real-world unpredictability
+
+#### 2. **Variable Step Sizes**
+**Before v4.1:** Step size calculated once, same for all iterations
+```javascript
+const step = Math.floor(Math.random() * 11) + 10; // Fixed for all iterations
+```
+
+**After v4.1:** Step size recalculated for each iteration
+```javascript
+// Inside while loop
+const step = Math.floor(Math.random() * 11) + 10; // New random value each time
+```
+
+**Benefits:**
+- More realistic gate movement (variable speed)
+- Simulates hydraulic/motor variations
+- Better reflects mechanical systems with varying load
+
+#### 3. **Check-First Movement Strategy**
+**Before v4.1:** Gate moved first, then checked for interruption
+```
+Move gate 30→45cm → Check for error → If error, stop at 45cm
+```
+
+**After v4.1:** Check for interruption first, then move if safe
+```
+Check for error → If error, stop at 30cm → If no error, move 30→45cm
+```
+
+**Benefits:**
+- Safety-first approach (like real systems)
+- Gate doesn't overshoot before detecting errors
+- More accurate final position reporting
+
+#### 4. **Dual setTimeout Pattern**
+Each iteration now uses TWO setTimeout callbacks:
+
+```javascript
+// 1. Interruption check at random time
+setTimeout(() => {
+    if (interrupted) {
+        // Stop at previous position
+    } else {
+        // Move to next position
+    }
+}, delay + randomCheckDelay);
+
+// 2. ACKNOWLEDGE at fixed 3s interval
+setTimeout(() => {
+    if (!interrupted) {
+        sendAck('ACKNOWLEDGE');
+    }
+}, delay);
+```
+
+**Benefits:**
+- Decouples error detection from message sending
+- Maintains consistent 3s ACKNOWLEDGE cadence
+- Allows interruption at any point during iteration
+
+### Visual Comparison
+
+#### Traditional Approach (Before v4.1)
+```
+Iteration 1:  [Check|Move|ACK] ─────── 3s ────────
+Iteration 2:  [Check|Move|ACK] ─────── 3s ────────
+Iteration 3:  [Check|Move|ACK] ─────── 3s ────────
+              ↑ Interruption only checked here
+```
+
+#### Random Timing Approach (v4.1)
+```
+Iteration 1:  [───Check───|Move|────ACK] ──── 3s ────
+              0.5s into iteration ↑
+
+Iteration 2:  [──────────Check|Move|ACK] ──── 3s ────
+              2.8s into iteration ↑
+
+Iteration 3:  [─Check|Move|─────────ACK] ──── 3s ────
+              0.3s into iteration ↑
+              ↑ Interruption can occur anywhere in iteration
+```
+
+### Implementation Details
+
+**Random Check Delay Calculation:**
+```javascript
+const randomCheckDelay = Math.floor(Math.random() * 3001); // 0-3000ms
+```
+
+**Previous Position Capture:**
+```javascript
+const previousDoorLevel = currentDoorLevel; // Before calculating next position
+```
+
+**Interruption Handling:**
+```javascript
+if (errorDetected) {
+    // Gate stays at previous position (doesn't move)
+    flow.set(ctxPrefix + "_SENSOR_DOOR_LEVEL", previousDoorLevel);
+    wasInterrupted = true;
+}
+```
+
+### Testing Recommendations
+
+When testing v4.1 features:
+
+1. **Verify random timing:** Run same test multiple times, observe different interruption times
+2. **Check step variation:** Monitor debug logs to see varying step sizes (10-20cm)
+3. **Validate position accuracy:** Ensure gate stops at previous position when interrupted
+4. **Confirm ACKNOWLEDGE timing:** Verify ACKs still sent at exactly 3s intervals
+
+---
+
+## Version 4.2 Features: Auto-Trigger & Complete ERROR Mode Support
+
+### Overview
+Version 4.2 adds complete ERROR mode consistency (ERROR1, ERROR2, ERROR3) and introduces automatic triggering for Checkpoint 3 modes, eliminating the need for manual setTimeout calls.
+
+### Key Enhancements
+
+#### 1. **Complete ERROR Mode Suite** ⭐ NEW
+**Added:** ERROR1, ERROR2, ERROR3 modes for consistency with INTERRUPT and TIMEOUT patterns
+
+| Mode | Checkpoint | When Triggered |
+|------|-----------|----------------|
+| **ERROR1** | 1 (Before INITIATED) | Early processing error |
+| **ERROR2** | 2 (After INITIATED, before movement) | Pre-movement validation error |
+| **ERROR3** | 3 (During movement) | Runtime error during gate operation |
+
+**Before v4.2:** Only `_ERROR` flag (inconsistent with INTERRUPT/TIMEOUT)
+**After v4.2:** Full ERROR1/ERROR2/ERROR3 mode support
+
+**Benefits:**
+- Consistent mode naming across all error types
+- Easier testing with simple mode setting
+- Better integration with external control systems
+- Backward compatible with `_ERROR` flag
+
+#### 2. **Automatic Mode Triggering** ⭐ NEW
+**Problem Solved:** Previously, to test ERROR3/INTERRUPT3/TIMEOUT3 during movement, you had to:
+```javascript
+// OLD WAY - Manual timing required
+flow.set("prev_STATION888-001-WATERGATE_MODE", "NORMAL");
+setTimeout(() => {
+    flow.set("prev_STATION888-001-WATERGATE_MODE", "ERROR3");
+}, 15000); // Manually calculate timing
+```
+
+**New Solution:** System automatically handles timing
+```javascript
+// NEW WAY - Just set the mode!
+flow.set("prev_STATION888-001-WATERGATE_MODE", "ERROR3");
+// System automatically triggers at random iteration
+```
+
+**How It Works:**
+1. **Estimate iterations** (lines 370-372):
+   ```javascript
+   const estimatedDistance = Math.abs(targetDoorLevel - currentDoorLevel);
+   const avgStep = 15; // Average of 10-20cm range
+   const estimatedIterations = Math.ceil(estimatedDistance / avgStep);
+   ```
+
+2. **Pick random iteration** (lines 374-385):
+   ```javascript
+   if (mode === 'ERROR3' || mode === 'INTERRUPT3' || mode === 'TIMEOUT3') {
+       const maxTriggerIteration = Math.max(estimatedIterations, 2);
+       triggerIterationForMode = Math.floor(Math.random() * maxTriggerIteration) + 1;
+   }
+   ```
+
+3. **Trigger at selected iteration** (lines 446-451):
+   ```javascript
+   const shouldTriggerMode = (triggerIterationForMode !== null && iterationNumber === triggerIterationForMode);
+   if (currentMode === 'ERROR3' && (triggerIterationForMode === null || shouldTriggerMode)) {
+       // Trigger ERROR3!
+   }
+   ```
+
+**Benefits:**
+- **No setTimeout needed** - One simple mode setting
+- **Truly random** - Different iteration each test run
+- **Distance-aware** - Considers total movement distance
+- **Web UI friendly** - Works with simple control interfaces
+- **Still supports dynamic mode changes** - Can override during execution if needed
+
+**Example Scenarios:**
+
+**Short distance (50cm):**
+- Estimated iterations: 4
+- Random pick: iteration #2
+- Result: ERROR3 at iteration #2
+
+**Long distance (500cm):**
+- Estimated iterations: 34
+- Random pick: iteration #18
+- Result: ERROR3 at iteration #18
+
+**Very short distance (5cm):**
+- Estimated iterations: 1
+- Random pick: iteration #1 or #2 (minimum 2)
+- Result: ERROR3 at early iteration
+
+#### 3. **Backward Compatibility**
+Both old and new systems work together:
+
+| System | Usage | When Used |
+|--------|-------|-----------|
+| **Legacy _ERROR flag** | `flow.set(ctxPrefix + "_ERROR", 1)` | Pre-movement or dynamic during movement |
+| **ERROR1 mode** | `MODE = 'ERROR1'` | Checkpoint 1 (before INITIATED) |
+| **ERROR2 mode** | `MODE = 'ERROR2'` | Checkpoint 2 (before movement) |
+| **ERROR3 mode** | `MODE = 'ERROR3'` | Checkpoint 3 (auto-trigger during movement) |
+| **Dynamic mode change** | `setTimeout(() => MODE = 'ERROR3')` | Manual control of exact timing |
+
+### Testing with v4.2
+
+**Simple Test (Auto-Trigger):**
+```javascript
+// Set mode once - system handles the rest
+flow.set("prev_STATION888-001-WATERGATE_MODE", "ERROR3");
+flow.set("prev_STATION888-001-WATERGATE_ERROR", 0);
+flow.set("prev_STATION888-001-WATERGATE_SENSOR_DOOR_LEVEL", 200);
+
+const command = {
+    id: uuid,
+    status: 'CREATED',
+    serial: "STATION888-001-WATERGATE",
+    stationCode: "station888",
+    measurement: "WATER_GATE",
+    timestamp: timestamp,
+    target_door_level: 100
+};
+
+// Run multiple times - ERROR3 triggers at different random iterations!
+```
+
+**Advanced Test (Manual Control):**
+```javascript
+// Still works if you need exact control
+flow.set("prev_STATION888-001-WATERGATE_MODE", "NORMAL");
+setTimeout(() => {
+    flow.set("prev_STATION888-001-WATERGATE_MODE", "INTERRUPT3");
+}, 18000); // Trigger at exactly 18 seconds
+```
+
+### Visual Comparison
+
+#### Before v4.2: Manual Timing Required
+```
+Tester                          System
+   |                               |
+   |-- Set MODE=NORMAL ----------->|
+   |                               |
+   |                          [Command starts]
+   |                          [KEEPALIVEs]
+   |                          [INITIATED]
+   |                          [ACKNOWLEDGE #1]
+   |                          [ACKNOWLEDGE #2]
+   |                               |
+   |-- setTimeout(15s) -------->   |
+   |-- Set MODE=ERROR3 ----------->|
+   |                               |
+   |                          [ERROR3 detected]
+   |                          [ERROR sent]
+```
+
+#### After v4.2: Automatic Timing
+```
+Tester                          System
+   |                               |
+   |-- Set MODE=ERROR3 ----------->|
+   |                               |
+   |                          [Command starts]
+   |                          [Calculates: ~7 iterations]
+   |                          [Picks random: iteration #4]
+   |                          [KEEPALIVEs]
+   |                          [INITIATED]
+   |                          [ACKNOWLEDGE #1]
+   |                          [ACKNOWLEDGE #2]
+   |                          [ACKNOWLEDGE #3]
+   |                          [ERROR3 auto-triggers at #4]
+   |                          [ERROR sent]
+```
+
+### Code Changes Summary
+
+**Files Modified:**
+1. `functions/command-water-gate.js` (v4.2-AUTO-TRIGGER-2025-10-31)
+   - Added ERROR1 mode check (Checkpoint 1)
+   - Added ERROR2 mode check (Checkpoint 2)
+   - Added ERROR3 mode check (Checkpoint 3)
+   - Added auto-trigger calculation (lines 370-385)
+   - Added shouldTriggerMode check (lines 446-451)
+   - Updated INTERRUPT3/TIMEOUT3 checks for auto-trigger
+
+2. `COMMAND-WATER-GATE-LOGIC.md` (this file)
+   - Updated version to v4.2
+   - Added ERROR1/ERROR2/ERROR3 documentation
+   - Added Auto-Trigger feature documentation
+   - Updated key characteristics
+
+---
+
 ## Future Improvement Areas
 
 ### 1. **Movement Acceleration/Deceleration**
@@ -942,7 +1417,7 @@ flow.set('prev_STATION888-001-WATERGATE_GATE_HEIGHT', 100);
 | **Phases** | 3 (KEEPALIVE1, KEEPALIVE2, ACKNOWLEDGE) | 2 (KEEPALIVE1, KEEPALIVE2) |
 | **Movement** | Progressive (ACKNOWLEDGE loop) | Instant (binary ON/OFF) |
 | **Checkpoints** | 3 (before INIT, pre-move, during-move) | 2 (before INIT, after INIT) |
-| **Error Modes** | ERROR (pre + during movement) | ERROR1, ERROR2 |
+| **Error Modes** | ERROR1, ERROR2, ERROR3 (v4.2) | ERROR1, ERROR2 |
 | **Timeout Modes** | TIMEOUT1, TIMEOUT2, TIMEOUT3 | TIMEOUT1, TIMEOUT2 |
 | **Interrupt Modes** | INTERRUPT1, INTERRUPT2, INTERRUPT3 | INTERRUPT1, INTERRUPT2 |
 | **State Variables** | 5 (position, target, on/off, fully_open, fully_close) | 1 (on/off) |
@@ -979,10 +1454,14 @@ The Command WATER_GATE function provides the most sophisticated simulation in th
 - ✅ Three-level checkpoint validation
 - ✅ Partial movement reporting on interruption
 - ✅ Dynamic fully_open/fully_close calculation
-- ✅ Random interruption timing (realistic)
-- ✅ Previous-position stopping (physical accuracy)
+- ✅ Random interruption timing (0-3000ms, unpredictable) ⭐ v4.1
+- ✅ Variable step sizes (10-20cm, changes each iteration) ⭐ v4.1
+- ✅ Previous-position stopping (check-first strategy) ⭐ v4.1
 - ✅ Tolerance-based completion (1cm precision)
+- ✅ Dual setTimeout pattern (check + acknowledge) ⭐ v4.1
+- ✅ Complete ERROR mode suite (ERROR1/ERROR2/ERROR3) ⭐ v4.2
+- ✅ Automatic mode triggering (no setTimeout needed) ⭐ v4.2
+- ✅ Distance-aware random iteration selection ⭐ v4.2
 - ⚠️ No movement validation/feedback
-- ⚠️ Fixed movement speed (random 10-20cm/iteration)
 - ⚠️ No obstacle detection
 - ⚠️ No concurrent command handling
