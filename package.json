@@ -1,11 +1,11 @@
 {
   "name": "nodered-simulator",
-  "version": "1.0.0",
+  "version": "4.2.0",
   "description": "Node-RED Water Management Simulator - IoT device simulation system",
-  "main": "sync-functions.js",
+  "main": "scripts/sync-functions.js",
   "scripts": {
-    "sync": "node sync-functions.js",
-    "watch": "node watch.js",
+    "sync": "node scripts/sync-functions.js",
+    "watch": "node scripts/watch.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [

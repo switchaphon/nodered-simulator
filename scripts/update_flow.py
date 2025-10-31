@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """
-Update the Command WATER_PUMP function in simulator_flow.json with the new code
+Update the Command WATER_PUMP function in flows/simulator_flow.json with the new code
 """
 import json
+import os
+
+# Change to project root directory
+os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Read the new function code
 with open('functions/command-water-pump.js', 'r') as f:
@@ -13,7 +17,7 @@ lines = new_func_code.split('\n')
 new_func_code = '\n'.join(lines[7:])  # Skip the Node ID/Name/Type/Group comment block
 
 # Read the flow JSON
-with open('simulator_flow.json', 'r') as f:
+with open('flows/simulator_flow.json', 'r') as f:
     flow = json.load(f)
 
 # Find and update the Command WATER_PUMP node
@@ -28,9 +32,9 @@ for node in flow:
 
 if updated:
     # Write back to the file
-    with open('simulator_flow.json', 'w') as f:
+    with open('flows/simulator_flow.json', 'w') as f:
         json.dump(flow, f, indent=4)
-    print("✓ Saved simulator_flow.json")
+    print("✓ Saved flows/simulator_flow.json")
 else:
     print("✗ Could not find 'Command WATER_PUMP' function node")
     exit(1)

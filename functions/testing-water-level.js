@@ -1,7 +1,7 @@
 /**
  * Function: for "WATER_LEVEL"
- * Node ID: 77c8eb4499a6af12
- * Group: 0d9b6b916e3f127c
+ * Node ID: abc11bd9f75d3da4
+ * Group: a6d6bcba881f179b
  */
 
 /**
@@ -17,7 +17,7 @@
 const DEBUG = false;
 
 if (DEBUG) {
-    node.warn("=== Simulate_WATER_LEVEL Start ===");
+    node.warn("=== Testing_WATER_LEVEL Start ===");
     node.warn("Incoming payload: " + JSON.stringify(msg.payload, null, 2));
 }
 
@@ -58,7 +58,7 @@ let existingWaterLevelData = flow.get("_water_level_data") || {};
 // node.warn("Incoming payload: " + JSON.stringify(msg.payload, null, 2));
 
 // รับข้อมูลจาก payload โดยตรง
-const { station_id, devices: stationDevices, area, runoff, rain_to_rise_delay, passive_drainage_rate } = msg.payload;
+const { station_id, devices: stationDevices, area, runoff, rain_to_rise_delay, passive_drainage_rate, mqtt_targets } = msg.payload;
 const stationPrefix = station_id.toUpperCase();
 
 // node.warn("Payload info:" + JSON.stringify({
@@ -174,12 +174,36 @@ for (let commuId in stationDevices) {
 existingWaterLevelData[station_id] = waterLevelData;
 flow.set("_water_level_data", existingWaterLevelData);
 
-if (DEBUG) {
-    node.warn("=== Simulate_WATER_LEVEL Output ===");
-    node.warn("Water level data count: " + waterLevelData.length);
-    node.warn("Water level data: " + JSON.stringify(waterLevelData, null, 2));
-    node.warn("Stored in flow context: _water_level_data[" + station_id + "]");
+// Prepare MQTT messages - ONE payload with ALL sensors
+let messages = [];
+
+// Create single MQTT payload with all water level sensors
+let mqttPayload = {
+    station: station_id,
+    measurement: "MEASUREMENT_DEVICE",
+    type: "WATER_LEVEL",
+    timestamp
+};
+
+// Add ALL sensor values to the SAME payload
+for (const levelData of waterLevelData) {
+    const { commu_id, sensor_key, water_level } = levelData;
+    addSensorValueToPayload(mqttPayload, stationPrefix, commu_id, sensor_key, water_level, []);
 }
 
-// ส่งเฉพาะข้อมูลของ station นี้ไปยัง node ถัดไป
-return { payload: waterLevelData };
+// Create messages for each MQTT target (one message per target with all sensors)
+for (let target of mqtt_targets || []) {
+    messages.push({
+        topic: `data_stream/${station_id}/measurement_device/water_level`,
+        payload: mqttPayload,
+        mqtt_target: target
+    });
+}
+
+if (DEBUG) {
+    node.warn("=== Testing_WATER_LEVEL Output ===");
+    node.warn("Messages count: " + messages.length);
+    node.warn("Messages: " + JSON.stringify(messages, null, 2));
+}
+
+return [messages];

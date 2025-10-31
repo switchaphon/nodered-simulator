@@ -1,23 +1,41 @@
 # Node-RED Water Management Simulator
 
 **Version:** 4.2.0
-**Last Updated:** October 27, 2025
+**Last Updated:** October 31, 2025
 **Maintainer:** Development Team
 **Timezone:** GMT+7 (Asia/Bangkok)
 
 A sophisticated water management system simulator that models real-world water infrastructure including gates, pumps, water levels, and rainfall. This simulator generates realistic, physics-based sensor data for testing and development without requiring physical hardware.
 
-## Overview
+---
 
-This project simulates IoT water management devices (water pumps, water gates, sensors) for testing MQTT-based command and telemetry systems. It provides realistic, physics-based simulation with configurable behavior patterns.
+## Table of Contents
+
+- [Overview](#overview)
+- [What's New in v4.2](#whats-new-in-v42)
+- [Quick Start](#quick-start)
+- [Project Structure](#project-structure)
+- [Core Features](#core-features)
+- [Architecture](#architecture)
+- [Configuration Management](#configuration-management)
+- [Command Flow Behavior](#command-flow-behavior)
+- [MQTT Topics](#mqtt-topics)
+- [Development Workflow](#development-workflow)
+- [Documentation](#documentation)
+- [Troubleshooting](#troubleshooting)
+- [Git Workflow](#git-workflow)
+
+---
+
+## Overview
 
 ### What This Project Does
 
 - **Simulates water management devices** - Gates, pumps, mobile pumps, and sensors
 - **Generates physics-based sensor data** - Water levels, flow rates, rainfall with realistic variations
 - **Publishes data via MQTT** - To multiple broker clusters for integration testing
-- **Handles device commands** - Control devices and receive realistic acknowledgments
-- **Supports multiple testing scenarios** - NORMAL, INTERRUPT, TIMEOUT, ERROR, and DISCARDED modes
+- **Handles device commands** - Control devices with realistic acknowledgment patterns
+- **Supports multiple testing scenarios** - NORMAL, ERROR1/ERROR2, TIMEOUT1/TIMEOUT2, INTERRUPT1/INTERRUPT2, and DISCARDED modes
 
 ### Use Cases
 
@@ -27,44 +45,75 @@ This project simulates IoT water management devices (water pumps, water gates, s
 - Algorithm validation and stress testing
 - Integration testing for production systems
 
-## Architecture
+---
 
-- **Node-RED Flow**: Receives commands via MQTT, simulates device behavior with realistic timing, publishes telemetry
-- **MQTT Broker**: `dev.rpro.digitalsmart.city:1883` (development environment)
-- **Web UI**: Laravel-based management interface for configuration (port 8001)
-- **Database**: SQLite for station/device configuration management
-- **Function Files**: Modular JavaScript files for each simulation component
+## What's New in v4.2
 
-## Project Structure
+### Latest Version: v4.2.0 (2025-10-31)
 
-```
-nodered-simulator/
-├── functions/                      # NodeRED function node code
-│   ├── command-water-pump.js      # Water pump command handler (v4.0)
-│   ├── command-water-gate.js      # Water gate command handler (v3.0)
-│   └── *.js                       # Other function nodes
-├── web-ui/                        # Laravel web interface
-├── managed_config.json            # Station/device configuration
-├── simulator_flow.json            # NodeRED flow definition
-├── settings.js                    # NodeRED settings
-├── update_flow.py                 # Script to update WATER_PUMP
-├── update_both_flows.py           # Script to update both commands
-├── CHANGELOG.md                   # Detailed change history
-└── README.md                      # This file
-```
+#### Command WATER_GATE v4.2 - Complete ERROR Mode Suite & Auto-Trigger
+- **Complete ERROR mode suite**: ERROR1 (before INITIATED), ERROR2 (after INITIATED, before ACKNOWLEDGE loop), ERROR3 (during ACKNOWLEDGE loop)
+- **Auto-trigger feature**: Automatically starts gate movement when `target_door_level` changes, even without explicit command
+- **Enhanced validation**: Multi-checkpoint validation at INITIATED, ACKNOWLEDGE start, and each loop iteration
+- **Improved debugging**: Comprehensive execution tracking with `_debug_execution_id` in all messages
+
+#### Command WATER_PUMP v4.4 - Enhanced Error & Timeout Modes
+- **ERROR1/ERROR2 modes**: Separate error scenarios before and after INITIATED phase
+- **TIMEOUT1/TIMEOUT2 modes**: Distinct timeout handling for Phase 1 and Phase 2
+- **INTERRUPT1/INTERRUPT2 modes**: Early and late abort scenarios
+- **Critical fix**: `data_stream` now publishes BEFORE final acknowledgment (SUCCESS/ERROR)
+
+#### Command Logic Documentation
+- Comprehensive command flow documentation for WATER_GATE and WATER_PUMP
+- See [COMMAND-WATER-GATE-LOGIC.md](COMMAND-WATER-GATE-LOGIC.md) and [COMMAND-WATER-PUMP-LOGIC.md](COMMAND-WATER-PUMP-LOGIC.md)
+
+### Component Versions
+
+- **Command WATER_PUMP**: v4.4-ERROR-TIMEOUT-MODES-2025-10-29
+- **Command WATER_GATE**: v4.2-AUTO-TRIGGER-2025-10-31
+- **Command TRASH_SCREEN**: (stub)
+- **Command TRASH_CONVEYOR**: (stub)
+
+---
 
 ## Quick Start
 
-### 1. Start NodeRED
+### Prerequisites
+
+- Node.js (v14 or higher)
+- Node-RED (v2.0 or higher)
+- MQTT Broker (e.g., `dev.rpro.digitalsmart.city:1883`)
+- PHP 8.1+ and Composer (for Web UI)
+
+### Installation
+
+```bash
+# 1. Clone the repository
+git clone https://git.rpro.digitalsmart.city/grandline/rpro/simulator/nodered-simulator
+cd nodered-simulator
+
+# 2. Install Node-RED dependencies (functions use only built-in Node.js modules)
+# No npm dependencies required for function nodes
+
+# 3. Set up Web UI (optional)
+cd web-ui
+composer install
+php artisan migrate
+php artisan serve --port=8001
+```
+
+### First Run
+
+#### 1. Start Node-RED
 
 ```bash
 cd /Users/switchaphon/Documents/_VIBE_CODING_/nodered-simulator
 node-red --userDir .
 ```
 
-NodeRED UI available at: http://127.0.0.1:1880/
+Node-RED UI available at: http://127.0.0.1:1880/
 
-### 2. Start Web UI (Optional)
+#### 2. Start Web UI (Optional)
 
 ```bash
 cd web-ui
@@ -73,26 +122,302 @@ php artisan serve --port=8001
 
 Web UI available at: http://127.0.0.1:8001/
 
-### 3. Send Test Command
-
-Via Web UI or directly via MQTT:
+#### 3. Send Test Command
 
 ```bash
 mosquitto_pub -h dev.rpro.digitalsmart.city -p 1883 \
-  -t "command/station999/water_pump" \
+  -t "data_command/station999/water_pump" \
   -m '{"id":"test123","status":"CREATED","serial":"STATION999-001-WATERPUMP","stationCode":"STATION999","measurement":"WATER_PUMP","switch_on":1,"timestamp":1234567890}'
 ```
 
+#### 4. Monitor MQTT Topics
+
+```bash
+mosquitto_sub -h dev.rpro.digitalsmart.city -p 1883 -t "#" -v
+```
+
+---
+
+## Project Structure
+
+```
+nodered-simulator/
+├── README.md                        # This file (main documentation)
+├── CHANGELOG.md                     # Detailed version history
+├── TESTING.md                       # Comprehensive testing guide
+├── COMMAND-WATER-PUMP-LOGIC.md      # Water pump command logic
+├── COMMAND-WATER-GATE-LOGIC.md      # Water gate command logic
+├── package.json                     # Node.js package configuration
+├── .gitignore                       # Git ignore rules
+│
+├── flows/                           # Node-RED flow files
+│   ├── simulator_flow.json          # Main simulator flow
+│   ├── flow.json                    # Alternative flow file
+│   └── settings.js                  # Node-RED settings
+│
+├── config/                          # Configuration files
+│   ├── managed_config.json          # Station/device configuration
+│   └── managed_config.example.json  # Example configuration
+│
+├── functions/                       # Function node code (27+ files)
+│   ├── function-mapping.json        # Node ID mappings
+│   ├── global-utilities-function.js # Core helper functions
+│   ├── stations-configuration.js    # Station configurations
+│   ├── devices-template.js          # Device templates
+│   │
+│   ├── simulate-*.js                # Simulation functions
+│   │   ├── simulate-water-level.js
+│   │   ├── simulate-rainfall.js
+│   │   ├── simulate-water-pump.js
+│   │   ├── simulate-water-gate.js
+│   │   ├── simulate-mobile-pump.js
+│   │   └── simulate-water-quality.js
+│   │
+│   ├── command-*.js                 # Command handlers
+│   │   ├── command-water-pump.js    # v4.4 - ERROR/TIMEOUT modes
+│   │   ├── command-water-gate.js    # v4.2 - Auto-trigger & ERROR suite
+│   │   └── ...
+│   │
+│   └── testing-*.js                 # Testing functions
+│       ├── testing-water-level.js
+│       ├── testing-rainfall.js
+│       └── ...
+│
+├── scripts/                         # Utility scripts
+│   ├── update_flow.py               # Update WATER_PUMP flow
+│   ├── update_both_flows.py         # Update both command flows
+│   ├── sync-functions.js            # Sync functions to flow
+│   ├── watch.js                     # File watcher for auto-sync
+│   ├── convert-json-to-configuration.js
+│   ├── extract-existing-config.js
+│   └── test-conversion.js
+│
+├── web-ui/                          # Laravel Web UI
+│   ├── app/                         # Application code
+│   ├── database/                    # SQLite database
+│   ├── resources/                   # Views and assets
+│   └── ...
+│
+├── docs/                            # Additional documentation
+├── lib/                             # Library files
+└── node_modules/                    # NPM dependencies
+```
+
+---
+
+## Core Features
+
+### 1. Device Types Supported
+
+#### Water Infrastructure
+- **Water Gates** - Hydraulic flow calculations, progressive gate movement simulation, multi-checkpoint validation
+- **Water Pumps** - Performance curves, motor control, realistic timing patterns
+- **Mobile Pumps** - Engine parameters, GPS tracking, fuel consumption
+
+#### Measurement Devices
+- **Water Level Sensors** - Position-based behavior (inside/outside), realistic variations
+- **Rainfall Sensors** - Accumulation and runoff calculations
+- **Water Quality Sensors** - pH, O2, salinity, conductivity, temperature monitoring
+
+### 2. Simulation Modes
+
+#### Simulate Mode (`simulate_mode: true`)
+- Physics-based realistic simulation
+- Time-based behavior patterns
+- Realistic sensor variations with noise
+- Rainfall impact on water levels
+- Progressive device state changes
+
+#### Testing Mode (`simulate_mode: false`)
+- Static value testing
+- Simplified data generation
+- Quick validation scenarios
+- Deterministic output for testing
+
+### 3. Command Execution Modes
+
+Both WATER_PUMP and WATER_GATE support multiple execution modes:
+
+#### WATER_PUMP Modes
+- **NORMAL** - Standard operation (SUCCESS or ERROR based on error flag)
+- **ERROR1** - Error before INITIATED phase
+- **ERROR2** - Error after INITIATED phase (includes data_stream)
+- **TIMEOUT1** - Timeout before INITIATED phase
+- **TIMEOUT2** - Timeout after INITIATED phase
+- **INTERRUPT1** - Early abort before INITIATED
+- **INTERRUPT2** - Late abort after INITIATED
+- **DISCARDED** - Immediate rejection
+
+#### WATER_GATE Modes
+- **NORMAL** - Standard operation with ACKNOWLEDGE loop
+- **ERROR1** - Error before INITIATED
+- **ERROR2** - Error after INITIATED, before ACKNOWLEDGE loop
+- **ERROR3** - Error during ACKNOWLEDGE loop
+- **TIMEOUT1** - Timeout before INITIATED
+- **TIMEOUT2** - Timeout after INITIATED, before ACKNOWLEDGE
+- **TIMEOUT3** - Timeout during ACKNOWLEDGE loop
+- **INTERRUPT1/2/3** - Abort at different checkpoints
+- **DISCARDED** - Immediate rejection
+
+See [COMMAND-WATER-PUMP-LOGIC.md](COMMAND-WATER-PUMP-LOGIC.md) and [COMMAND-WATER-GATE-LOGIC.md](COMMAND-WATER-GATE-LOGIC.md) for detailed behavior.
+
+### 4. Configuration Management
+
+- **Web UI** - Laravel-based configuration manager (port 8001)
+- **Database** - SQLite storage for configurations
+- **Export/Import** - Bidirectional sync between DB and Node-RED
+- **Validation** - Schema validation and error checking
+- **Hot Reload** - Update flows without restarting Node-RED
+
+---
+
+## Architecture
+
+### Data Flow
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  Configuration Management                               │
+└─────────────────────────────────────────────────────────┘
+
+  Web UI (Laravel + SQLite)
+         ↓
+  Export to managed_config.json
+         ↓
+  Convert to JavaScript files
+         ↓
+  Update simulator_flow.json
+         ↓
+  Node-RED deploys configuration
+         ↓
+  Simulation runs
+         ↓
+  Publish to MQTT brokers
+```
+
+### Component Interaction
+
+```
+┌─────────────────────────────────┐
+│   Node-RED Flow                 │
+│                                 │
+│  ┌──────────────────────────┐  │
+│  │  Configuration Nodes     │  │
+│  │  - Devices Template      │  │
+│  │  - Stations Config       │  │
+│  └──────────┬───────────────┘  │
+│             │                   │
+│             ↓                   │
+│  ┌──────────────────────────┐  │
+│  │  Simulation Engine       │  │
+│  │  - Physics Calculations  │  │
+│  │  - Sensor Simulation     │  │
+│  └──────────┬───────────────┘  │
+│             │                   │
+│             ↓                   │
+│  ┌──────────────────────────┐  │
+│  │  Command Processing      │  │
+│  │  - Mode Selection        │  │
+│  │  - State Management      │  │
+│  │  - Timing Control        │  │
+│  └──────────┬───────────────┘  │
+│             │                   │
+│             ↓                   │
+│  ┌──────────────────────────┐  │
+│  │  MQTT Publishing         │  │
+│  │  - Format Messages       │  │
+│  │  - Route to Brokers      │  │
+│  └──────────────────────────┘  │
+└─────────────────────────────────┘
+```
+
+---
+
+## Configuration Management
+
+### Station Configuration
+
+Stations and devices are configured in `managed_config.json`:
+
+```json
+{
+  "stations": {
+    "station999": {
+      "id": 2,
+      "station_id": "station999",
+      "station_name": "Test Station 999",
+      "area": 15000,
+      "runoff": 0.35,
+      "rain_to_rise_delay": 20,
+      "passive_drainage_rate": 0.08,
+      "simulate_mode": 1,
+      "mqtt_targets": ["dev-cluster", "test-cluster"],
+      "devices": [
+        {
+          "id": 8,
+          "commu_id": "001-WATERPUMP",
+          "template": "water_pump_v1",
+          "offline_sensors": []
+        }
+      ]
+    }
+  }
+}
+```
+
+### Flow Context Variables
+
+Each device has context variables to control behavior:
+
+**Water Pump Variables:**
+- `prev_{SERIAL}_MODE` - Execution mode (NORMAL, ERROR1, TIMEOUT1, etc.)
+- `prev_{SERIAL}_ERROR` - Error flag (0 or 1)
+- `prev_{SERIAL}_STATUS_PUMP_ON` - Current pump state (0=OFF, 1=ON)
+
+**Water Gate Variables:**
+- `prev_{SERIAL}_MODE` - Execution mode
+- `prev_{SERIAL}_ERROR` - Error flag
+- `prev_{SERIAL}_SENSOR_DOOR_LEVEL` - Current gate position (cm)
+- `prev_{SERIAL}_SENSOR_TARGET_DOOR_LEVEL` - Target gate position (cm)
+- `prev_{SERIAL}_STATUS_GATE_ON` - Gate movement status (0=stopped, 1=opening, 2=closing)
+- `prev_{SERIAL}_STATUS_FULLY_OPEN` - Fully open indicator (0 or 1)
+- `prev_{SERIAL}_STATUS_FULLY_CLOSE` - Fully closed indicator (0 or 1)
+
+Example:
+```javascript
+flow.set("prev_STATION999-001-WATERPUMP_MODE", "NORMAL");
+flow.set("prev_STATION999-001-WATERPUMP_ERROR", 0);
+```
+
+### Import Existing Configuration
+
+```bash
+cd web-ui
+php artisan seed:from-files --force
+```
+
+This extracts configuration from `functions/*.js` files and imports into the database.
+
+### Export to Node-RED
+
+Use the Web UI:
+1. Click "Deploy to Node-RED" button
+2. Review deployment logs
+3. Import updated flow into Node-RED
+
+Or use command line:
+```bash
+cd web-ui
+php artisan deploy:export
+```
+
+---
+
 ## Command Flow Behavior
 
-### Water Pump Commands
+### Water Pump Command Timing
 
-**Modes:**
-- `NORMAL` - Standard operation with SUCCESS/ERROR
-- `INTERRUPT1` - Early abort before INITIATED
-- `INTERRUPT2` - Late abort after INITIATED
-- `TIMEOUT` - Timeout after INITIATED
-- `DISCARDED` - Command discarded immediately
+**Modes:** NORMAL, ERROR1/ERROR2, TIMEOUT1/TIMEOUT2, INTERRUPT1/INTERRUPT2, DISCARDED
 
 **Timing (3-second intervals):**
 1. **Phase 1**: 1-3 KEEPALIVE messages (0s, 3s, 6s)
@@ -113,44 +438,135 @@ t=16s   : data_stream published
 t=18s   : SUCCESS/ERROR
 ```
 
-## Configuration
+### Water Gate Command Flow
 
-### Station Configuration
+**ACKNOWLEDGE Loop:** Progressive gate movement simulation
 
-Stations and devices are configured in `managed_config.json`:
-
-```json
-{
-  "stations": {
-    "station999": {
-      "id": 2,
-      "station_id": "station999",
-      "station_name": "Test Station 999",
-      "simulate_mode": 1,
-      "devices": [
-        {
-          "id": 8,
-          "commu_id": "001-WATERPUMP",
-          "template": "water_pump_v1",
-          "offline_sensors": []
-        }
-      ]
-    }
-  }
-}
+**Example (50cm → 75cm):**
+```
+t=0s    : KEEPALIVE #1
+t=3s    : KEEPALIVE #2
+t=9s    : INITIATED
+t=12s   : ACKNOWLEDGE (door_level: 55cm)
+t=15s   : ACKNOWLEDGE (door_level: 60cm)
+t=18s   : ACKNOWLEDGE (door_level: 65cm)
+t=21s   : ACKNOWLEDGE (door_level: 70cm)
+t=24s   : ACKNOWLEDGE (door_level: 75cm) ← Target reached
+t=27s   : data_stream published
+t=30s   : SUCCESS
 ```
 
-### Flow Context Variables
+For detailed command logic, see:
+- [COMMAND-WATER-PUMP-LOGIC.md](COMMAND-WATER-PUMP-LOGIC.md)
+- [COMMAND-WATER-GATE-LOGIC.md](COMMAND-WATER-GATE-LOGIC.md)
 
-Each device has context variables to control behavior:
+---
 
-- `prev_{SERIAL}_MODE` - Execution mode (NORMAL, INTERRUPT1, etc.)
-- `prev_{SERIAL}_ERROR` - Error flag (0 or 1)
-- `prev_{SERIAL}_STATUS_PUMP_ON` - Current pump state
+## MQTT Topics
 
-Example:
-- `prev_STATION999-001-WATERPUMP_MODE = "DISCARDED"`
-- `prev_STATION999-001-WATERPUMP_ERROR = 0`
+### Data Stream Topics
+```
+data_stream/{station_id}/measurement_device/water_level
+data_stream/{station_id}/measurement_device/rainfall
+data_stream/{station_id}/measurement_device/water_quality
+data_stream/{station_id}/water_gate
+data_stream/{station_id}/water_pump
+data_stream/{station_id}/mobile_pump
+```
+
+### Command Topics
+```
+data_command/{station_id}/water_pump
+data_command/{station_id}/water_gate
+```
+
+### Acknowledgment Topics
+```
+data_ack/{station_id}/water_pump
+data_ack/{station_id}/water_gate
+```
+
+---
+
+## Development Workflow
+
+### Workflow Options
+
+#### Option 1: Use Web UI (Recommended)
+
+1. Start the Web UI server:
+   ```bash
+   cd web-ui
+   php artisan serve --port=8001
+   ```
+
+2. Access the UI at `http://localhost:8001`
+
+3. Manage stations, devices, and templates
+
+4. Click "Deploy to Node-RED" to export configuration
+
+5. Import updated `simulator_flow.json` into Node-RED
+
+#### Option 2: Direct File Editing
+
+1. Edit function files in `functions/` directory
+
+2. Run sync script:
+   ```bash
+   npm run sync
+   ```
+
+3. Import updated `simulator_flow.json` into Node-RED
+
+#### Option 3: Using Python Update Scripts
+
+```bash
+# Update WATER_PUMP only
+python3 scripts/update_flow.py
+
+# Update both WATER_PUMP and WATER_GATE
+python3 scripts/update_both_flows.py
+```
+
+Then reload Node-RED flows:
+```bash
+curl -X POST http://127.0.0.1:1880/flows \
+  -H "Content-Type: application/json" \
+  -H "Node-RED-Deployment-Type: reload"
+```
+
+### Testing Modes
+
+Test each mode by setting flow context:
+
+```javascript
+// In Node-RED debug console
+flow.set("prev_STATION999-001-WATERPUMP_MODE", "ERROR1");
+flow.set("prev_STATION999-001-WATERPUMP_ERROR", 0);
+```
+
+Then send a command and observe the behavior.
+
+See [TESTING.md](TESTING.md) for comprehensive testing procedures.
+
+---
+
+## Documentation
+
+### Core Documentation
+- **[README.md](README.md)** (this file) - Project overview and quick start
+- **[CHANGELOG.md](CHANGELOG.md)** - Complete version history and release notes
+- **[TESTING.md](TESTING.md)** - Comprehensive testing guide with test cases
+
+### Command Logic Documentation
+- **[COMMAND-WATER-PUMP-LOGIC.md](COMMAND-WATER-PUMP-LOGIC.md)** - Water pump command behavior and scenarios
+- **[COMMAND-WATER-GATE-LOGIC.md](COMMAND-WATER-GATE-LOGIC.md)** - Water gate command behavior and scenarios
+
+### Web UI Documentation
+- **[web-ui/README.md](web-ui/)** - Laravel web interface documentation
+
+---
 
 ## Debugging
 
@@ -167,7 +583,7 @@ All messages include `_debug_execution_id` for tracking:
 }
 ```
 
-**If messages are missing this field**, they're coming from a different NodeRED instance!
+**If messages are missing this field**, they're coming from a different Node-RED instance!
 
 ### Common Issues
 
@@ -175,10 +591,10 @@ All messages include `_debug_execution_id` for tracking:
 
 **Symptom:** Messages appear without debug ID, often 10-20 seconds after command
 
-**Cause:** Multiple NodeRED instances listening to same MQTT broker
+**Cause:** Multiple Node-RED instances listening to same MQTT broker
 
 **Solution:**
-1. Check for other NodeRED instances: `ps aux | grep node-red`
+1. Check for other Node-RED instances: `ps aux | grep node-red`
 2. Disable production flows during development
 3. Use station filtering in production code
 
@@ -189,90 +605,21 @@ All messages include `_debug_execution_id` for tracking:
 **Cause:** setTimeout timers persist in Node.js event loop
 
 **Solution:**
-1. Completely restart NodeRED process
+1. Completely restart Node-RED process
 2. Or wait for all timers to expire (~30 seconds)
 
-## Development Workflow
-
-### Updating Function Code
-
-1. Edit function files in `functions/` directory
-2. Run update script:
-
-```bash
-# Update WATER_PUMP only
-python3 update_flow.py
-
-# Update both WATER_PUMP and WATER_GATE
-python3 update_both_flows.py
-```
-
-3. Reload NodeRED flows:
-
-```bash
-curl -X POST http://127.0.0.1:1880/flows \
-  -H "Content-Type: application/json" \
-  -H "Node-RED-Deployment-Type: reload"
-```
-
-### Testing Modes
-
-Test each mode by setting flow context:
-
-```javascript
-// In NodeRED debug console
-flow.set("prev_STATION999-001-WATERPUMP_MODE", "DISCARDED");
-flow.set("prev_STATION999-001-WATERPUMP_ERROR", 0);
-```
-
-Then send a command and observe the behavior.
-
-## Production Recommendations
-
-### 1. Station Filtering
-
-Add filtering to prevent processing commands for other stations:
-
-```javascript
-const assignedStations = ['STATION001', 'STATION002'];
-if (!assignedStations.includes(msg.payload.stationCode.toUpperCase())) {
-    return null;
-}
-```
-
-### 2. Separate MQTT Brokers
-
-Use different brokers for dev/prod:
-- Development: `dev.rpro.digitalsmart.city`
-- Production: `prod.rpro.digitalsmart.city`
-
-### 3. Proper Error Handling
-
-Always return null after handling modes:
-
-```javascript
-if (mode === 'DISCARDED') {
-    sendAck('DISCARDED', executionId);
-    return null; // IMPORTANT!
-}
-```
-
-### 4. Monitoring
-
-- Track execution IDs in logs
-- Monitor for duplicate message processing
-- Alert on messages without debug IDs
+---
 
 ## Troubleshooting
 
-### Check Running NodeRED Instances
+### Check Running Node-RED Instances
 
 ```bash
 ps aux | grep node-red
 lsof -i :1880
 ```
 
-### View NodeRED Logs
+### View Node-RED Logs
 
 ```bash
 tail -f /tmp/nodered-clean.log
@@ -286,13 +633,52 @@ Use MQTT Explorer or mosquitto_sub:
 mosquitto_sub -h dev.rpro.digitalsmart.city -p 1883 -t "#" -v
 ```
 
-### Kill All NodeRED Processes
+### Kill All Node-RED Processes
 
 ```bash
 killall -9 node
 ```
 
+### Web UI Cache Issues
+
+If you encounter caching issues or need to restart the Web UI:
+
+```bash
+# Stop the running server (find and kill the process)
+lsof -ti:8001 | xargs kill -9
+
+# Clear all Laravel caches
+cd web-ui
+php artisan cache:clear
+php artisan config:clear
+php artisan route:clear
+php artisan view:clear
+
+# Restart the server
+php artisan serve --port=8001
+```
+
+Or use this one-liner:
+```bash
+lsof -ti:8001 | xargs kill -9 && cd web-ui && php artisan cache:clear && php artisan config:clear && php artisan route:clear && php artisan view:clear && php artisan serve --port=8001
+```
+
+### Sync Fails with "Node ID not found"
+- Check that header comments in `.js` files are intact
+- Verify Node IDs match in `function-mapping.json`
+
+### Changes Don't Appear in Node-RED
+- Run sync script: `npm run sync`
+- Re-import `simulator_flow.json`
+- Redeploy the flow
+
+---
+
 ## Git Workflow
+
+### Repository
+
+**URL:** https://git.rpro.digitalsmart.city/grandline/rpro/simulator/nodered-simulator
 
 ### Initial Setup (Already Complete)
 
@@ -335,27 +721,65 @@ This project uses [Semantic Versioning](https://semver.org/):
 - **B** (Minor): New features, backward compatible (e.g., v4.2.5 → v4.3.0)
 - **A** (Major): Breaking changes (e.g., v4.9.3 → v5.0.0)
 
+---
+
+## Production Recommendations
+
+### 1. Station Filtering
+
+Add filtering to prevent processing commands for other stations:
+
+```javascript
+const assignedStations = ['STATION001', 'STATION002'];
+if (!assignedStations.includes(msg.payload.stationCode.toUpperCase())) {
+    return null;
+}
+```
+
+### 2. Separate MQTT Brokers
+
+Use different brokers for dev/prod:
+- Development: `dev.rpro.digitalsmart.city`
+- Production: `prod.rpro.digitalsmart.city`
+
+### 3. Proper Error Handling
+
+Always return null after handling modes:
+
+```javascript
+if (mode === 'DISCARDED') {
+    sendAck('DISCARDED', executionId);
+    return null; // IMPORTANT!
+}
+```
+
+### 4. Monitoring
+
+- Track execution IDs in logs
+- Monitor for duplicate message processing
+- Alert on messages without debug IDs
+
+---
+
 ## Version History
 
 See [CHANGELOG.md](CHANGELOG.md) for detailed version history and release notes.
 
-**Current Version:** v4.2.0 (2025-10-27)
+**Current Version:** v4.2.0 (2025-10-31)
 
-**Component Versions:**
-- Command WATER_PUMP: v4.2-STREAM-BEFORE-ACK-2025-10-27
-- Command WATER_GATE: v3.0-NO-SETTIMEOUT-2024-10-24
-- Command TRASH_SCREEN: (stub)
-- Command TRASH_CONVEYOR: (stub)
+**Recent Changes:**
+- v4.2.0: Complete ERROR mode suite and auto-trigger feature for WATER_GATE
+- v4.1.0: ACKNOWLEDGE loop and multi-checkpoint validation for WATER_GATE
+- v4.0.0: Enhanced ERROR1/ERROR2 and TIMEOUT1/TIMEOUT2 modes for WATER_PUMP
+- v3.0.0: Comprehensive documentation and simulator functions
 
-## Additional Documentation
-
-- **[01-README.md](01-README.md)** - Comprehensive project documentation with detailed features
-- **[CHANGELOG.md](CHANGELOG.md)** - Complete version history and release notes
-- **[Web UI Guide](web-ui/)** - Laravel web interface documentation
+---
 
 ## License
 
 Internal development tool - Not for public distribution
+
+---
 
 ## Contributors
 
@@ -364,6 +788,15 @@ Internal development tool - Not for public distribution
 
 ---
 
+## Support
+
+For issues, questions, or contributions:
+- Check comprehensive documentation in linked files
+- Review testing procedures in [TESTING.md](TESTING.md)
+- Consult command logic documentation for behavior details
+
+---
+
 **Repository:** https://git.rpro.digitalsmart.city/grandline/rpro/simulator/nodered-simulator
 
-**Last Updated:** 2025-10-27
+**Last Updated:** 2025-10-31

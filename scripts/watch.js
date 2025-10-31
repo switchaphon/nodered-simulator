@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 const { syncFunctions } = require('./sync-functions');
 
-const FUNCTIONS_DIR = path.join(__dirname, 'functions');
+const FUNCTIONS_DIR = path.join(__dirname, '..', 'functions');
 
 console.log('👀 Watching for changes in functions/ directory...');
 console.log(`📂 Watching: ${FUNCTIONS_DIR}`);

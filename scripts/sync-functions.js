@@ -11,8 +11,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const FLOW_FILE = path.join(__dirname, 'flow.json');
-const FUNCTIONS_DIR = path.join(__dirname, 'functions');
+const FLOW_FILE = path.join(__dirname, '..', 'flows', 'flow.json');
+const FUNCTIONS_DIR = path.join(__dirname, '..', 'functions');
 const MAPPING_FILE = path.join(FUNCTIONS_DIR, 'function-mapping.json');
 
 /**

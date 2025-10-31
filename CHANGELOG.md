@@ -5,7 +5,233 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [4.2.0] - 2025-10-27
+---
+
+## [Unreleased]
+
+### Documentation
+- **Consolidated Testing Documentation**
+  - Created comprehensive `TESTING.md` combining all testing guides
+  - Merged content from `MANUAL_TEST_PROCEDURE.md`, `QUICK_TEST_GUIDE.md`, `TEST_CASES_WATER_PUMP.md`, and `TEST_RESULTS_TEMPLATE.md`
+  - Added quick reference commands for all test scenarios
+  - Included hyperlinks to command logic documentation
+
+- **Updated README.md**
+  - Updated to version 4.2.0 with latest features
+  - Added "What's New in v4.2" section
+  - Consolidated content from `01-README.md`
+  - Enhanced documentation structure with clear hyperlinks
+  - Added detailed command flow behavior examples
+  - Included production recommendations
+
+- **Removed Obsolete Documentation**
+  - Deleted `01-README.md` (consolidated into `README.md`)
+  - Deleted `MANUAL_TEST_PROCEDURE.md` (merged into `TESTING.md`)
+  - Deleted `QUICK_TEST_GUIDE.md` (merged into `TESTING.md`)
+  - Deleted `TEST_CASES_WATER_PUMP.md` (merged into `TESTING.md`)
+  - Deleted `TEST_RESULTS_TEMPLATE.md` (merged into `TESTING.md`)
+  - Deleted obsolete guides: `HOW_TO_SET_FLOW_CONTEXT.md`, `MACHINE_NOT_FOUND_FEATURE.md`, `QUICK_START_SCREENSHOT_GUIDE.md`, `SETUP_TEST_USING_FUNCTION_NODE.md`, `STATION_FILTERING_GUIDE.md`, `SUMMARY.md`
+
+### Current Documentation Structure
+```
+├── README.md                        # Main documentation (v4.2)
+├── TESTING.md                       # Comprehensive testing guide
+├── COMMAND-WATER-GATE-LOGIC.md      # Water gate command logic
+├── COMMAND-WATER-PUMP-LOGIC.md      # Water pump command logic
+└── CHANGELOG.md                     # This file
+```
+
+---
+
+## [4.2.0] - 2025-10-31
+
+### Added - Command WATER_GATE v4.2
+
+**Version:** v4.2-AUTO-TRIGGER-2025-10-31
+
+#### Complete ERROR Mode Suite
+- **ERROR1** - Error before INITIATED phase
+  - Sequence: KEEPALIVE → KEEPALIVE → ERROR (at 9s)
+  - No INITIATED message
+  - No state changes
+
+- **ERROR2** - Error after INITIATED, before ACKNOWLEDGE loop
+  - Sequence: KEEPALIVE → KEEPALIVE → INITIATED → ERROR (at 12s)
+  - No ACKNOWLEDGE loop
+  - No gate movement
+
+- **ERROR3** - Error during ACKNOWLEDGE loop
+  - Sequence: KEEPALIVE → KEEPALIVE → INITIATED → ACKNOWLEDGE → ERROR
+  - Partial gate movement (1-3 ACKNOWLEDGE messages)
+  - Gate stops at partial position
+
+#### Auto-Trigger Feature
+- **Automatic gate movement on target change**
+  - Monitors `{ctxPrefix}_SENSOR_TARGET_DOOR_LEVEL` changes
+  - Automatically initiates ACKNOWLEDGE loop when target differs from current position
+  - No explicit command required after initial setup
+  - Useful for continuous gate position tracking
+
+#### Enhanced Validation
+- **Multi-checkpoint validation** at:
+  1. **Pre-INITIATED checkpoint** - Validates before entering main flow
+  2. **ACKNOWLEDGE loop start** - Validates before starting movement
+  3. **Each loop iteration** - Validates MODE and ERROR state per ACKNOWLEDGE
+
+- **Comprehensive mode handling:**
+  - TIMEOUT1, TIMEOUT2, TIMEOUT3 (at different checkpoints)
+  - INTERRUPT1, INTERRUPT2, INTERRUPT3 (abort at different stages)
+  - DISCARDED (immediate rejection)
+
+#### Improved Debugging
+- `_debug_execution_id` in all acknowledgment messages
+- Detailed logging at each validation checkpoint
+- Clear execution path tracking through debug logs
+
+**File:** `functions/command-water-gate.js`
+
+---
+
+## [4.1.0] - 2025-10-29
+
+### Added - Command WATER_GATE v4.1
+
+**Version:** v4.1-ACKNOWLEDGE-LOOP-2025-10-29
+
+#### ACKNOWLEDGE Loop Implementation
+- **Progressive gate movement simulation**
+  - Simulates realistic gate movement from current to target position
+  - Movement increments: 5cm per ACKNOWLEDGE message
+  - 3-second interval between ACKNOWLEDGE messages
+  - Continues until gate reaches target position
+
+#### Example Timeline (50cm → 75cm)
+```
+t=0s    : KEEPALIVE #1
+t=3s    : KEEPALIVE #2
+t=9s    : INITIATED
+t=12s   : ACKNOWLEDGE (door_level: 55cm)
+t=15s   : ACKNOWLEDGE (door_level: 60cm)
+t=18s   : ACKNOWLEDGE (door_level: 65cm)
+t=21s   : ACKNOWLEDGE (door_level: 70cm)
+t=24s   : ACKNOWLEDGE (door_level: 75cm) ← Target reached
+t=27s   : data_stream published
+t=30s   : SUCCESS
+```
+
+#### Multi-Checkpoint Validation
+- **Pre-execution validation:**
+  - Station configuration check
+  - Device existence verification
+  - Command status validation
+
+- **Runtime validation:**
+  - MODE check before INITIATED
+  - MODE check before ACKNOWLEDGE loop
+  - MODE check at each ACKNOWLEDGE iteration
+
+#### State Management
+- **Enhanced flow context variables:**
+  - `{ctxPrefix}_SENSOR_DOOR_LEVEL` - Current position
+  - `{ctxPrefix}_SENSOR_TARGET_DOOR_LEVEL` - Target position
+  - `{ctxPrefix}_STATUS_GATE_ON` - Movement status (0/1/2)
+  - `{ctxPrefix}_STATUS_FULLY_OPEN` - Fully open indicator
+  - `{ctxPrefix}_STATUS_FULLY_CLOSE` - Fully closed indicator
+  - `{ctxPrefix}_GATE_HEIGHT` - Maximum gate height
+
+**File:** `functions/command-water-gate.js`
+
+---
+
+## [4.0.1] - 2025-10-29
+
+### Added - Command WATER_PUMP v4.4
+
+**Version:** v4.4-ERROR-TIMEOUT-MODES-2025-10-29
+
+#### Enhanced Error Modes
+- **ERROR1** - Error before INITIATED phase
+  - Sequence: KEEPALIVE → KEEPALIVE → ERROR (at 9s)
+  - No INITIATED message
+  - No data_stream publication
+  - Pump remains OFF
+
+- **ERROR2** - Error after INITIATED phase
+  - Sequence: KEEPALIVE → KEEPALIVE → INITIATED → KEEPALIVE → data_stream → ERROR (at 18s)
+  - Includes data_stream publication (before ERROR)
+  - Pump remains OFF
+  - Full execution flow until final status
+
+#### Enhanced Timeout Modes
+- **TIMEOUT1** - Timeout before INITIATED phase
+  - Sequence: KEEPALIVE → KEEPALIVE → TIMEOUT (at 9s)
+  - Similar to ERROR1 but different status
+  - No INITIATED message
+
+- **TIMEOUT2** - Timeout after INITIATED phase
+  - Sequence: KEEPALIVE → KEEPALIVE → INITIATED → KEEPALIVE → TIMEOUT (at 18s)
+  - No data_stream publication (unlike ERROR2)
+  - Aborts before state change
+
+#### Timing Improvements
+- **Refined execution sequence:**
+  1. Phase 1: Random 1-3 KEEPALIVE messages (3s intervals)
+  2. INITIATED: After Phase 1 + 3s
+  3. Phase 2: Random 1-3 KEEPALIVE messages (3s intervals)
+  4. **data_stream**: Phase2End + 1s (for NORMAL and ERROR2 only)
+  5. **Final status**: Phase2End + 3s
+
+#### Mode Coverage
+Complete mode matrix:
+- ✅ NORMAL (SUCCESS path with error=0)
+- ✅ NORMAL (ERROR path with error=1)
+- ✅ ERROR1 (before INITIATED)
+- ✅ ERROR2 (after INITIATED, with data_stream)
+- ✅ TIMEOUT1 (before INITIATED)
+- ✅ TIMEOUT2 (after INITIATED, no data_stream)
+- ✅ INTERRUPT1 (early abort)
+- ✅ INTERRUPT2 (late abort)
+- ✅ DISCARDED (immediate rejection)
+
+**File:** `functions/command-water-pump.js`
+
+---
+
+## [4.0.0] - 2025-10-27
+
+### Added
+- **Comprehensive Documentation**
+  - Created `COMMAND-WATER-PUMP-LOGIC.md` - Complete logic documentation with all modes
+  - Created `COMMAND-WATER-GATE-LOGIC.md` - Water gate command logic reference
+  - Created `MANUAL_TEST_PROCEDURE.md` - Step-by-step testing guide
+  - Created `QUICK_TEST_GUIDE.md` - Quick reference for common tests
+  - Created `TEST_CASES_WATER_PUMP.md` - Complete test case library
+  - Created `TEST_RESULTS_TEMPLATE.md` - Standardized test result format
+
+- **Simulator Functions**
+  - Added/documented all simulator function files:
+    - `simulate-water-level.js`
+    - `simulate-rainfall.js`
+    - `simulate-water-pump.js`
+    - `simulate-water-gate.js`
+    - `simulate-mobile-pump.js`
+    - `simulate-water-quality.js`
+  - Added corresponding testing functions:
+    - `testing-water-level.js`
+    - `testing-rainfall.js`
+    - `testing-water-pump.js`
+    - `testing-water-gate.js`
+    - `testing-mobile-pump.js`
+    - `testing-water-quality.js`
+
+### Changed
+- **Updated flow.json**
+  - Synchronized with latest function code
+  - Updated all function nodes with new implementations
+
+---
+
+## [3.0.0] - 2025-10-27 (Earlier same day)
 
 ### Fixed
 - **Critical Bug: Device Lookup in `triggerDataStreamPublish()`**
@@ -47,15 +273,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Phase 4 (Late Afternoon):** Reorganized timing to ensure flow.set() → data_stream → ACK sequence
 - **Phase 5 (Evening):** Git initialization and comprehensive documentation
 
-## [4.1.0] - 2025-10-27 (Intermediate - Not Released)
+---
 
-### Changed
-- Fixed `commuId` extraction only (incomplete fix)
-- Did not address timing sequence issue
-
-**Note:** This version was never released. Issues discovered during development led directly to v4.2.0.
-
-## [4.0.0] - 2024-10-24 - Major Debugging Session & Code Improvements
+## [2.0.0] - 2024-10-24 - Major Debugging Session & Code Improvements
 
 ### Issues Discovered
 1. **Ghost MQTT Messages Problem**
@@ -182,3 +402,56 @@ Disabled the production NodeRED flow node → Ghost messages disappeared!
 **TGIF! 🎉**
 
 *Problem solved through systematic debugging and collaboration!*
+
+---
+
+## [1.0.0] - 2025-06-20 - Initial Commit
+
+### Added
+- Initial project structure
+- Basic Node-RED flow configuration
+- Core simulation functions
+- MQTT integration setup
+
+---
+
+## Version Summary
+
+| Version | Date | Key Features |
+|---------|------|--------------|
+| 4.2.0 | 2025-10-31 | WATER_GATE: Complete ERROR suite, auto-trigger, enhanced validation |
+| 4.1.0 | 2025-10-29 | WATER_GATE: ACKNOWLEDGE loop, progressive movement, multi-checkpoint validation |
+| 4.0.1 | 2025-10-29 | WATER_PUMP: ERROR1/ERROR2, TIMEOUT1/TIMEOUT2 modes |
+| 4.0.0 | 2025-10-27 | Comprehensive documentation, simulator functions |
+| 3.0.0 | 2025-10-27 | Critical bug fixes: device lookup, data_stream timing |
+| 2.0.0 | 2024-10-24 | Ghost messages debug, setTimeout restoration, _debug_execution_id |
+| 1.0.0 | 2025-06-20 | Initial commit |
+
+---
+
+## Component Version History
+
+### Command WATER_PUMP
+- **v4.4** (2025-10-29): ERROR1/ERROR2, TIMEOUT1/TIMEOUT2 modes
+- **v4.2** (2025-10-27): data_stream timing fix, device lookup fix
+- **v4.0** (2024-10-24): setTimeout restoration, debug tracking
+
+### Command WATER_GATE
+- **v4.2** (2025-10-31): Complete ERROR suite, auto-trigger feature
+- **v4.1** (2025-10-29): ACKNOWLEDGE loop, progressive movement
+- **v3.0** (2024-10-24): Immediate execution, debug tracking
+
+---
+
+## Links
+
+- [README.md](README.md) - Main documentation
+- [TESTING.md](TESTING.md) - Testing procedures and test cases
+- [COMMAND-WATER-PUMP-LOGIC.md](COMMAND-WATER-PUMP-LOGIC.md) - Water pump command logic
+- [COMMAND-WATER-GATE-LOGIC.md](COMMAND-WATER-GATE-LOGIC.md) - Water gate command logic
+
+---
+
+**Maintained by:** Development Team @ Digital Smart City
+
+**Last Updated:** 2025-10-31

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 
 /**
- * Extract Existing Configuration to managed_config.json
- * =====================================================
+ * Extract Existing Configuration to config/managed_config.json
+ * =============================================================
  *
  * This script extracts the existing configuration from the .js files
- * and creates a managed_config.json file for testing purposes.
+ * and creates a config/managed_config.json file for testing purposes.
  *
  * Usage:
  *   node scripts/extract-existing-config.js
@@ -13,6 +13,9 @@
 
 const fs = require('fs');
 const path = require('path');
+
+// Change to project root directory
+process.chdir(path.dirname(__dirname));
 
 /**
  * Log messages to stderr (GMT+7 Bangkok time)
@@ -174,7 +177,7 @@ function extractConfiguration() {
   log('Writing managed_config.json...', 'DEBUG');
   try {
     fs.writeFileSync(
-      'managed_config.json',
+      'config/managed_config.json',
       JSON.stringify(managedConfig, null, 2),
       'utf8'
     );

@@ -7,18 +7,21 @@
  * This script converts the master configuration JSON (exported from Laravel/SQLite)
  * into the Node-RED compatible JavaScript configuration files.
  *
- * Input:  managed_config.json
+ * Input:  config/managed_config.json
  * Output: functions/devices-template.js
  *         functions/stations-configuration.js
  *
  * Usage:
  *   node scripts/convert-json-to-configuration.js [input-file]
  *
- * If no input file is specified, defaults to 'managed_config.json'
+ * If no input file is specified, defaults to 'config/managed_config.json'
  */
 
 const fs = require('fs');
 const path = require('path');
+
+// Change to project root directory
+process.chdir(path.dirname(__dirname));
 
 // ============================================================
 // Configuration
@@ -26,7 +29,7 @@ const path = require('path');
 
 const CONFIG = {
   // Default input file (can be overridden by command line argument)
-  INPUT_FILE: 'managed_config.json',
+  INPUT_FILE: 'config/managed_config.json',
 
   // Output files
   OUTPUT_DEVICES_TEMPLATE: 'functions/devices-template.js',

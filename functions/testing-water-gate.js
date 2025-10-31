@@ -1,7 +1,7 @@
 /**
  * Function: for "WATER_GATE"
- * Node ID: 415a7875f11dbc42
- * Group: 0d9b6b916e3f127c
+ * Node ID: b4c8416aed6a6497
+ * Group: a6d6bcba881f179b
  */
 
 /**
@@ -48,10 +48,8 @@ for (const commuId in devices) {
     let statusFullyClose = getSensorValue(ctxPrefix, flow, device, template, "STATUS_FULLY_CLOSE");
     let statusGateOn = getSensorValue(ctxPrefix, flow, device, template, "STATUS_GATE_ON");
     let sensorDoorLevel = getSensorValue(ctxPrefix, flow, device, template, "SENSOR_DOOR_LEVEL");
-
     let selector = getSensorValue(ctxPrefix, flow, device, template, "SELECTOR");
-    let mode = getSensorValue(ctxPrefix, flow, device, template, "MODE");
-    
+
     // Fetch error states
     let errorEarthLeakage = getSensorValue(ctxPrefix, flow, device, template, "ERROR_EARTH_LEAKAGE");
     let errorTorque = getSensorValue(ctxPrefix, flow, device, template, "ERROR_TORQUE");
@@ -75,124 +73,116 @@ for (const commuId in devices) {
     let sensorCurrent = flow.get(ctxPrefix + "SENSOR_CURRENT") ?? sensorCurrentMin;
     let sensorVoltage = flow.get(ctxPrefix + "SENSOR_VOLTAGE") ?? sensorVoltageMin;
 
-    // Check for any errors
-    let hasError = false;
+    // // Check for errors
+    // let hasError = false;
+    // for (const sensorKey in { ...device.override_sensors, ...template?.sensors }) {
+    //     if (sensorKey.startsWith('ERROR_')) {
+    //         const currentValue = getSensorValue(ctxPrefix, flow, device, template, sensorKey);
+    //         if (currentValue == 1) {
+    //             hasError = true;
+    //             flow.set(ctxPrefix + "ERROR", 1);
+    //             break;
+    //         }
+    //     }
+    // }
 
-    for (const sensorKey in { ...device.override_sensors, ...template?.sensors }) {
-        if (sensorKey.startsWith('ERROR_')) {
-            const currentValue = getSensorValue(ctxPrefix, flow, device, template, sensorKey);
-            if (currentValue == 1) {
-                hasError = true;
-                flow.set(ctxPrefix + "ERROR", 1);
-                // node.warn(ctxPrefix + " Found ERROR_XXX");
-                break;
-            }
-        }
-    }
+    // // Get water levels for flow calculation
+    // const upstreamLevel = flow.get(`prev_${stationPrefix}-WATERLEVEL_UPSTREAM`);
+    // const downstreamLevel = flow.get(`prev_${stationPrefix}-WATERLEVEL_DOWNSTREAM`);
 
-    // If all ERROR_XXX key is "0" then delete `ctxPrefix + "ERROR"` 
-    if (!hasError) {
-        // node.warn(ctxPrefix+" no more ERROR_XXX");
-        flow.set(ctxPrefix + "ERROR", undefined);
-    }
+    // // Calculate flow rate
+    // const flowRate = calculateGateFlow({
+    //     width: gateWidth,
+    //     height: gateHeight,
+    //     doorLevel: sensorDoorLevel,
+    //     upstreamLevel,
+    //     downstreamLevel
+    // });
 
-    // Get water levels for flow calculation
-    const upstreamLevel = flow.get(`prev_${stationPrefix}-WATERLEVEL_UPSTREAM`);
-    const downstreamLevel = flow.get(`prev_${stationPrefix}-WATERLEVEL_DOWNSTREAM`);
+    // // Simulate gate behavior
+    // if (hasError) {
+    //     if (DEBUG) {
+    //         node.warn("WATER_GATE hasError");
+    //     }
+    //     // Stop gate movement but maintain position
+    //     statusGateOn = 0;
+    //     sensorDoorLevel = lastDoorLevel;
+    //     sensorCurrent = Math.max(sensorCurrentMin, sensorCurrent - 0.1);
+    //     sensorVoltage = Math.max(sensorVoltageMin, sensorVoltage - 0.5);
+    // } else {
+    //     // Normal operation
+    //     if (DEBUG) {
+    //         node.warn("WATER_GATE Normal")
+    //         node.warn("door level" + JSON.stringify({
+    //             doorLevel: sensorDoorLevel,
+    //             targetDoorLevel: targetDoorLevel,
+    //         }, null, 2));
+    //     }
+    //     if (Math.abs(targetDoorLevel - lastDoorLevel) > tolerance) {
+    //         if (targetDoorLevel > lastDoorLevel) {
+    //             sensorDoorLevel = Math.min(lastDoorLevel + step, targetDoorLevel);
+    //             statusFullyClose = 0;
+    //             statusFullyOpen = 0;
+    //             statusGateOn = 1; // opening
+    //             if (DEBUG) {
+    //                 node.warn("Gate opening");
+    //                 node.warn("door level" + JSON.stringify({
+    //                     doorLevel: sensorDoorLevel,
+    //                     targetDoorLevel: targetDoorLevel,
+    //                 }, null, 2));
+    //             }
+    //         } else {
+    //             sensorDoorLevel = Math.max(lastDoorLevel - step, targetDoorLevel);
+    //             statusFullyClose = 0;
+    //             statusFullyOpen = 0;
+    //             statusGateOn = 2; // closing
+    //             if (DEBUG) {
+    //                 node.warn("Gate closing");
+    //                 node.warn("door level" + JSON.stringify({
+    //                     doorLevel: sensorDoorLevel,
+    //                     targetDoorLevel: targetDoorLevel,
+    //                 }, null, 2));
+    //             }
+    //         }
 
-    // Calculate flow rate
-    const flowRate = calculateGateFlow({
-        width: gateWidth,
-        height: gateHeight,
-        doorLevel: sensorDoorLevel,
-        upstreamLevel,
-        downstreamLevel
-    });
+    //         // Simulate electrical parameters during movement
+    //         sensorCurrent = clamp(sensorCurrent + randomValue(-0.2, 0.2), sensorCurrentMin, sensorCurrentMax);
+    //         sensorVoltage = clamp(sensorVoltage + randomValue(-1.0, 1.0), sensorVoltageMin, sensorVoltageMax);
 
-    // Simulate gate behavior
-    if (hasError) {
-        if (DEBUG) {
-            node.warn("WATER_GATE hasError");
-        }
-        // Stop gate movement but maintain position
-        statusGateOn = 0;
-        sensorDoorLevel = lastDoorLevel;
-        sensorCurrent = Math.max(sensorCurrentMin, sensorCurrent - 0.1);
-        sensorVoltage = Math.max(sensorVoltageMin, sensorVoltage - 0.5);
-    } else {
-        // Normal operation
-        if (DEBUG) {
-            node.warn("WATER_GATE Normal")
-            node.warn("door level" + JSON.stringify({
-                doorLevel: sensorDoorLevel,
-                targetDoorLevel: targetDoorLevel,
-            }, null, 2));
-        }
-        if (Math.abs(targetDoorLevel - lastDoorLevel) > tolerance) {
-            if (targetDoorLevel > lastDoorLevel) {
-                sensorDoorLevel = Math.min(lastDoorLevel + step, targetDoorLevel);
-                statusFullyClose = 0;
-                statusFullyOpen = 0;
-                statusGateOn = 1; // opening
-                if (DEBUG) {
-                    node.warn("Gate opening");
-                    node.warn("door level" + JSON.stringify({
-                        doorLevel: sensorDoorLevel,
-                        targetDoorLevel: targetDoorLevel,
-                    }, null, 2));
-                }
-            } else {
-                sensorDoorLevel = Math.max(lastDoorLevel - step, targetDoorLevel);
-                statusFullyClose = 0;
-                statusFullyOpen = 0;
-                statusGateOn = 2; // closing
-                if (DEBUG) {
-                    node.warn("Gate closing");
-                    node.warn("door level" + JSON.stringify({
-                        doorLevel: sensorDoorLevel,
-                        targetDoorLevel: targetDoorLevel,
-                    }, null, 2));
-                }
-            }
+    //         if (Math.abs(sensorDoorLevel - targetDoorLevel) <= tolerance) {
+    //             sensorDoorLevel = targetDoorLevel;
+    //             statusGateOn = 0;
+    //             sensorCurrent = Math.max(sensorCurrentMin, sensorCurrent - 0.1);
+    //             sensorVoltage = Math.max(sensorVoltageMin, sensorVoltage - 0.5);
+    //         }
+    //     } else {
+    //         statusGateOn = 0;
+    //         sensorCurrent = Math.max(sensorCurrentMin, sensorCurrent - 0.1);
+    //         sensorVoltage = Math.max(sensorVoltageMin, sensorVoltage - 0.5);
+    //         if (DEBUG) {
+    //             node.warn("Gate stop");
+    //             node.warn("door level" + JSON.stringify({
+    //                 doorLevel: sensorDoorLevel,
+    //                 targetDoorLevel: targetDoorLevel,
+    //             }, null, 2));
+    //         }
+    //         if (DEBUG) {
+    //             if (statusGateOn == 0) {
+    //                 if (sensorDoorLevel >= gateHeight) {
+    //                     node.warn("FullyOpen");
+    //                 } else if (sensorDoorLevel <= 2) {
+    //                     node.warn("FullyClose");
+    //                 } else {
+    //                     node.warn("JustOpen");
+    //                 }
+    //             }
+    //         }
+    //     }
+    // }
 
-            // Simulate electrical parameters during movement
-            sensorCurrent = clamp(sensorCurrent + randomValue(-0.2, 0.2), sensorCurrentMin, sensorCurrentMax);
-            sensorVoltage = clamp(sensorVoltage + randomValue(-1.0, 1.0), sensorVoltageMin, sensorVoltageMax);
-
-            if (Math.abs(sensorDoorLevel - targetDoorLevel) <= tolerance) {
-                sensorDoorLevel = targetDoorLevel;
-                statusGateOn = 0;
-                sensorCurrent = Math.max(sensorCurrentMin, sensorCurrent - 10.1);
-                sensorVoltage = Math.max(sensorVoltageMin, sensorVoltage - 0.5);
-            }
-        } else {
-            statusGateOn = 0;
-            sensorCurrent = Math.max(sensorCurrentMin, sensorCurrent - 10.1);
-            sensorVoltage = Math.max(sensorVoltageMin, sensorVoltage - 0.5);
-            if (DEBUG) {
-                node.warn("Gate stop");
-                node.warn("door level" + JSON.stringify({
-                    doorLevel: sensorDoorLevel,
-                    targetDoorLevel: targetDoorLevel,
-                }, null, 2));
-            }
-            if (DEBUG) {
-                if (statusGateOn == 0) {
-                    if (sensorDoorLevel >= gateHeight) {
-                        node.warn("FullyOpen");
-                    } else if (sensorDoorLevel <= 2) {
-                        node.warn("FullyClose");
-                    } else {
-                        node.warn("JustOpen");
-                    }
-                }
-            }
-        }
-    }
-
-    // Update status based on door position
-    statusFullyOpen = sensorDoorLevel >= gateHeight ? 1 : 0;
-    statusFullyClose = sensorDoorLevel <= 2 ? 1 : 0;
+    // // Update status based on door position
+    // statusFullyOpen = sensorDoorLevel >= gateHeight ? 1 : 0;
+    // statusFullyClose = sensorDoorLevel <= 2 ? 1 : 0;
 
     if (DEBUG) {
         node.warn("Update flow context" + JSON.stringify({
@@ -202,8 +192,7 @@ for (const commuId in devices) {
             STATUS_FULLY_CLOSE: statusFullyClose,
             STATUS_GATE_ON: statusGateOn,
             SENSOR_DOOR_LEVEL: sensorDoorLevel,
-            SELECTOR: selector,
-            MODE: mode,
+            SELECTOR: selector
         }, null, 2));
     }
 
@@ -214,9 +203,8 @@ for (const commuId in devices) {
     flow.set(ctxPrefix + "STATUS_FULLY_CLOSE", statusFullyClose);
     flow.set(ctxPrefix + "STATUS_GATE_ON", statusGateOn);
     flow.set(ctxPrefix + "SENSOR_DOOR_LEVEL", sensorDoorLevel);
-    flow.set(ctxPrefix + "FLOW_RATE", flowRate);
+    // flow.set(ctxPrefix + "FLOW_RATE", flowRate);
     flow.set(ctxPrefix + "SELECTOR", selector);
-    flow.set(ctxPrefix + "MODE", mode);
     flow.set(ctxPrefix + "ERROR_EARTH_LEAKAGE", errorEarthLeakage);
     flow.set(ctxPrefix + "ERROR_TORQUE", errorTorque);
     flow.set(ctxPrefix + "ERROR_OVERLOAD", errorOverload);
@@ -237,12 +225,11 @@ for (const commuId in devices) {
     addSensorValueToPayload(data, stationPrefix, commuId, "STATUS_FULLY_CLOSE", statusFullyClose, offlineSensors);
     addSensorValueToPayload(data, stationPrefix, commuId, "STATUS_GATE_ON", statusGateOn, offlineSensors);
     addSensorValueToPayload(data, stationPrefix, commuId, "SENSOR_DOOR_LEVEL", parseFloat(sensorDoorLevel.toFixed(2)), offlineSensors);
-    addSensorValueToPayload(data, stationPrefix, commuId, "FLOW_RATE", parseFloat(flowRate.toFixed(3)), offlineSensors);
+    // addSensorValueToPayload(data, stationPrefix, commuId, "FLOW_RATE", parseFloat(flowRate.toFixed(3)), offlineSensors);
     addSensorValueToPayload(data, stationPrefix, commuId, "GATE_WIDTH", gateWidth, offlineSensors);
     addSensorValueToPayload(data, stationPrefix, commuId, "GATE_HEIGHT", gateHeight, offlineSensors);
     addSensorValueToPayload(data, stationPrefix, commuId, "GATE_SILL_ELEVATION", gateSillElevation, offlineSensors);
     addSensorValueToPayload(data, stationPrefix, commuId, "SELECTOR", selector, offlineSensors);
-    addSensorValueToPayload(data, stationPrefix, commuId, "MODE", mode, offlineSensors);
     addSensorValueToPayload(data, stationPrefix, commuId, "ERROR_EARTH_LEAKAGE", errorEarthLeakage, offlineSensors);
     addSensorValueToPayload(data, stationPrefix, commuId, "ERROR_TORQUE", errorTorque, offlineSensors);
     addSensorValueToPayload(data, stationPrefix, commuId, "ERROR_OVERLOAD", errorOverload, offlineSensors);
