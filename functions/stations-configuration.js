@@ -218,6 +218,46 @@ const stations = {
         },
         offline: false,
         offline_sensors: [],
+      },
+      {
+        template: "TRASH_SCREEN_v1",
+        id: "a1b2c3d4-5e6f-7a8b-9c0d-1e2f3a4b5c6d",
+        commu_id: "001-TRASHSCREEN",
+        override_sensors: {
+          SENSOR_VOLTAGE: { initial_value: 0 },
+          SENSOR_CURRENT: { initial_value: 0 },
+          TIME_MIN: { initial_value: 0 },
+          TIME_HOUR: { initial_value: 0 },
+          STATUS_SCREEN_ON: { initial_value: 0 },
+          SELECTOR: { initial_value: "ONLINE" },
+          MODE: { initial_value: "NORMAL" },
+          ERROR_EARTH_LEAKAGE: { initial_value: 0 },
+          ERROR_OVERLOAD: { initial_value: 0 },
+          ERROR_EMERGENCY: { initial_value: 0 },
+          ERROR_TORQUE: { initial_value: 0 }
+        },
+        offline: false,
+        offline_sensors: []
+      },
+      {
+        template: "TRASH_CONVEYOR_v1",
+        id: "b2c3d4e5-6f7a-8b9c-0d1e-2f3a4b5c6d7e",
+        commu_id: "001-TRASHCONVEYOR",
+        override_sensors: {
+          SENSOR_VOLTAGE: { initial_value: 0 },
+          SENSOR_CURRENT: { initial_value: 0 },
+          TIME_MIN: { initial_value: 0 },
+          TIME_HOUR: { initial_value: 0 },
+          STATUS_CONVEYOR_ON: { initial_value: 0 },
+          SELECTOR: { initial_value: "ONLINE" },
+          MODE: { initial_value: "NORMAL" },
+          ERROR_EARTH_LEAKAGE: { initial_value: 0 },
+          ERROR_OVERLOAD: { initial_value: 0 },
+          ERROR_EMERGENCY: { initial_value: 0 },
+          ERROR_TORQUE: { initial_value: 0 }
+        },
+        offline: false,
+        offline_sensors: []
       }
     ],
     runoff: 0.3,                          // impact rate (%)
