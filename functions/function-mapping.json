@@ -146,7 +146,7 @@
   },
   "testing-trash-conveyor.js": {
     "nodeId": "48fba427eb195e75",
-    "nodeName": "for \"TRASH_SCREEN\"",
+    "nodeName": "for \"TRASH_CONVEYOR\"",
     "group": "0d9b6b916e3f127c"
   },
   "simulate-trash-screen.js": {
@@ -156,7 +156,7 @@
   },
   "simulate-trash-conveyor.js": {
     "nodeId": "a8ec771abb4b7c71",
-    "nodeName": "for \"TRASH_SCREEN\"",
+    "nodeName": "for \"TRASH_CONVEYOR\"",
     "group": "a6d6bcba881f179b"
   },
   "simulate-water-velocity.js": {
