@@ -1,7 +1,7 @@
 # Node-RED Water Management Simulator
 
-**Version:** 4.2.0
-**Last Updated:** October 31, 2025
+**Version:** 4.3.0
+**Last Updated:** November 3, 2025
 **Maintainer:** Development Team
 **Timezone:** GMT+7 (Asia/Bangkok)
 
@@ -71,8 +71,10 @@ A sophisticated water management system simulator that models real-world water i
 
 - **Command WATER_PUMP**: v4.4-ERROR-TIMEOUT-MODES-2025-10-29
 - **Command WATER_GATE**: v4.2-AUTO-TRIGGER-2025-10-31
-- **Command TRASH_SCREEN**: (stub)
-- **Command TRASH_CONVEYOR**: (stub)
+- **Command TRASH_SCREEN**: v1.0-TRASH-SCREEN-2025-11-01
+- **Command TRASH_CONVEYOR**: v1.0-TRASH-CONVEYOR-2025-11-01
+- **Simulate TRASH_SCREEN**: data_stream support (2025-11-01)
+- **Simulate TRASH_CONVEYOR**: data_stream support (2025-11-01)
 
 ---
 
@@ -214,10 +216,17 @@ nodered-simulator/
 - **Water Pumps** - Performance curves, motor control, realistic timing patterns
 - **Mobile Pumps** - Engine parameters, GPS tracking, fuel consumption
 
+#### Waste Management
+- **Trash Screen** - Screen motor operation, electrical parameter simulation, operating time tracking, error handling
+- **Trash Conveyor** - Conveyor motor operation, electrical parameter simulation, operating time tracking, error handling
+
 #### Measurement Devices
 - **Water Level Sensors** - Position-based behavior (inside/outside), realistic variations
 - **Rainfall Sensors** - Accumulation and runoff calculations
 - **Water Quality Sensors** - pH, O2, salinity, conductivity, temperature monitoring
+- **Water Velocity Sensors** - Flow velocity measurement
+- **Water Flow Sensors** - Volumetric flow rate monitoring
+- **Air Quality Sensors** - PM2.5, PM10, CO2, temperature, humidity monitoring
 
 ### 2. Simulation Modes
 
@@ -472,23 +481,123 @@ data_stream/{station_id}/measurement_device/water_quality
 data_stream/{station_id}/water_gate
 data_stream/{station_id}/water_pump
 data_stream/{station_id}/mobile_pump
+data_stream/{station_id}/trash_screen
+data_stream/{station_id}/trash_conveyor
 ```
 
 ### Command Topics
 ```
 data_command/{station_id}/water_pump
 data_command/{station_id}/water_gate
+data_command/{station_id}/trash_screen
+data_command/{station_id}/trash_conveyor
 ```
 
 ### Acknowledgment Topics
 ```
 data_ack/{station_id}/water_pump
 data_ack/{station_id}/water_gate
+data_ack/{station_id}/trash_screen
+data_ack/{station_id}/trash_conveyor
 ```
 
 ---
 
 ## Development Workflow
+
+### Function Code Sync Flow
+
+When you edit function files in the `functions/` directory, use `npm run sync` to synchronize them back to Node-RED flows.
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  Function Code Synchronization Flow                         │
+└─────────────────────────────────────────────────────────────┘
+
+1. Edit Function Files
+   └── functions/*.js (e.g., simulate-trash-screen.js)
+          │
+          │  Each file has a header:
+          │  /**
+          │   * Function: for "TRASH_SCREEN"
+          │   * Node ID: f9d7a9dc3bdb2b36
+          │   * Group: 0d9b6b916e3f127c
+          │   */
+          ↓
+
+2. Function Mapping
+   └── functions/function-mapping.json
+          │
+          │  Maps filename → { nodeId, nodeName, group }
+          │  {
+          │    "simulate-trash-screen.js": {
+          │      "nodeId": "f9d7a9dc3bdb2b36",
+          │      "nodeName": "for \"TRASH_SCREEN\"",
+          │      "group": "0d9b6b916e3f127c"
+          │    }
+          │  }
+          ↓
+
+3. Run Sync Script
+   └── npm run sync
+          │
+          │  Executes: scripts/sync-functions.js
+          │  • Reads all function files
+          │  • Extracts Node ID from header
+          │  • Removes header comment
+          │  • Finds node in flows.json by ID
+          │  • Updates the "func" property
+          ↓
+
+4. Update flows.json
+   └── flows/flows.json
+          │
+          │  Node-RED flow configuration:
+          │  {
+          │    "id": "f9d7a9dc3bdb2b36",
+          │    "type": "function",
+          │    "name": "for \"TRASH_SCREEN\"",
+          │    "func": "... updated code ...",
+          │    "g": "0d9b6b916e3f127c"  ← Group ID
+          │  }
+          ↓
+
+5. Import to Node-RED
+   └── Node-RED UI → Import → flows.json
+          │
+          │  Or use API:
+          │  curl -X POST http://127.0.0.1:1880/flows \
+          │    -H "Content-Type: application/json" \
+          │    --data @flows/flows.json
+          ↓
+
+6. Deploy in Node-RED
+   └── Changes are live in the simulator
+
+┌─────────────────────────────────────────────────────────────┐
+│  Group Organization (Node-RED UI Groups)                    │
+└─────────────────────────────────────────────────────────────┘
+
+Group: 0d9b6b916e3f127c - "Simulate a realistic data"
+├── simulate-trash-screen.js    (Node: f9d7a9dc3bdb2b36)
+├── simulate-trash-conveyor.js  (Node: a8ec771abb4b7c71)
+├── simulate-water-gate.js      (Node: 415a7875f11dbc42)
+├── simulate-water-pump.js      (Node: 19ec8b71e444efa9)
+└── ... (other simulate-*.js files)
+
+Group: a6d6bcba881f179b - "Testing" variants
+├── testing-trash-screen.js     (Node: c8cf10bfd831932c)
+├── testing-trash-conveyor.js   (Node: 48fba427eb195e75)
+├── testing-water-gate.js       (Node: b4c8416aed6a6497)
+├── testing-water-pump.js       (Node: a19caadf75404e7a)
+└── ... (other testing-*.js files)
+
+Group: 8a87f018aeb67d26 - "Recive \"data_command\" & Return \"data_ack\""
+├── command-trash-screen.js     (Node: e5d5f6c07452bbdb)
+├── command-trash-conveyor.js   (Node: ebbd8d8984aeccf8)
+├── command-water-gate.js       (Node: f46b1a783d51f253)
+└── command-water-pump.js       (Node: 1f42d26df5a01e57)
+```
 
 ### Workflow Options
 

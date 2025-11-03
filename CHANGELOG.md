@@ -9,7 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Function Mapping Corrections (v4.3.0-rc1)**
+  - Fixed group IDs in `function-mapping.json` for TRASH_SCREEN and TRASH_CONVEYOR functions
+  - Corrected simulate-trash-screen.js: group `0d9b6b916e3f127c` → `a6d6bcba881f179b`
+  - Corrected simulate-trash-conveyor.js: group `0d9b6b916e3f127c` → `a6d6bcba881f179b`
+  - Corrected testing-trash-screen.js: group `a6d6bcba881f179b` → `0d9b6b916e3f127c`
+  - Corrected testing-trash-conveyor.js: group `a6d6bcba881f179b` → `0d9b6b916e3f127c`
+  - Removed orphaned `parse-command.js` entry (node not found in flows.json)
+  - Added missing entries for command-trash-screen.js and command-trash-conveyor.js
+  - Alphabetized all entries for better maintainability
+
 ### Documentation
+- **Enhanced README.md (v4.3.0)**
+  - Added comprehensive "Function Code Sync Flow" diagram showing npm run sync workflow
+  - Documented the relationship between function files, function-mapping.json, and flows.json
+  - Added group organization reference for Node-RED UI groups
+  - Updated MQTT topics to include trash_screen and trash_conveyor
+  - Added Waste Management device types section (Trash Screen, Trash Conveyor)
+  - Updated component versions to include TRASH_SCREEN and TRASH_CONVEYOR
+  - Updated version to 4.3.0 (November 3, 2025)
+
 - **Consolidated Testing Documentation**
   - Created comprehensive `TESTING.md` combining all testing guides
   - Merged content from `MANUAL_TEST_PROCEDURE.md`, `QUICK_TEST_GUIDE.md`, `TEST_CASES_WATER_PUMP.md`, and `TEST_RESULTS_TEMPLATE.md`

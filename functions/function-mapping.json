@@ -9,6 +9,16 @@
     "nodeName": "Calculate \"WATER_LEVEL\"",
     "group": "0d9b6b916e3f127c"
   },
+  "command-trash-conveyor.js": {
+    "nodeId": "ebbd8d8984aeccf8",
+    "nodeName": "Command TRASH_CONVEYOR",
+    "group": "8a87f018aeb67d26"
+  },
+  "command-trash-screen.js": {
+    "nodeId": "e5d5f6c07452bbdb",
+    "nodeName": "Command TRASH_SCREEN",
+    "group": "8a87f018aeb67d26"
+  },
   "command-water-gate.js": {
     "nodeId": "f46b1a783d51f253",
     "nodeName": "Command WATER_GATE",
@@ -39,6 +49,16 @@
     "nodeName": "Manage: flow context",
     "group": "de9c0cb8d22c546b"
   },
+  "prepare-mqtt-payload-simulate.js": {
+    "nodeId": "3f8c4247c66f8e1f",
+    "nodeName": "Prepare MQTT Payload",
+    "group": "94692f37c89a5386"
+  },
+  "prepare-mqtt-payload-testing.js": {
+    "nodeId": "3f8c4247c66f8e1f",
+    "nodeName": "Prepare MQTT Payload",
+    "group": "94692f37c89a5386"
+  },
   "publish-to-mqtt-server.js": {
     "nodeId": "8b9802c687ad1912",
     "nodeName": "Publish to MQTT Server",
@@ -48,6 +68,61 @@
     "nodeId": "2185f059ca196101",
     "nodeName": "Set NULL all Flow Context",
     "group": "de9c0cb8d22c546b"
+  },
+  "simulate-air-quality.js": {
+    "nodeId": "d2714199a7c2951b",
+    "nodeName": "for \"AIR_QUALITY\"",
+    "group": "a6d6bcba881f179b"
+  },
+  "simulate-mobile-pump.js": {
+    "nodeId": "4f7ec96ed7cade80",
+    "nodeName": "for \"MOBILE_PUMP\"",
+    "group": "0d9b6b916e3f127c"
+  },
+  "simulate-rainfall.js": {
+    "nodeId": "22a799da33c8b1dc",
+    "nodeName": "for \"RAINFALL\"",
+    "group": "0d9b6b916e3f127c"
+  },
+  "simulate-trash-conveyor.js": {
+    "nodeId": "a8ec771abb4b7c71",
+    "nodeName": "for \"TRASH_CONVEYOR\"",
+    "group": "a6d6bcba881f179b"
+  },
+  "simulate-trash-screen.js": {
+    "nodeId": "f9d7a9dc3bdb2b36",
+    "nodeName": "for \"TRASH_SCREEN\"",
+    "group": "0d9b6b916e3f127c"
+  },
+  "simulate-water-flow.js": {
+    "nodeId": "de8a91fb7a8547cc",
+    "nodeName": "for \"WATER_FLOW\"",
+    "group": "a6d6bcba881f179b"
+  },
+  "simulate-water-gate.js": {
+    "nodeId": "415a7875f11dbc42",
+    "nodeName": "for \"WATER_GATE\"",
+    "group": "0d9b6b916e3f127c"
+  },
+  "simulate-water-level.js": {
+    "nodeId": "77c8eb4499a6af12",
+    "nodeName": "for \"WATER_LEVEL\"",
+    "group": "0d9b6b916e3f127c"
+  },
+  "simulate-water-pump.js": {
+    "nodeId": "19ec8b71e444efa9",
+    "nodeName": "for \"WATER_PUMP\"",
+    "group": "0d9b6b916e3f127c"
+  },
+  "simulate-water-quality.js": {
+    "nodeId": "b48329541887ca47",
+    "nodeName": "for \"WATER_QUALITY\"",
+    "group": "0d9b6b916e3f127c"
+  },
+  "simulate-water-velocity.js": {
+    "nodeId": "aebb75b25e253e4e",
+    "nodeName": "for \"WATER_VELOCITY\"",
+    "group": "a6d6bcba881f179b"
   },
   "split-stations-devices-data.js": {
     "nodeId": "29e033cad0c56ad5",
@@ -59,134 +134,59 @@
     "nodeName": "Stations Configuration",
     "group": "69bce6bf58a8a979"
   },
-  "prepare-mqtt-payload-simulate.js": {
-    "nodeId": "3f8c4247c66f8e1f",
-    "nodeName": "Prepare MQTT Payload",
-    "group": "94692f37c89a5386"
+  "testing-air-quality.js": {
+    "nodeId": "b2e529e4687d9f18",
+    "nodeName": "for \"AIR_QUALITY\"",
+    "group": "0d9b6b916e3f127c"
   },
-  "prepare-mqtt-payload-testing.js": {
-    "nodeId": "3f8c4247c66f8e1f",
-    "nodeName": "Prepare MQTT Payload",
-    "group": "94692f37c89a5386"
-  },
-  "simulate-mobile-pump.js": {
+  "testing-mobile-pump.js": {
     "nodeId": "0b311440fc3ee7ac",
     "nodeName": "for \"MOBILE_PUMP\"",
     "group": "a6d6bcba881f179b"
   },
-  "simulate-water-pump.js": {
-    "nodeId": "a19caadf75404e7a",
-    "nodeName": "for \"WATER_PUMP\"",
-    "group": "a6d6bcba881f179b"
-  },
-  "simulate-water-gate.js": {
-    "nodeId": "b4c8416aed6a6497",
-    "nodeName": "for \"WATER_GATE\"",
-    "group": "a6d6bcba881f179b"
-  },
-  "simulate-rainfall.js": {
+  "testing-rainfall.js": {
     "nodeId": "81d13f890cccf55e",
     "nodeName": "for \"RAINFALL\"",
     "group": "a6d6bcba881f179b"
-  },
-  "simulate-water-level.js": {
-    "nodeId": "abc11bd9f75d3da4",
-    "nodeName": "for \"WATER_LEVEL\"",
-    "group": "a6d6bcba881f179b"
-  },
-  "simulate-water-quality.js": {
-    "nodeId": "2f4260c9134b19f9",
-    "nodeName": "for \"WATER_QUALITY\"",
-    "group": "a6d6bcba881f179b"
-  },
-  "testing-mobile-pump.js": {
-    "nodeId": "4f7ec96ed7cade80",
-    "nodeName": "for \"MOBILE_PUMP\"",
-    "group": "0d9b6b916e3f127c"
-  },
-  "testing-water-pump.js": {
-    "nodeId": "19ec8b71e444efa9",
-    "nodeName": "for \"WATER_PUMP\"",
-    "group": "0d9b6b916e3f127c"
-  },
-  "testing-water-gate.js": {
-    "nodeId": "415a7875f11dbc42",
-    "nodeName": "for \"WATER_GATE\"",
-    "group": "0d9b6b916e3f127c"
-  },
-  "testing-rainfall.js": {
-    "nodeId": "22a799da33c8b1dc",
-    "nodeName": "for \"RAINFALL\"",
-    "group": "0d9b6b916e3f127c"
-  },
-  "testing-water-level.js": {
-    "nodeId": "77c8eb4499a6af12",
-    "nodeName": "for \"WATER_LEVEL\"",
-    "group": "0d9b6b916e3f127c"
-  },
-  "testing-water-quality.js": {
-    "nodeId": "b48329541887ca47",
-    "nodeName": "for \"WATER_QUALITY\"",
-    "group": "0d9b6b916e3f127c"
-  },
-  "command-trash-screen.js": {
-    "nodeId": "e5d5f6c07452bbdb",
-    "nodeName": "Command TRASH_SCREEN",
-    "group": "8a87f018aeb67d26"
-  },
-  "command-trash-conveyor.js": {
-    "nodeId": "ebbd8d8984aeccf8",
-    "nodeName": "Command TRASH_CONVEYOR",
-    "group": "8a87f018aeb67d26"
-  },
-  "testing-trash-screen.js": {
-    "nodeId": "c8cf10bfd831932c",
-    "nodeName": "for \"TRASH_SCREEN\"",
-    "group": "0d9b6b916e3f127c"
   },
   "testing-trash-conveyor.js": {
     "nodeId": "48fba427eb195e75",
     "nodeName": "for \"TRASH_CONVEYOR\"",
     "group": "0d9b6b916e3f127c"
   },
-  "simulate-trash-screen.js": {
-    "nodeId": "f9d7a9dc3bdb2b36",
+  "testing-trash-screen.js": {
+    "nodeId": "c8cf10bfd831932c",
     "nodeName": "for \"TRASH_SCREEN\"",
     "group": "a6d6bcba881f179b"
-  },
-  "simulate-trash-conveyor.js": {
-    "nodeId": "a8ec771abb4b7c71",
-    "nodeName": "for \"TRASH_CONVEYOR\"",
-    "group": "a6d6bcba881f179b"
-  },
-  "simulate-water-velocity.js": {
-    "nodeId": "aebb75b25e253e4e",
-    "nodeName": "for \"WATER_VELOCITY\"",
-    "group": "a6d6bcba881f179b"
-  },
-  "simulate-water-flow.js": {
-    "nodeId": "de8a91fb7a8547cc",
-    "nodeName": "for \"WATER_FLOW\"",
-    "group": "a6d6bcba881f179b"
-  },
-  "simulate-air-quality.js": {
-    "nodeId": "d2714199a7c2951b",
-    "nodeName": "for \"AIR_QUALITY\"",
-    "group": "a6d6bcba881f179b"
-  },
-  "testing-water-velocity.js": {
-    "nodeId": "7465de960c15726e",
-    "nodeName": "for \"WATER_VELOCITY\"",
-    "group": "0d9b6b916e3f127c"
   },
   "testing-water-flow.js": {
     "nodeId": "7f99181e6f174d60",
     "nodeName": "for \"WATER_FLOW\"",
     "group": "0d9b6b916e3f127c"
   },
-  "testing-air-quality.js": {
-    "nodeId": "b2e529e4687d9f18",
-    "nodeName": "for \"AIR_QUALITY\"",
+  "testing-water-gate.js": {
+    "nodeId": "b4c8416aed6a6497",
+    "nodeName": "for \"WATER_GATE\"",
+    "group": "a6d6bcba881f179b"
+  },
+  "testing-water-level.js": {
+    "nodeId": "abc11bd9f75d3da4",
+    "nodeName": "for \"WATER_LEVEL\"",
+    "group": "a6d6bcba881f179b"
+  },
+  "testing-water-pump.js": {
+    "nodeId": "a19caadf75404e7a",
+    "nodeName": "for \"WATER_PUMP\"",
+    "group": "a6d6bcba881f179b"
+  },
+  "testing-water-quality.js": {
+    "nodeId": "2f4260c9134b19f9",
+    "nodeName": "for \"WATER_QUALITY\"",
+    "group": "a6d6bcba881f179b"
+  },
+  "testing-water-velocity.js": {
+    "nodeId": "7465de960c15726e",
+    "nodeName": "for \"WATER_VELOCITY\"",
     "group": "0d9b6b916e3f127c"
   }
 }
