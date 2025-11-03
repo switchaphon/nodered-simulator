@@ -26,7 +26,7 @@ yarn.lock
 # ==========================================
 # Exclude actual config, keep example
 config/managed_config.json
-flows/flow.json
+flows/flows.json
 organized_flow.json
 # ==========================================
 # Temporary & Backup Files

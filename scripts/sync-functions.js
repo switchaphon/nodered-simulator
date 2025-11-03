@@ -5,13 +5,13 @@
  *
  * This script synchronizes JavaScript function files back into the Node-RED flow JSON file.
  * It reads all .js files from the functions/ directory and updates the corresponding
- * function nodes in flow.json while preserving all other node properties.
+ * function nodes in flows.json while preserving all other node properties.
  */
 
 const fs = require('fs');
 const path = require('path');
 
-const FLOW_FILE = path.join(__dirname, '..', 'flows', 'flow.json');
+const FLOW_FILE = path.join(__dirname, '..', 'flows', 'flows.json');
 const FUNCTIONS_DIR = path.join(__dirname, '..', 'functions');
 const MAPPING_FILE = path.join(FUNCTIONS_DIR, 'function-mapping.json');
 
