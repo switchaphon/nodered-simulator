@@ -155,13 +155,13 @@ const device_templates = {
         max: 1
       },
       GATE_WIDTH: {
-        initial_value: 2
+        initial_value: 200  // Width in cm (2m)
       },
       GATE_HEIGHT: {
-        initial_value: 5
+        initial_value: 500  // Height in cm (5m)
       },
       GATE_SILL_ELEVATION: {
-        initial_value: 0
+        initial_value: 0    // Elevation in cm
       }
     }
   },

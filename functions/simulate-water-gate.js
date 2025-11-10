@@ -207,6 +207,11 @@ for (const commuId in devices) {
         }, null, 2));
     }
 
+    // Store gate parameters in flow context for command handler to use
+    flow.set(ctxPrefix + "GATE_WIDTH", gateWidth);
+    flow.set(ctxPrefix + "GATE_HEIGHT", gateHeight);
+    flow.set(ctxPrefix + "GATE_SILL_ELEVATION", gateSillElevation);
+
     // Update flow context
     flow.set(ctxPrefix + "SENSOR_CURRENT", sensorCurrent);
     flow.set(ctxPrefix + "SENSOR_VOLTAGE", sensorVoltage);
