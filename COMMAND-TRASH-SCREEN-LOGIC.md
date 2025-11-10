@@ -1,0 +1,714 @@
+# Command TRASH_SCREEN - Logic & Scenarios Documentation
+
+**Version:** v1.0-TRASH-SCREEN-2025-11-01
+**Node ID:** e5d5f6c07452bbdb
+**File:** [functions/command-trash-screen.js](functions/command-trash-screen.js)
+
+---
+
+## Overview
+
+The Command TRASH_SCREEN function simulates a trash screen control system with motor operation modes, error handling, and acknowledgment patterns. It processes commands to control trash screen movement (UP/DOWN/STOP) and responds with a sequence of acknowledgment messages over time.
+
+Trash screens are mechanical filters used in water management systems to remove debris and waste from water channels before they enter pumps or treatment facilities.
+
+---
+
+## Core Concepts
+
+### 1. **Execution Flow Context**
+- **Context Prefix:** `prev_{serial}` (e.g., `prev_STATION999-003-TRASHSCREEN`)
+- **Execution ID:** `{msg.payload.id}_{timestamp}` for tracking individual command executions
+- **Timing:** Uses `setTimeout` for realistic 3-second intervals between messages
+
+### 2. **Key Flow Variables**
+
+| Variable | Type | Purpose |
+|----------|------|---------|
+| `{ctxPrefix}_MODE` | String | Operating mode (NORMAL, ERROR1, ERROR2, TIMEOUT1, TIMEOUT2, INTERRUPT1, INTERRUPT2, DISCARDED) |
+| `{ctxPrefix}_ERROR` | Number | Error flag (0 = no error, 1 = error present) |
+| `{ctxPrefix}_STATUS_SCREEN_ON` | Number | Screen motor state (0 = STOP, 1 = MOVING UP, 2 = MOVING DOWN) |
+
+### 3. **Message Structure**
+
+#### Input Command (data_command topic)
+```json
+{
+  "id": "cmd-12345",
+  "status": "CREATED",
+  "serial": "STATION999-003-TRASHSCREEN",
+  "stationCode": "STATION999",
+  "measurement": "TRASH_SCREEN",
+  "trash_screen_on": 1
+}
+```
+
+#### Output Acknowledgment (data_ack topic)
+```json
+{
+  "id": "cmd-12345",
+  "status_command": "KEEPALIVE|INITIATED|SUCCESS|ERROR|...",
+  "serial": "STATION999-003-TRASHSCREEN",
+  "stationCode": "STATION999",
+  "measurement": "TRASH_SCREEN",
+  "timestamp": 1730000000000,
+  "trash_screen_on": 1,
+  "_debug_execution_id": "cmd-12345_1730000000000"
+}
+```
+
+---
+
+## Validation & Error Handling
+
+### Pre-Processing Validations
+
+#### 1. **Station Filtering** (Lines 159-169)
+```javascript
+// Currently commented out - can be enabled for testing
+// const ALLOWED_STATIONS = ["STATION999"];
+```
+- **Purpose:** Testing filter to limit which stations respond
+- **Behavior:** Commands from non-allowed stations are silently ignored (no ACK)
+- **Status:** Currently disabled (commented out)
+
+#### 2. **Status Validation** (Lines 176-181)
+```javascript
+// Currently commented out
+// if (msg.payload.status !== 'CREATED') {
+//     sendAck('WRONG_COMMAND', 0, executionId);
+//     return null;
+// }
+```
+- **Response:** `WRONG_COMMAND` (immediate)
+- **Status:** Currently disabled
+- **Note:** Can be enabled for strict validation
+
+#### 3. **Station Configuration Validation** (Lines 185-192)
+```javascript
+if (!stationConfig) {
+    sendAck('MACHINE_NOT_FOUND', 0, executionId);
+    return null;
+}
+```
+- **Response:** `MACHINE_NOT_FOUND` (immediate)
+- **Checks:** Station exists in `_stations` flow variable
+
+#### 4. **Device/Machine Validation** (Lines 194-211)
+```javascript
+if (!deviceExists) {
+    sendAck('MACHINE_NOT_FOUND', 0, executionId);
+    return null;
+}
+```
+- **Response:** `MACHINE_NOT_FOUND` (immediate)
+- **Checks:** Device with matching `commu_id` exists in station
+
+---
+
+## Execution Phases
+
+### **Phase 1: Initial KEEPALIVEs** (Lines 236-245)
+- **Duration:** Random 1-3 KEEPALIVEs × 3 seconds = 3-9 seconds
+- **Messages:** `KEEPALIVE` sent every 3 seconds
+- **Purpose:** Simulate command processing startup
+- **End Time:** `phase1End = phase1Count * 3000`
+
+### **Phase 2: Post-INITIATED KEEPALIVEs** (Lines 285-294)
+- **Duration:** Random 1-3 KEEPALIVEs × 3 seconds = 3-9 seconds
+- **Messages:** `KEEPALIVE` sent every 3 seconds
+- **Preceded by:** `INITIATED` message
+- **Purpose:** Simulate trash screen motor operation in progress
+- **End Time:** `phase2End = phase1End + 3000 + (phase2Count * 3000)`
+
+### **Phase 3: Final Status** (Lines 297-355)
+- **Timing:** `phase2End + 3000` milliseconds
+- **Actions:**
+  1. Trigger `data_stream` publish (1s delay)
+  2. Send final ACK (2s delay, 1s after data_stream)
+- **Purpose:** Report final screen state and command result
+
+---
+
+## Operating Modes & Scenarios
+
+### **Checkpoint 1: Before INITIATED** (Lines 247-274)
+Early termination modes that stop execution before sending `INITIATED`.
+
+#### Mode: **INTERRUPT1**
+- **When:** MODE = 'INTERRUPT1'
+- **Timeline:**
+  ```
+  t=0s     → Command received
+  t=3-9s   → KEEPALIVEs (Phase 1)
+  t=6-12s  → INTERRUPT (final)
+  ```
+- **Response:** `INTERRUPT`
+- **State Changes:** None
+- **data_stream:** Not triggered
+- **Use Case:** Command cancelled during initial processing
+
+#### Mode: **TIMEOUT1**
+- **When:** MODE = 'TIMEOUT1'
+- **Timeline:**
+  ```
+  t=0s     → Command received
+  t=3-9s   → KEEPALIVEs (Phase 1)
+  t=6-12s  → TIMEOUT (final)
+  ```
+- **Response:** `TIMEOUT`
+- **State Changes:** None
+- **data_stream:** Not triggered
+- **Use Case:** Command times out before screen motor initiation
+
+#### Mode: **ERROR1**
+- **When:** MODE = 'ERROR1'
+- **Timeline:**
+  ```
+  t=0s     → Command received
+  t=3-9s   → KEEPALIVEs (Phase 1)
+  t=6-12s  → ERROR (final)
+  ```
+- **Response:** `ERROR`
+- **State Changes:** None
+- **data_stream:** Not triggered
+- **Use Case:** Error detected before screen motor initiation (power failure, motor offline, etc.)
+
+#### Mode: **DISCARDED**
+- **When:** MODE = 'DISCARDED'
+- **Timeline:**
+  ```
+  t=0s     → Command received
+  t=3-9s   → KEEPALIVEs (Phase 1)
+  t=6-12s  → DISCARDED (final)
+  ```
+- **Response:** `DISCARDED`
+- **State Changes:** None
+- **data_stream:** Not triggered
+- **Use Case:** Command explicitly discarded/rejected
+
+---
+
+### **Checkpoint 2: After INITIATED** (Lines 297-355)
+Complex modes that proceed to Phase 2 and may update screen motor state.
+
+#### Mode: **INTERRUPT2**
+- **When:** MODE = 'INTERRUPT2'
+- **Timeline:**
+  ```
+  t=0s      → Command received
+  t=3-9s    → KEEPALIVEs (Phase 1)
+  t=6-12s   → INITIATED
+  t=9-21s   → KEEPALIVEs (Phase 2)
+  t=13-25s  → data_stream (current state)
+  t=14-26s  → INTERRUPT (final)
+  ```
+- **Response:** `INTERRUPT`
+- **State Changes:** None (screen motor state unchanged)
+- **data_stream:** Triggered with **current** screen values
+- **Use Case:** Command interrupted after initiation (emergency stop, safety interlock)
+
+#### Mode: **TIMEOUT2**
+- **When:** MODE = 'TIMEOUT2'
+- **Timeline:**
+  ```
+  t=0s      → Command received
+  t=3-9s    → KEEPALIVEs (Phase 1)
+  t=6-12s   → INITIATED
+  t=9-21s   → KEEPALIVEs (Phase 2)
+  t=13-25s  → data_stream (current state)
+  t=14-26s  → TIMEOUT (final)
+  ```
+- **Response:** `TIMEOUT`
+- **State Changes:** None (screen motor state unchanged)
+- **data_stream:** Triggered with **current** screen values
+- **Use Case:** Command times out after initiation (motor not responding)
+
+#### Mode: **NORMAL** + **ERROR** Flag (ERROR2)
+- **When:** MODE = 'NORMAL' AND `{ctxPrefix}_ERROR` = 1
+- **Timeline:**
+  ```
+  t=0s      → Command received
+  t=3-9s    → KEEPALIVEs (Phase 1)
+  t=6-12s   → INITIATED
+  t=9-21s   → KEEPALIVEs (Phase 2)
+  t=13-25s  → data_stream (current state)
+  t=14-26s  → ERROR (final)
+  ```
+- **Response:** `ERROR`
+- **State Changes:** None (screen motor state **NOT** updated)
+- **data_stream:** Triggered with **current** screen values
+- **Use Case:** Error detected during screen operation (motor overload, mechanical jam, sensor error, etc.)
+
+#### Mode: **NORMAL** + **No ERROR** (SUCCESS)
+- **When:** MODE = 'NORMAL' AND `{ctxPrefix}_ERROR` = 0
+- **Timeline:**
+  ```
+  t=0s      → Command received
+  t=3-9s    → KEEPALIVEs (Phase 1)
+  t=6-12s   → INITIATED
+  t=9-21s   → KEEPALIVEs (Phase 2)
+  t=12-24s  → Update {ctxPrefix}_STATUS_SCREEN_ON
+  t=13-25s  → data_stream (NEW state)
+  t=14-26s  → SUCCESS (final)
+  ```
+- **Response:** `SUCCESS`
+- **State Changes:** `{ctxPrefix}_STATUS_SCREEN_ON` = `msg.payload.STATUS_SCREEN_ON`
+- **data_stream:** Triggered with **updated** screen motor values
+- **Use Case:** Successful trash screen operation (STOP/UP/DOWN)
+
+---
+
+## State Update Logic
+
+### Successful Operation (SUCCESS)
+```javascript
+// Update screen motor state FIRST
+flow.set(`${ctxPrefix}_STATUS_SCREEN_ON`, msg.payload.trash_screen_on);
+
+// Then trigger data_stream with NEW state
+triggerDataStreamPublish(...);
+
+// Finally send SUCCESS acknowledgment
+sendAck('SUCCESS', 2000, executionId);
+```
+
+**State Values:**
+- `0` = STOP (screen motor stopped)
+- `1` = MOVING UP (screen retracting upward to clear debris)
+- `2` = MOVING DOWN (screen lowering into water channel)
+
+### Failed Operations (ERROR, TIMEOUT, INTERRUPT)
+```javascript
+// NO state update - screen motor remains in current state
+
+// Trigger data_stream with CURRENT state
+triggerDataStreamPublish(...);
+
+// Send failure acknowledgment
+sendAck('ERROR|TIMEOUT|INTERRUPT', 2000, executionId);
+```
+
+---
+
+## Helper Functions
+
+### **sendAck(status, delayMs, execId)** (Lines 31-57)
+Sends acknowledgment messages to `data_ack/{stationCode}/{measurement}` topic.
+
+**Parameters:**
+- `status` - Status command (KEEPALIVE, INITIATED, SUCCESS, ERROR, etc.)
+- `delayMs` - Delay in milliseconds before sending
+- `execId` - Execution ID for tracking
+
+**Behavior:**
+- Constructs ACK payload with command details
+- Uses `setTimeout` if delay specified
+- Includes `trash_screen_on` value from original command (lowercase in command/ACK, uppercase in flow context)
+- Sends via output port 1 (data_ack)
+
+**Payload Structure:**
+```javascript
+{
+    id: msg.payload.id,
+    status_command: status,
+    serial: msg.payload.serial,
+    stationCode: msg.payload.stationCode,
+    measurement: "TRASH_SCREEN",
+    timestamp: Date.now(),
+    trash_screen_on: msg.payload.trash_screen_on,
+    _debug_execution_id: execId
+}
+```
+
+### **triggerDataStreamPublish(...)** (Lines 62-141)
+Triggers data_stream publish by sending message to simulation nodes.
+
+**Parameters:**
+- `stationId` - Station identifier
+- `serial` - Device serial number
+- `measurement` - Measurement type (TRASH_SCREEN)
+- `delayMs` - Delay before triggering
+- `execId` - Execution ID
+
+**Behavior:**
+- Looks up device configuration from `_stations` flow variable
+- Builds sensor payload from device template + overrides
+- Excludes offline sensors
+- Sends trigger message via output port 2
+- Respects `simulate_mode` setting
+
+---
+
+## Timing Examples
+
+### Example 1: NORMAL Success - Start Screen UP (Minimum Duration)
+```
+t=0ms    → Command received (trash_screen_on: 1)
+t=0ms    → KEEPALIVE #1
+t=3000ms → INITIATED
+t=3000ms → KEEPALIVE #1
+t=6000ms → Update screen motor state (STATUS_SCREEN_ON = 1)
+t=7000ms → data_stream trigger
+t=8000ms → SUCCESS
+Total: ~8 seconds
+```
+
+### Example 2: NORMAL Success - Stop Screen (Maximum Duration)
+```
+t=0ms     → Command received (trash_screen_on: 0)
+t=0ms     → KEEPALIVE #1
+t=3000ms  → KEEPALIVE #2
+t=6000ms  → KEEPALIVE #3
+t=9000ms  → INITIATED
+t=9000ms  → KEEPALIVE #1
+t=12000ms → KEEPALIVE #2
+t=15000ms → KEEPALIVE #3
+t=18000ms → Update screen motor state (STATUS_SCREEN_ON = 0)
+t=19000ms → data_stream trigger
+t=20000ms → SUCCESS
+Total: ~20 seconds
+```
+
+### Example 3: ERROR1 (Early Termination)
+```
+t=0ms    → Command received (trash_screen_on: 2)
+t=0ms    → KEEPALIVE #1
+t=3000ms → KEEPALIVE #2
+t=6000ms → ERROR
+Total: ~6 seconds
+```
+
+### Example 4: TIMEOUT2 (Late Failure)
+```
+t=0ms     → Command received (trash_screen_on: 1)
+t=0ms     → KEEPALIVE #1
+t=3000ms  → KEEPALIVE #2
+t=6000ms  → INITIATED
+t=6000ms  → KEEPALIVE #1
+t=9000ms  → KEEPALIVE #2
+t=12000ms → data_stream (current state: STATUS_SCREEN_ON unchanged)
+t=13000ms → TIMEOUT
+Total: ~13 seconds
+```
+
+### Example 5: ERROR2 with Motor Overload
+```
+t=0ms     → Command received (trash_screen_on: 2)
+t=0ms     → KEEPALIVE #1
+t=3000ms  → INITIATED
+t=3000ms  → KEEPALIVE #1
+t=6000ms  → KEEPALIVE #2
+t=9000ms  → data_stream (current state: motor stopped due to overload)
+t=10000ms → ERROR
+Total: ~10 seconds
+```
+
+---
+
+## Testing Scenarios
+
+### Scenario 1: Basic Screen UP Command
+```javascript
+// Setup
+flow.set('prev_STATION999-003-TRASHSCREEN_MODE', 'NORMAL');
+flow.set('prev_STATION999-003-TRASHSCREEN_ERROR', 0);
+flow.set('prev_STATION999-003-TRASHSCREEN_STATUS_SCREEN_ON', 0);
+
+// Command
+{
+  "id": "cmd-001",
+  "status": "CREATED",
+  "serial": "STATION999-003-TRASHSCREEN",
+  "stationCode": "STATION999",
+  "measurement": "TRASH_SCREEN",
+  "trash_screen_on": 1
+}
+
+// Expected Result
+// - Phase 1: 1-3 KEEPALIVEs
+// - INITIATED sent
+// - Phase 2: 1-3 KEEPALIVEs
+// - STATUS_SCREEN_ON updated to 1 (MOVING UP)
+// - data_stream triggered with screen MOVING UP
+// - SUCCESS sent
+```
+
+### Scenario 2: Screen DOWN with Error
+```javascript
+// Setup
+flow.set('prev_STATION999-003-TRASHSCREEN_MODE', 'NORMAL');
+flow.set('prev_STATION999-003-TRASHSCREEN_ERROR', 1);  // Motor jam
+flow.set('prev_STATION999-003-TRASHSCREEN_STATUS_SCREEN_ON', 0);
+
+// Command
+{
+  "id": "cmd-002",
+  "status": "CREATED",
+  "serial": "STATION999-003-TRASHSCREEN",
+  "stationCode": "STATION999",
+  "measurement": "TRASH_SCREEN",
+  "trash_screen_on": 2
+}
+
+// Expected Result
+// - Phase 1: 1-3 KEEPALIVEs
+// - INITIATED sent
+// - Phase 2: 1-3 KEEPALIVEs
+// - STATUS_SCREEN_ON NOT updated (stays 0)
+// - data_stream triggered with screen still STOPPED
+// - ERROR sent
+```
+
+### Scenario 3: Emergency Stop
+```javascript
+// Setup
+flow.set('prev_STATION999-003-TRASHSCREEN_MODE', 'INTERRUPT2');
+flow.set('prev_STATION999-003-TRASHSCREEN_ERROR', 0);
+flow.set('prev_STATION999-003-TRASHSCREEN_STATUS_SCREEN_ON', 1);  // Currently UP
+
+// Command
+{
+  "id": "cmd-003",
+  "status": "CREATED",
+  "serial": "STATION999-003-TRASHSCREEN",
+  "stationCode": "STATION999",
+  "measurement": "TRASH_SCREEN",
+  "trash_screen_on": 0
+}
+
+// Expected Result
+// - Phase 1: 1-3 KEEPALIVEs
+// - INITIATED sent
+// - Phase 2: 1-3 KEEPALIVEs
+// - STATUS_SCREEN_ON NOT updated (stays 1)
+// - data_stream triggered with current state
+// - INTERRUPT sent
+```
+
+### Scenario 4: Invalid Device
+```javascript
+// Command with non-existent device
+{
+  "id": "cmd-004",
+  "status": "CREATED",
+  "serial": "STATION999-999-TRASHSCREEN",
+  "stationCode": "STATION999",
+  "measurement": "TRASH_SCREEN",
+  "trash_screen_on": 1
+}
+
+// Expected Result
+// - MACHINE_NOT_FOUND sent immediately
+// - NO KEEPALIVEs
+// - NO state changes
+```
+
+---
+
+## Physical Operation Description
+
+### Trash Screen Mechanism
+
+**Purpose:**
+- Remove floating debris, leaves, plastic waste from water channels
+- Protect downstream pumps and equipment from damage
+- Prevent clogging of water intake systems
+
+**Operation Modes:**
+
+#### STOP (STATUS_SCREEN_ON = 0)
+- Motor is OFF
+- Screen is stationary
+- Debris accumulates on screen surface
+- Typical use: Between cleaning cycles
+
+#### MOVING UP (STATUS_SCREEN_ON = 1)
+- Motor drives screen upward
+- Screen retracts from water channel
+- Debris lifted above water line for removal
+- Typical use: Cleaning mode - debris removed by scraper or manual cleaning
+
+#### MOVING DOWN (STATUS_SCREEN_ON = 2)
+- Motor drives screen downward
+- Screen lowers into water channel
+- Screen positioned to catch debris
+- Typical use: Filtering mode - active debris capture
+
+**Typical Cycle:**
+```
+1. STOP → 2. DOWN (deploy into channel)
+2. DOWN → 3. STOP (capture debris)
+3. STOP → 4. UP (lift for cleaning)
+4. UP → 5. STOP (hold for debris removal)
+5. STOP → 1. DOWN (repeat cycle)
+```
+
+---
+
+## State Machine Diagram
+
+```
+                 [Command Received]
+                        |
+                        v
+              ┌─────────────────────┐
+              │ STATION VALIDATION  │
+              └─────────────────────┘
+                 |             |
+          [Valid]        [Invalid]
+                 |             |
+                 v             v
+            ┌────────┐   [MACHINE_NOT_FOUND]
+            │ PHASE 1│        EXIT
+            │KEEPALIVEs│
+            └────────┘
+                 |
+                 v
+         ┌───────────────────────────────┐
+         │ CHECKPOINT 1 (Before INITIATED)│
+         │ INTERRUPT1, TIMEOUT1, ERROR1,  │
+         │ DISCARDED                      │
+         └───────────────────────────────┘
+              |                |
+         [NORMAL]         [Early Exit]
+              |                |
+              v                v
+        ┌──────────┐      [EXIT with ACK]
+        │ INITIATED│
+        └──────────┘
+              |
+              v
+         ┌────────┐
+         │ PHASE 2│
+         │KEEPALIVEs│
+         └────────┘
+              |
+              v
+    ┌──────────────────────────────────┐
+    │ CHECKPOINT 2 (After INITIATED)   │
+    │ INTERRUPT2, TIMEOUT2, ERROR      │
+    └──────────────────────────────────┐
+         |                      |
+    [No Error]            [Error/Timeout]
+         |                      |
+         v                      v
+   [Update State]        [Keep Current State]
+         |                      |
+         v                      v
+   [data_stream]          [data_stream]
+    (NEW state)          (CURRENT state)
+         |                      |
+         v                      v
+    [SUCCESS ACK]         [ERROR/TIMEOUT/
+                          INTERRUPT ACK]
+```
+
+---
+
+## Comparison: TRASH_SCREEN vs WATER_PUMP
+
+| Feature | TRASH_SCREEN | WATER_PUMP |
+|---------|-------------|-----------|
+| **Phases** | 2 (KEEPALIVE1, KEEPALIVE2) | 2 (KEEPALIVE1, KEEPALIVE2) |
+| **Movement** | Instant (3-state: STOP/UP/DOWN) | Instant (binary ON/OFF) |
+| **Checkpoints** | 2 (before INIT, after INIT) | 2 (before INIT, after INIT) |
+| **Error Modes** | ERROR1, ERROR2 | ERROR1, ERROR2 |
+| **Timeout Modes** | TIMEOUT1, TIMEOUT2 | TIMEOUT1, TIMEOUT2 |
+| **Interrupt Modes** | INTERRUPT1, INTERRUPT2 | INTERRUPT1, INTERRUPT2 |
+| **State Variables** | 1 (STATUS_SCREEN_ON: 0/1/2) | 1 (STATUS_PUMP_ON: 0/1) |
+| **State Values** | 3 states (STOP/UP/DOWN) | 2 states (OFF/ON) |
+| **ACK Types** | 6 (KEEPALIVE, INITIATED, SUCCESS, ERROR, TIMEOUT, INTERRUPT) | 6 (same) |
+| **data_stream Timing** | After Phase 2 | After Phase 2 |
+| **Complexity** | Medium (3-state control) | Medium (binary state) |
+| **Execution Time** | Fixed (8-26 seconds) | Fixed (8-26 seconds) |
+
+---
+
+## Future Improvement Areas
+
+### 1. **Position Feedback**
+- **Current:** No position tracking
+- **Improvement:**
+  - Track screen vertical position (cm or %)
+  - Verify screen reached target position
+  - Report partial movement on error
+  - Position limit switches
+
+### 2. **Load Monitoring**
+- **Current:** No load tracking
+- **Improvement:**
+  - Monitor motor current draw
+  - Detect debris overload
+  - Automatic cleaning cycle trigger
+  - Maintenance prediction
+
+### 3. **Cleaning Cycle Automation**
+- **Current:** Manual command sequence
+- **Improvement:**
+  - Automatic cleaning schedules
+  - Debris accumulation detection
+  - Smart cleaning intervals
+  - Seasonal adjustments
+
+### 4. **Multi-Screen Coordination**
+- **Current:** Independent operation
+- **Improvement:**
+  - Synchronize multiple screens
+  - Load balancing
+  - Backup screen activation
+  - Coordinated cleaning cycles
+
+### 5. **Debris Counting**
+- **Current:** No debris tracking
+- **Improvement:**
+  - Count cleaning cycles
+  - Estimate debris volume
+  - Track debris types
+  - Maintenance metrics
+
+### 6. **Safety Interlocks**
+- **Current:** Basic error flag
+- **Improvement:**
+  - Mechanical limit switches
+  - Overload protection
+  - Emergency stop circuits
+  - Safety cage detection
+
+---
+
+## Dependencies
+
+### Flow Variables
+- `_stations` - Station configuration map
+- `_device_templates` - Device template definitions
+
+### Input Topics
+- `data_command/{stationCode}/trash_screen` - Command input
+
+### Output Topics
+- `data_ack/{stationCode}/trash_screen` - Acknowledgment output (port 1)
+- Simulation trigger (port 2) - Triggers data_stream publish
+
+---
+
+## Summary
+
+The Command TRASH_SCREEN function provides realistic simulation of trash screen control with three-state motor operation (STOP/UP/DOWN), comprehensive error handling, and robust timing patterns. The two-checkpoint design allows fine-grained control over failure scenarios, making it suitable for testing waste management automation systems.
+
+**Key Characteristics:**
+- ✅ Realistic timing with random KEEPALIVE counts
+- ✅ Three-state motor control (STOP/UP/DOWN)
+- ✅ Comprehensive error handling (6 failure modes)
+- ✅ State isolation per device via context prefix
+- ✅ data_stream synchronization
+- ✅ Debug tracking with execution IDs
+- ✅ Device validation before processing
+- ⚠️ No position feedback mechanism
+- ⚠️ No load/current monitoring
+- ⚠️ No automatic cleaning cycles
+- ⚠️ No multi-screen coordination
+
+---
+
+**End of Documentation**
