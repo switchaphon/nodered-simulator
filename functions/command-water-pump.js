@@ -15,7 +15,7 @@
  */
 
 const DEBUG = false;
-const CODE_VERSION = "v4.4-ERROR-TIMEOUT-MODES-2025-10-29";
+const CODE_VERSION = "v4.5-EXPLICIT-ERROR2-MODE-2025-11-05";
 
 /**
  * Send acknowledgment message to data_ack topic
@@ -59,7 +59,7 @@ function triggerDataStreamPublish(stationId, serial, measurement, delayMs, execI
     const stationConfig = stations[stationId.toLowerCase()];
 
     if (!stationConfig) {
-        node.warn(`[${execId}] Station ${stationId} not found in configuration`);
+        if (DEBUG) node.warn(`[${execId}] Station ${stationId} not found in configuration`);
         return;
     }
 
@@ -153,27 +153,27 @@ const ctxPrefix = `prev_${msg.payload.serial}`;
 
 // ===== STATION FILTERING (HARDCODED FOR TESTING) =====
 // TODO: Remove or update this filter before production deployment
-const ALLOWED_STATIONS = ["STATION888"]; // Add your test stations here
+// const ALLOWED_STATIONS = ["STATION888"]; // Add your test stations here
 
-if (!ALLOWED_STATIONS.includes(stationPrefix)) {
-    if (DEBUG) {
-        node.warn(`[${executionId}] FILTERED: Station ${stationPrefix} not in allowed list [${ALLOWED_STATIONS.join(', ')}]`);
-        node.warn(`[${executionId}] Command ignored - no response sent`);
-    }
-    return null; // Ignore command silently (no ACK sent)
-}
+// if (!ALLOWED_STATIONS.includes(stationPrefix)) {
+//     if (DEBUG) {
+//         node.warn(`[${executionId}] FILTERED: Station ${stationPrefix} not in allowed list [${ALLOWED_STATIONS.join(', ')}]`);
+//         node.warn(`[${executionId}] Command ignored - no response sent`);
+//     }
+//     return null; // Ignore command silently (no ACK sent)
+// }
 
 if (DEBUG) node.warn(`[${executionId}] Station ${stationPrefix} is allowed - processing command`);
 
 const mode = flow.get(`${ctxPrefix}_MODE`) || 'NORMAL';
 if (DEBUG) node.warn(`[${executionId}] Locked MODE: ${mode}`);
 
-// ===== STATUS VALIDATION =====
-if (!msg.payload.status || msg.payload.status !== 'CREATED') {
-    if (DEBUG) node.warn(`[${executionId}] Invalid status: ${msg.payload.status} (expected: CREATED)`);
-    sendAck('WRONG_COMMAND', 0, executionId);
-    return null;
-}
+// // ===== STATUS VALIDATION =====
+// if (!msg.payload.status || msg.payload.status !== 'CREATED') {
+//     if (DEBUG) node.warn(`[${executionId}] Invalid status: ${msg.payload.status} (expected: CREATED)`);
+//     sendAck('WRONG_COMMAND', 0, executionId);
+//     return null;
+// }
 
 // ===== DEVICE/MACHINE VALIDATION =====
 // Check if device exists before processing command
@@ -181,8 +181,8 @@ const stations = flow.get("_stations");
 const stationConfig = stations?.[msg.payload.stationCode.toLowerCase()];
 
 if (!stationConfig) {
-    node.warn(`[${executionId}] Station ${msg.payload.stationCode} not found in configuration`);
-    sendAck('MACHINE_NOT_FOUND', 0, executionId);
+    if (DEBUG) node.warn(`[${executionId}] Station ${msg.payload.stationCode} not found in configuration`);
+    sendAck('STATION_NOT_FOUND', 0, executionId);
     return null;
 }
 
@@ -269,6 +269,9 @@ if (mode === 'DISCARDED') {
 }
 
 // ===== BRANCH: COMPLEX PATHS (NORMAL, INTERRUPT2, TIMEOUT2, ERROR2) =====
+// NOTE: ERROR2 can be triggered in two ways:
+// 1. Explicitly: mode === 'ERROR2' (for testing)
+// 2. Implicitly: mode === 'NORMAL' && ERROR flag === 1 (real error condition)
 
 if (DEBUG) {
     node.warn(`[${executionId}] Path: Complex (${mode}) → Phase 2`);
@@ -314,6 +317,19 @@ setTimeout(() => {
         sendAck('TIMEOUT', 2000, executionId);  // 2 seconds delay (1s after data_stream)
         if (DEBUG) node.warn(`[${executionId}] Final status: TIMEOUT2 (data_stream scheduled)`);
 
+    } else if (mode === 'ERROR2') {
+        // For ERROR2 (explicit mode): trigger data_stream with current values (pump status NOT updated), then send ACK
+        // This is the same behavior as NORMAL mode with ERROR flag, but easier for testing
+        triggerDataStreamPublish(
+            msg.payload.stationCode,
+            msg.payload.serial,
+            msg.payload.measurement,
+            1000,  // 1 second delay before ACK
+            executionId
+        );
+        sendAck('ERROR', 2000, executionId);  // 2 seconds delay (1s after data_stream)
+        if (DEBUG) node.warn(`[${executionId}] Final status: ERROR2 (explicit mode - pump status NOT updated, data_stream scheduled)`);
+
     } else {
         // NORMAL mode
         if (!hasError) {
@@ -335,7 +351,8 @@ setTimeout(() => {
                 node.warn(`[${executionId}] Final status: SUCCESS (data_stream scheduled with updated status)`);
             }
         } else {
-            // ERROR2: trigger data_stream with current values (pump status NOT updated), then send ACK
+            // ERROR2 (implicit via ERROR flag): trigger data_stream with current values (pump status NOT updated), then send ACK
+            // This represents a real error condition: mode=NORMAL but device has error flag set
             triggerDataStreamPublish(
                 msg.payload.stationCode,
                 msg.payload.serial,
@@ -344,7 +361,7 @@ setTimeout(() => {
                 executionId
             );
             sendAck('ERROR', 2000, executionId);  // 2 seconds delay (1s after data_stream)
-            if (DEBUG) node.warn(`[${executionId}] Final status: ERROR2 (pump status NOT updated, data_stream scheduled)`);
+            if (DEBUG) node.warn(`[${executionId}] Final status: ERROR2 (implicit via ERROR flag - pump status NOT updated, data_stream scheduled)`);
         }
     }
 }, phase2End + 3000);

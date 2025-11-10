@@ -1,6 +1,6 @@
 # Command WATER_PUMP - Logic & Scenarios Documentation
 
-**Version:** v4.4-ERROR-TIMEOUT-MODES-2025-10-29
+**Version:** v4.5-EXPLICIT-ERROR2-MODE-2025-11-05
 **Node ID:** 1f42d26df5a01e57
 **File:** [functions/command-water-pump.js](functions/command-water-pump.js)
 
@@ -23,8 +23,8 @@ The Command WATER_PUMP function simulates a realistic water pump control system 
 
 | Variable | Type | Purpose |
 |----------|------|---------|
-| `{ctxPrefix}_MODE` | String | Operating mode (NORMAL, ERROR1, ERROR2, TIMEOUT1, TIMEOUT2, INTERRUPT1, INTERRUPT2, DISCARDED) |
-| `{ctxPrefix}_ERROR` | Number | Error flag (0 = no error, 1 = error present) |
+| `{ctxPrefix}_MODE` | String | Operating mode (NORMAL, ERROR1, **ERROR2**, TIMEOUT1, TIMEOUT2, INTERRUPT1, INTERRUPT2, DISCARDED) |
+| `{ctxPrefix}_ERROR` | Number | Error flag (0 = no error, 1 = error present) - **Used with NORMAL mode for implicit ERROR2** |
 | `{ctxPrefix}_STATUS_PUMP_ON` | Number | Pump state (0 = OFF, 1 = ON) |
 
 ### 3. **Message Structure**
@@ -219,7 +219,24 @@ Complex modes that proceed to Phase 2 and may update pump state.
 - **data_stream:** Triggered with **current** pump values
 - **Use Case:** Command times out after initiation
 
-#### Mode: **NORMAL** + **ERROR** Flag
+#### Mode: **ERROR2** (Explicit)
+- **When:** MODE = 'ERROR2'
+- **Timeline:**
+  ```
+  t=0s      → Command received
+  t=3-9s    → KEEPALIVEs (Phase 1)
+  t=6-12s   → INITIATED
+  t=9-21s   → KEEPALIVEs (Phase 2)
+  t=13-25s  → data_stream (current state)
+  t=14-26s  → ERROR (final)
+  ```
+- **Response:** `ERROR`
+- **State Changes:** None (pump state **NOT** updated)
+- **data_stream:** Triggered with **current** pump values
+- **Use Case:** Testing error scenarios after INITIATED phase
+- **Note:** This is the **explicit testing mode** for ERROR2 behavior
+
+#### Mode: **NORMAL** + **ERROR** Flag (Implicit ERROR2)
 - **When:** MODE = 'NORMAL' AND `{ctxPrefix}_ERROR` = 1
 - **Timeline:**
   ```
@@ -233,7 +250,12 @@ Complex modes that proceed to Phase 2 and may update pump state.
 - **Response:** `ERROR`
 - **State Changes:** None (pump state **NOT** updated)
 - **data_stream:** Triggered with **current** pump values
-- **Use Case:** Error detected during pump operation (hardware malfunction, sensor error, etc.)
+- **Use Case:** Real error condition detected during pump operation (hardware malfunction, sensor error, etc.)
+- **Note:** This is the **implicit ERROR2 behavior** - same result as explicit ERROR2 mode
+
+**Important:** ERROR2 can be triggered in two ways:
+1. **Explicit (for testing):** Set `MODE = 'ERROR2'` - easier for testers to simulate error scenarios
+2. **Implicit (real errors):** Set `MODE = 'NORMAL'` + `ERROR = 1` - represents actual device errors
 
 #### Mode: **NORMAL** + **No ERROR**
 - **When:** MODE = 'NORMAL' AND `{ctxPrefix}_ERROR` = 0
@@ -398,9 +420,9 @@ flow.set('prev_STATION888-001-WATERPUMP_STATUS_PUMP_ON', 0);
 // - SUCCESS sent
 ```
 
-### Scenario 2: Pump OFF with Error
+### Scenario 2a: Pump OFF with Error (Implicit ERROR2)
 ```javascript
-// Setup
+// Setup - Using NORMAL mode + ERROR flag
 flow.set('prev_STATION888-001-WATERPUMP_MODE', 'NORMAL');
 flow.set('prev_STATION888-001-WATERPUMP_ERROR', 1);
 flow.set('prev_STATION888-001-WATERPUMP_STATUS_PUMP_ON', 1);
@@ -416,6 +438,32 @@ flow.set('prev_STATION888-001-WATERPUMP_STATUS_PUMP_ON', 1);
 }
 
 // Expected Result
+// - Phase 1: 1-3 KEEPALIVEs
+// - INITIATED sent
+// - Phase 2: 1-3 KEEPALIVEs
+// - STATUS_PUMP_ON NOT updated (stays 1)
+// - data_stream triggered with pump still ON
+// - ERROR sent
+```
+
+### Scenario 2b: Pump OFF with Error (Explicit ERROR2)
+```javascript
+// Setup - Using ERROR2 mode directly (easier for testing)
+flow.set('prev_STATION888-001-WATERPUMP_MODE', 'ERROR2');
+flow.set('prev_STATION888-001-WATERPUMP_ERROR', 0);  // Error flag not needed
+flow.set('prev_STATION888-001-WATERPUMP_STATUS_PUMP_ON', 1);
+
+// Command
+{
+  "id": "cmd-002b",
+  "status": "CREATED",
+  "serial": "STATION888-001-WATERPUMP",
+  "stationCode": "STATION888",
+  "measurement": "WATER_PUMP",
+  "switch_on": 0
+}
+
+// Expected Result (SAME as Scenario 2a)
 // - Phase 1: 1-3 KEEPALIVEs
 // - INITIATED sent
 // - Phase 2: 1-3 KEEPALIVEs
@@ -581,6 +629,7 @@ The Command WATER_PUMP function provides a comprehensive simulation of real-worl
 **Key Characteristics:**
 - ✅ Realistic timing with random KEEPALIVE counts
 - ✅ Comprehensive error handling (6 failure modes)
+- ✅ **Dual ERROR2 triggering**: Explicit mode for testing + Implicit via ERROR flag for real errors
 - ✅ State isolation per device via context prefix
 - ✅ data_stream synchronization
 - ✅ Debug tracking with execution IDs
