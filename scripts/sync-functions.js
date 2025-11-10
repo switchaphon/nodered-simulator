@@ -36,16 +36,16 @@ function extractFunctionCode(content) {
  * Main sync function
  */
 function syncFunctions() {
-    console.log('🔄 Starting sync process...\n');
+    console.log('Starting sync process...\n');
 
     // Check if files exist
     if (!fs.existsSync(FLOW_FILE)) {
-        console.error(`❌ Error: Flow file not found: ${FLOW_FILE}`);
+        console.error(`Error: Flow file not found: ${FLOW_FILE}`);
         process.exit(1);
     }
 
     if (!fs.existsSync(MAPPING_FILE)) {
-        console.error(`❌ Error: Mapping file not found: ${MAPPING_FILE}`);
+        console.error(`Error: Mapping file not found: ${MAPPING_FILE}`);
         process.exit(1);
     }
 
@@ -64,7 +64,7 @@ function syncFunctions() {
         const jsFilePath = path.join(FUNCTIONS_DIR, filename);
 
         if (!fs.existsSync(jsFilePath)) {
-            console.warn(`⚠️  Warning: File not found: ${filename}`);
+            console.warn(`Warning: File not found: ${filename}`);
             continue;
         }
 
@@ -75,7 +75,7 @@ function syncFunctions() {
             // Extract node ID and function code
             const nodeId = extractNodeIdFromFile(jsContent);
             if (!nodeId) {
-                console.error(`❌ Error: Could not extract Node ID from ${filename}`);
+                console.error(`Error: Could not extract Node ID from ${filename}`);
                 errorCount++;
                 continue;
             }
@@ -85,7 +85,7 @@ function syncFunctions() {
             // Find the corresponding node in the flow
             const nodeIndex = flow.findIndex(node => node.id === nodeId);
             if (nodeIndex === -1) {
-                console.error(`❌ Error: Node ID ${nodeId} not found in flow (${filename})`);
+                console.error(`Error: Node ID ${nodeId} not found in flow (${filename})`);
                 errorCount++;
                 continue;
             }
@@ -93,11 +93,11 @@ function syncFunctions() {
             // Update the function code in the flow (JSON.stringify will handle escaping)
             flow[nodeIndex].func = functionCode;
 
-            console.log(`✅ Updated: ${filename} → Node ID: ${nodeId}`);
+            console.log(`Updated: ${filename} -> Node ID: ${nodeId}`);
             updatedCount++;
 
         } catch (error) {
-            console.error(`❌ Error processing ${filename}:`, error.message);
+            console.error(`Error processing ${filename}:`, error.message);
             errorCount++;
         }
     }
@@ -107,15 +107,15 @@ function syncFunctions() {
         const updatedFlowContent = JSON.stringify(flow, null, 4);
         fs.writeFileSync(FLOW_FILE, updatedFlowContent, 'utf8');
 
-        console.log(`\n✨ Sync completed successfully!`);
-        console.log(`   📝 Updated: ${updatedCount} function nodes`);
+        console.log(`\nSync completed successfully!`);
+        console.log(`   Updated: ${updatedCount} function nodes`);
         if (errorCount > 0) {
-            console.log(`   ⚠️  Errors: ${errorCount}`);
+            console.log(`   Errors: ${errorCount}`);
         }
-        console.log(`   💾 Flow file updated: ${FLOW_FILE}\n`);
+        console.log(`   Flow file updated: ${FLOW_FILE}\n`);
 
     } catch (error) {
-        console.error(`\n❌ Fatal Error: Could not write flow file:`, error.message);
+        console.error(`\nFatal Error: Could not write flow file:`, error.message);
         process.exit(1);
     }
 }

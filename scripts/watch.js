@@ -13,9 +13,9 @@ const { syncFunctions } = require('./sync-functions');
 
 const FUNCTIONS_DIR = path.join(__dirname, '..', 'functions');
 
-console.log('👀 Watching for changes in functions/ directory...');
-console.log(`📂 Watching: ${FUNCTIONS_DIR}`);
-console.log('🛑 Press Ctrl+C to stop\n');
+console.log('Watching for changes in functions/ directory...');
+console.log(`Watching: ${FUNCTIONS_DIR}`);
+console.log('Press Ctrl+C to stop\n');
 
 // Debounce timer to avoid multiple syncs for rapid changes
 let syncTimeout = null;
@@ -30,11 +30,11 @@ function debouncedSync(filename) {
     }
 
     syncTimeout = setTimeout(() => {
-        console.log(`\n📝 Change detected in: ${filename}`);
+        console.log(`\nChange detected in: ${filename}`);
         console.log('─'.repeat(60));
         syncFunctions();
         console.log('─'.repeat(60));
-        console.log('👀 Watching for changes...\n');
+        console.log('Watching for changes...\n');
     }, DEBOUNCE_DELAY);
 }
 
@@ -48,6 +48,6 @@ fs.watch(FUNCTIONS_DIR, { recursive: false }, (eventType, filename) => {
 
 // Handle graceful shutdown
 process.on('SIGINT', () => {
-    console.log('\n\n👋 Stopping file watcher...');
+    console.log('\n\nStopping file watcher...');
     process.exit(0);
 });

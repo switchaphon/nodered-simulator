@@ -42,7 +42,7 @@ function printHeader(title) {
  * Print test result
  */
 function printResult(name, passed, message = '') {
-  const icon = passed ? '✓' : '✗';
+  const icon = passed ? '[PASS]' : '[FAIL]';
   const color = passed ? colors.green : colors.red;
   console.log(`${color}${icon} ${name}${colors.reset}`);
   if (message) {
@@ -453,7 +453,7 @@ function printSummary() {
   if (results.failed > 0) {
     console.log(colors.red + 'Failed Tests:' + colors.reset);
     results.tests.filter(t => !t.passed).forEach(t => {
-      console.log(`  ${colors.red}✗ ${t.name}${colors.reset}`);
+      console.log(`  ${colors.red}[FAIL] ${t.name}${colors.reset}`);
       if (t.message) {
         console.log(`    ${t.message}`);
       }
@@ -466,7 +466,7 @@ function printSummary() {
  * Main test runner
  */
 function main() {
-  console.log(colors.blue + '\n🧪 Running Conversion Script Tests\n' + colors.reset);
+  console.log(colors.blue + '\nRunning Conversion Script Tests\n' + colors.reset);
 
   try {
     // Run all tests
@@ -486,7 +486,7 @@ function main() {
     process.exit(results.failed > 0 ? 1 : 0);
 
   } catch (error) {
-    console.error(colors.red + '\n✗ Test suite failed with error:' + colors.reset);
+    console.error(colors.red + '\n[FAIL] Test suite failed with error:' + colors.reset);
     console.error(error);
     process.exit(1);
   } finally {
