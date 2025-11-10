@@ -242,7 +242,7 @@ Pre-movement validation that occurs after INITIATED but before ACKNOWLEDGE loop.
 - **Gate Position:** Unchanged
 - **Use Case:** Timeout during gate preparation phase
 
-#### Mode: **ERROR2** ⭐ NEW v4.2
+#### Mode: **ERROR2**
 - **When:** MODE = 'ERROR2'
 - **Timeline:**
   ```
@@ -287,7 +287,7 @@ Dynamic checks that occur during the ACKNOWLEDGE loop (gate movement).
 - If interrupted: gate stays at previous position, ACKNOWLEDGE skipped
 - If not interrupted: gate moves to next position, ACKNOWLEDGE sent
 
-**Auto-Trigger Feature** ⭐ NEW v4.2:
+**Auto-Trigger Feature** 
 - When ERROR3/INTERRUPT3/TIMEOUT3 mode is set at command start:
   - System automatically calculates estimated iterations needed
   - Randomly selects which iteration to trigger the mode
@@ -296,7 +296,7 @@ Dynamic checks that occur during the ACKNOWLEDGE loop (gate movement).
   - System randomly picks iteration #4
   - ERROR3 triggers during iteration #4 at random time (0-3000ms)
 
-#### Mode: **ERROR3** ⭐ NEW v4.2
+#### Mode: **ERROR3**
 - **When:** MODE = 'ERROR3' (with auto-trigger)
 - **Check Timing:** Random time (0-3000ms) during randomly selected iteration
 - **Timeline:**

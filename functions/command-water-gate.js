@@ -15,7 +15,7 @@ function triggerDataStreamPublish(stationId, serial, measurement, delayMs, execI
     const stationConfig = stations[stationId.toLowerCase()];
 
     if (!stationConfig) {
-        node.warn(`[${execId}] Station ${stationId} not found in configuration`);
+        if (DEBUG) node.warn(`[${execId}] Station ${stationId} not found in configuration`);
         return;
     }
 
@@ -139,20 +139,20 @@ if (DEBUG) {
     node.warn("Payload: " + JSON.stringify(msg.payload, null, 2));
 }
 
-// ===== STATUS VALIDATION =====
-if (!msg.payload.status || msg.payload.status !== 'CREATED') {
-    if (DEBUG) node.warn(`[${executionId}] Invalid status: ${msg.payload.status} (expected: CREATED)`);
-    sendAck('WRONG_COMMAND', 0, executionId);
-    return null;
-}
+// // ===== STATUS VALIDATION =====
+// if (!msg.payload.status || msg.payload.status !== 'CREATED') {
+//     if (DEBUG) node.warn(`[${executionId}] Invalid status: ${msg.payload.status} (expected: CREATED)`);
+//     sendAck('WRONG_COMMAND', 0, executionId);
+//     return null;
+// }
 
 // ===== STATION VALIDATION =====
 const stations = flow.get("_stations");
 const stationConfig = stations?.[msg.payload.stationCode.toLowerCase()];
 
 if (!stationConfig) {
-    node.warn(`[${executionId}] Station ${msg.payload.stationCode} not found in configuration`);
-    sendAck('MACHINE_NOT_FOUND', 0, executionId);
+    if (DEBUG) node.warn(`[${executionId}] Station ${msg.payload.stationCode} not found in configuration`);
+    sendAck('STATION_NOT_FOUND', 0, executionId);
     return null;
 }
 
@@ -198,7 +198,7 @@ if (DEBUG) {
 // Calculate initial STATUS_FULLY_OPEN and STATUS_FULLY_CLOSE based on current door position
 // These are sensor readings that reflect physical gate position at command start
 const initialDoorLevel = flow.get(ctxPrefix + "_SENSOR_DOOR_LEVEL") || 0;
-const initialGateHeight = flow.get(ctxPrefix + "_GATE_HEIGHT") || 100;
+const initialGateHeight = flow.get(ctxPrefix + "_GATE_HEIGHT") || 500; // Fallback: 500cm (5m)
 
 const initialFullyOpen = initialDoorLevel >= initialGateHeight ? 1 : 0;
 const initialFullyClose = initialDoorLevel <= tolerance ? 1 : 0;
@@ -301,7 +301,9 @@ if (DEBUG) {
 sendAck('INITIATED', phase1End + 3000, executionId);
 
 // ===== GENERATE PHASE 2 KEEPALIVE COUNT =====
-const phase2Count = Math.floor(Math.random() * 3) + 1; // 1, 2, or 3
+//const phase2Count = Math.floor(Math.random() * 3) + 1; // 1, 2, or 3
+// TEMPORARY: No KEEPALIVE for Phase 2
+const phase2Count = 0
 
 if (DEBUG) {
     node.warn(`[${executionId}] Random KEEPALIVE count for Phase 2: ${phase2Count}`);
@@ -358,11 +360,18 @@ if (DEBUG) {
 // Initialize door level simulation
 let currentDelay = phase2End + 3000;
 let currentDoorLevel = flow.get(ctxPrefix + "_SENSOR_DOOR_LEVEL") || 0;
-const targetDoorLevel = msg.payload.target_door_level;
+const gateHeight = flow.get(ctxPrefix + "_GATE_HEIGHT") || 500; // Fallback: 500cm (5m)
+
+// Cap target_door_level to gate's physical height (Option A - more realistic)
+let targetDoorLevel = msg.payload.target_door_level;
+if (targetDoorLevel > gateHeight) {
+    if (DEBUG) node.warn(`[${executionId}] Target door level ${targetDoorLevel}cm exceeds gate height ${gateHeight}cm - capping to gate height`);
+    targetDoorLevel = gateHeight;
+}
+
 // tolerance is already defined at the top of the code (line 187)
 // step will be calculated randomly for each iteration inside the loop (10-20cm)
 const avgStep = 15; // Average step size (middle of 10-20cm range)
-const gateHeight = flow.get(ctxPrefix + "_GATE_HEIGHT") || 100;
 
 // Store target door level for simulation
 flow.set(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL", targetDoorLevel);
