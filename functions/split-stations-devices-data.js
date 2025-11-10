@@ -9,11 +9,11 @@ const DEBUG = false;
 const deviceTemplates = flow.get("_device_templates");
 const stations = flow.get("_stations");
 
-// ส่งข้อมูลแต่ละ station แยกกัน โดยใช้ node.send() แทน return
+// Send station data separately, using node.send() instead of return
 for (let stationId in stations) {
   const station = stations[stationId];
   station.id = stationId;
-  const stationOut = []; // array สำหรับแต่ละ station
+  const stationOut = []; // array for each station
   const deviceGroups = {}; // key = measurement|type
 
   for (let d of station.devices) {
@@ -58,7 +58,7 @@ for (let stationId in stations) {
     };
   }
 
-  // สร้าง Output สำหรับแต่ละ measurement-type group ของ station นี้
+  // Create output for each measurement-type group of this station
   for (let key in deviceGroups) {
     const group = deviceGroups[key];
     stationOut.push({
@@ -85,11 +85,11 @@ for (let stationId in stations) {
     });
   }
 
-  // ส่งข้อมูลของแต่ละ station ออกไปทันที
+  // Send data for each station immediately
   node.send([stationOut]);
 }
 
-// ไม่ต้อง return เพราะใช้ node.send() แล้ว
+// No need to return since node.send() was used
 return null;
 
 
@@ -145,7 +145,7 @@ return null;
 //     });
 //   }
 
-//   // แปลงแต่ละกลุ่มให้อยู่ใน MQTT JSON format
+//   // Convert each group to MQTT JSON format
 //   for (let key in deviceGroups) {
 //     const group = deviceGroups[key];
 //     const topic = group.type === null
@@ -159,7 +159,7 @@ return null;
 //       timestamp
 //     };
 
-//     // Flatten sensors ตาม format ที่ต้องการ
+//     // Flatten sensors according to desired format
 //     for (let device of group.devices) {
 //       const deviceId = device.id.toUpperCase();
 //       const commuId = device.commu_id;
@@ -174,7 +174,7 @@ return null;
 //       }
 //     }
 
-//     // ส่งออกแบบ array สำหรับ MQTT พร้อม mqtt_target
+//     // Send as array for MQTT with mqtt_target
 //     (station.mqtt_targets || []).forEach(target => {
 //       out.push({
 //         topic,

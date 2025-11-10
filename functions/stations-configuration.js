@@ -72,7 +72,7 @@ const stations = {
         template: "WATER_LEVEL_SENSOR_v1",
         id: "73dcdcc4-8eea-4993-b8c1-fc3380a247e2",
         commu_id: "001-WATERLEVEL",
-        bias_factor: 0.15, // ➤ ค่า default คือ 0.1 ถ้าไม่กำหนด
+        bias_factor: 0.15, // Default value is 0.1 if not specified
         override_sensors: {
           SENSOR_WATER_LEVEL: {
             initial_value: 1.19,
@@ -80,14 +80,14 @@ const stations = {
             min: -2.0,
             max: 2.33,
             situation: [
-              { from: "07:00", to: "11:00", case: "down" },     // ช่วงแรก ลดลงต่อเนื่อง
-              { from: "11:00", to: "13:00", case: "up" },       // ฟื้นกลับขึ้น
-              { from: "13:00", to: "15:00", case: "down" },     // คลื่นตกกลับ
-              { from: "15:00", to: "18:00", case: "up" },       // กลับขึ้นสูงอีกครั้ง
-              { from: "18:00", to: "21:00", case: "down" },     // ร่วงลงถึงต่ำสุด
-              { from: "21:00", to: "01:00", case: "up" },       // ช่วงคืน เพิ่มขึ้นต่อเนื่อง
-              { from: "01:00", to: "04:00", case: "stable" },   // คงที่ระดับบน
-              { from: "04:00", to: "06:00", case: "up" }        // เพิ่มขึ้นเล็กน้อย
+              { from: "07:00", to: "11:00", case: "down" },     // First period: continuous decrease
+              { from: "11:00", to: "13:00", case: "up" },       // Recovery upward
+              { from: "13:00", to: "15:00", case: "down" },     // Wave drops back
+              { from: "15:00", to: "18:00", case: "up" },       // Rise high again
+              { from: "18:00", to: "21:00", case: "down" },     // Drop to lowest point
+              { from: "21:00", to: "01:00", case: "up" },       // Night period: continuous increase
+              { from: "01:00", to: "04:00", case: "stable" },   // Stable at high level
+              { from: "04:00", to: "06:00", case: "up" }        // Slight increase
             ]
           }
         },
@@ -104,14 +104,14 @@ const stations = {
             initial_value: 0.49,
             rate_per_hour: 0.2,
             situation: [
-              { from: "07:00", to: "11:00", case: "down" },     // ช่วงแรก ลดลงต่อเนื่อง
-              { from: "11:00", to: "13:00", case: "up" },       // ฟื้นกลับขึ้น
-              { from: "13:00", to: "15:00", case: "down" },     // คลื่นตกกลับ
-              { from: "15:00", to: "18:00", case: "up" },       // กลับขึ้นสูงอีกครั้ง
-              { from: "18:00", to: "21:00", case: "down" },     // ร่วงลงถึงต่ำสุด
-              { from: "21:00", to: "01:00", case: "up" },       // ช่วงคืน เพิ่มขึ้นต่อเนื่อง
-              { from: "01:00", to: "04:00", case: "stable" },   // คงที่ระดับบน
-              { from: "04:00", to: "06:00", case: "up" }        // เพิ่มขึ้นเล็กน้อย
+              { from: "07:00", to: "11:00", case: "down" },     // First period: continuous decrease
+              { from: "11:00", to: "13:00", case: "up" },       // Recovery upward
+              { from: "13:00", to: "15:00", case: "down" },     // Wave drops back
+              { from: "15:00", to: "18:00", case: "up" },       // Rise high again
+              { from: "18:00", to: "21:00", case: "down" },     // Drop to lowest point
+              { from: "21:00", to: "01:00", case: "up" },       // Night period: continuous increase
+              { from: "01:00", to: "04:00", case: "stable" },   // Stable at high level
+              { from: "04:00", to: "06:00", case: "up" }        // Slight increase
             ]
           }
         },
@@ -261,18 +261,18 @@ const stations = {
       }
     ],
     runoff: 0.3,                          // impact rate (%)
-    rain_to_rise_delay: 15,               // impacted deley time (นาที)
+    rain_to_rise_delay: 15,               // impacted delay time (minutes)
     passive_drainage_rate: 0.05,          // m³/s
-    mqtt_targets: ["test-cluster"],       //MQTT Broker
+    mqtt_targets: ["test-cluster"],       // MQTT Broker
     simulate_mode: true,
     updated_at: Date.now()
   }
 };
 
-//Delete old station configuration
+// Delete old station configuration
 flow.set("_stations", undefined);
 
-//Update new station configuration w/ timestamp
+// Update new station configuration w/ timestamp
 // stations['updated_at'] = Date.now();
 flow.set("_stations", stations);
 

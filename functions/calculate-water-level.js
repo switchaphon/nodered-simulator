@@ -77,7 +77,7 @@ if (DEBUG) {
 
 // Validate required data
 if (!waterLevelData) {
-    node.warn("⚠️ Missing required data: water_level_data for station: " + station_id);
+    node.warn("WARNING: Missing required data: water_level_data for station: " + station_id);
     node.warn("Available stations in flow context: " + JSON.stringify(Object.keys(waterLevelDataAll)));
     return null;
 }
@@ -89,7 +89,7 @@ const validRainfallData = rainfallData || [];
 let calculatedLevels = [];
 
 
-// วนลูปผ่านแต่ละ station
+// Loop through each station
 // node.warn(stationPrefix);
 for (const stationData of waterLevelData) {
 // for (const [station_id, stationData] of Object.entries(waterLevelData)) {
@@ -107,7 +107,7 @@ for (const stationData of waterLevelData) {
             sensor_key,
             water_level,
             position,
-            station_params  // อ่าน station_params จากระดับเดียวกับ water_level
+            station_params  // Read station_params from the same level as water_level
         } = device;
 
         // node.warn("Payload info:" + JSON.stringify({

@@ -34,7 +34,7 @@ stationCodes.forEach(stationCode => {
     // Case 1: stationCode only
     if (commuIds.length === 0 && sensorKeys.length === 0) {
         node.warn("Case 1: stationCode only: ");
-        // ใช้ RegExp เพื่อหา stationCode แบบ exact word (ล้อมรอบด้วย non-word char เช่น -, _, /, หรือจบบรรทัด)
+        // Use RegExp to find exact word stationCode (surrounded by non-word char such as -, _, /, or end of line)
         // const regex = new RegExp(`(^|\\W)${stationCode}(\\W|$)`);
         const regex = new RegExp(`(^|[^a-zA-Z0-9])${stationCode}([^a-zA-Z0-9]|$)`);
         const keys = flowKeys.filter(k => regex.test(k));
@@ -69,7 +69,7 @@ stationCodes.forEach(stationCode => {
 });
 // node.warn("matchedKeys: " + JSON.stringify(matchedKeys, null, 2));
 
-// ลบหรือ set null
+// Delete or set null
 matchedKeys.forEach(key => {
     if (action === "delete") {
         flow.set(key, undefined);

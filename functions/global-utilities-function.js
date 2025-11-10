@@ -49,14 +49,14 @@ global.set("sim_getSensorValue", function (ctxPrefix, flow, device, template, se
 
 });
 
-// เพิ่มฟังก์ชันใหม่สำหรับการคำนวณน้ำ
+// Add new function for water calculation
 global.set("sim_calculateRainfallEffect", ({
     rainfallRate,    // mm/hr
     runoff,          // coefficient (0-1)
     timeStep,        // seconds
     area             // square meters
 }) => {
-    // แปลง mm/hr เป็น m³/s
+    // Convert mm/hr to m³/s
     const volumePerHour = (rainfallRate * runoff * area) / 1000; // m³/hr
     const volumePerTimeStep = (volumePerHour / 3600) * timeStep; // m³
     return volumePerTimeStep;
@@ -72,13 +72,13 @@ global.set("sim_calculateGateFlow", ({
     const DISCHARGE_COEFFICIENT = 0.6;
     const GRAVITY = 9.81;
 
-    // คำนวณความต่างของระดับน้ำ
+    // Calculate water level difference
     const headDiff = Math.max(0, upstreamLevel - downstreamLevel);
 
-    // คำนวณพื้นที่เปิดของประตู
+    // Calculate gate opening area
     const openArea = width * height * (doorLevel / 100);
 
-    // คำนวณอัตราการไหล (m³/s)
+    // Calculate flow rate (m³/s)
     const flowRate = DISCHARGE_COEFFICIENT * openArea * Math.sqrt(2 * GRAVITY * headDiff);
 
     return Math.max(0, flowRate);
@@ -111,11 +111,11 @@ global.set("sim_calculateWaterLevelChange", ({
     };
 
     if (position === "inside") {
-        // คำนวณการเปลี่ยนแปลงระดับน้ำจากปริมาตรที่เข้า-ออก
+        // Calculate water level change from incoming-outgoing volume
         const volumeChange = incomingVolume - outgoingVolume;
         const levelChange = volumeChange / area;
 
-        // คำนวณการระบายตามธรรมชาติ (เฉพาะเมื่อไม่มีการระบายด้วยอุปกรณ์)
+        // Calculate natural drainage (only when no device drainage)
         const naturalDrainage = outgoingVolume === 0 ?
             currentLevel * NATURAL_DRAINAGE_FACTOR : 0;
 
@@ -127,7 +127,7 @@ global.set("sim_calculateWaterLevelChange", ({
             naturalDrainage: -naturalDrainage
         };
     } else {
-        // ด้านท้ายน้ำ ลดลงตาม passive drainage
+        // Downstream side decreases according to passive drainage
         const passiveDrainageVolume = (passiveDrainageRate * timeStep);
         const passiveDrainageChange = passiveDrainageVolume / area;
         newLevel -= passiveDrainageChange;
@@ -141,7 +141,7 @@ global.set("sim_calculateWaterLevelChange", ({
     };
 });
 
-// ฟังก์ชันสำหรับการจัดการประวัติน้ำฝน
+// Function for managing rainfall history
 global.set("sim_manageRainfallHistory", ({
     history,
     stationId,
@@ -153,13 +153,13 @@ global.set("sim_manageRainfallHistory", ({
         history[stationId] = [];
     }
 
-    // เพิ่มข้อมูลใหม่
+    // Add new data
     history[stationId].push({
         timestamp,
         rate: currentRate
     });
 
-    // ลบข้อมูลเก่า
+    // Delete old data
     history[stationId] = history[stationId].filter(record =>
         timestamp - record.timestamp <= maxHistoryAge
     );
