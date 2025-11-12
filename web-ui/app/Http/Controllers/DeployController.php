@@ -89,7 +89,7 @@ class DeployController extends Controller
 
             // Step 3: Sync JS files to simulator_flow.json
             $logs[] = 'Step 3: Syncing to simulator_flow.json...';
-            $syncScript = $basePath . '/sync-functions.js';
+            $syncScript = $basePath . '/scripts/sync-functions.js';
             $output = [];
             $returnCode = 0;
 

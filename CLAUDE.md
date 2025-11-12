@@ -1,8 +1,8 @@
 # CLAUDE.md - Complete Project Blueprint
 
 **Project:** Node-RED Water Management Simulator
-**Version:** 4.4.0
-**Last Updated:** November 5, 2025
+**Version:** 4.4.1
+**Last Updated:** November 12, 2025
 **Purpose:** Complete specification to recreate this project from scratch
 
 ---
@@ -1181,7 +1181,38 @@ mosquitto_sub -h dev.rpro.digitalsmart.city -p 1883 \
 
 ---
 
-## Recent Changes (v4.4.0)
+## Recent Changes (v4.4.1)
+
+### November 12, 2025 - v4.4.1
+
+#### Fixed
+- **Web UI Deploy Controller**
+  - Fixed deployment script path in [DeployController.php](web-ui/app/Http/Controllers/DeployController.php:92)
+  - Corrected path from `sync-functions.js` to `scripts/sync-functions.js`
+  - Ensures proper execution of function synchronization during deployment
+
+#### Changed
+- **Configuration Management**
+  - Updated station configuration from "station888" to "teststation001"
+  - Reformatted station configuration JSON structure for better readability
+  - Updated device template definitions with corrected units:
+    - `GATE_WIDTH`: Changed from 200 (cm) to 2 (meters)
+    - `GATE_HEIGHT`: Changed from 500 (cm) to 5 (meters)
+    - `GATE_SILL_ELEVATION`: Maintained at 0
+  - Removed TRASH_SCREEN_v1 template from devices-template.js (moved to managed_config.json)
+
+#### Added
+- **Configuration Export**
+  - Generated `managed_config.json` from Laravel Web UI
+  - Contains complete station and device template definitions
+  - Exported on 2025-11-11 at 17:05:07+07:00
+  - Includes templates for: WATER_GATE, WATER_PUMP, MOBILE_PUMP, and various sensors
+  - Contains complete "teststation001" configuration with 8 devices
+
+#### Database
+- Updated SQLite database with new station configurations
+
+---
 
 ### November 5, 2025 - v4.4.0
 
@@ -1502,8 +1533,8 @@ mosquitto_sub -h dev.rpro.digitalsmart.city -p 1883 -t "#" -v
 
 ## Version Information
 
-**Current Version:** 4.4.0
-**Release Date:** November 5, 2025
+**Current Version:** 4.4.1
+**Release Date:** November 12, 2025
 **Node-RED Version:** 2.0+
 **Node.js Version:** 14+
 **PHP Version:** 8.1+

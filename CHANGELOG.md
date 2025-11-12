@@ -9,8 +9,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [4.4.1] - 2025-11-12
+
 ### Fixed
-- **Function Mapping Corrections (v4.3.0-rc1)**
+- **Web UI Deploy Controller**
+  - Fixed deployment script path in `DeployController.php` (line 92)
+  - Corrected path from `sync-functions.js` to `scripts/sync-functions.js`
+  - Ensures proper execution of function synchronization during deployment from Web UI
+
+### Changed
+- **Configuration Management**
+  - Updated station configuration from "station888" to "teststation001"
+  - Reformatted station configuration JSON structure for improved readability
+  - Updated device template definitions with corrected measurement units:
+    - `GATE_WIDTH`: Changed from 200 (cm) to 2 (m)
+    - `GATE_HEIGHT`: Changed from 500 (cm) to 5 (m)
+    - `GATE_SILL_ELEVATION`: Maintained at 0
+  - Removed TRASH_SCREEN_v1 template from `devices-template.js` (moved to `managed_config.json`)
+
+### Added
+- **Configuration Export**
+  - Generated `managed_config.json` from Laravel Web UI deployment feature
+  - Contains complete station and device template definitions
+  - Exported timestamp: 2025-11-11 at 17:05:07+07:00
+  - Includes device templates: WATER_GATE, WATER_PUMP, MOBILE_PUMP, and various sensor types
+  - Contains complete "teststation001" configuration with 8 devices:
+    - 2x Water Level Sensors (inside/outside positions)
+    - 1x Rainfall Sensor
+    - 1x Water Quality Sensor
+    - 1x Water Gate
+    - 1x Water Pump
+    - 1x Mobile Pump
+  - Follows standard configuration format with device templates and station devices
+
+### Database
+- Updated SQLite database (`web-ui/database/database.sqlite`) with new station configurations
+
+### Documentation
+- Updated `CLAUDE.md` to version 4.4.1
+- Updated `CHANGELOG.md` with v4.4.1 release notes
+
+---
+
+## [4.3.0] - 2025-11-03
+
+### Fixed
+- **Function Mapping Corrections**
   - Fixed group IDs in `function-mapping.json` for TRASH_SCREEN and TRASH_CONVEYOR functions
   - Corrected simulate-trash-screen.js: group `0d9b6b916e3f127c` → `a6d6bcba881f179b`
   - Corrected simulate-trash-conveyor.js: group `0d9b6b916e3f127c` → `a6d6bcba881f179b`
@@ -21,14 +67,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Alphabetized all entries for better maintainability
 
 ### Documentation
-- **Enhanced README.md (v4.3.0)**
+- **Enhanced README.md**
   - Added comprehensive "Function Code Sync Flow" diagram showing npm run sync workflow
   - Documented the relationship between function files, function-mapping.json, and flows.json
   - Added group organization reference for Node-RED UI groups
   - Updated MQTT topics to include trash_screen and trash_conveyor
   - Added Waste Management device types section (Trash Screen, Trash Conveyor)
   - Updated component versions to include TRASH_SCREEN and TRASH_CONVEYOR
-  - Updated version to 4.3.0 (November 3, 2025)
 
 - **Consolidated Testing Documentation**
   - Created comprehensive `TESTING.md` combining all testing guides
@@ -36,30 +81,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Added quick reference commands for all test scenarios
   - Included hyperlinks to command logic documentation
 
-- **Updated README.md**
-  - Updated to version 4.2.0 with latest features
-  - Added "What's New in v4.2" section
-  - Consolidated content from `01-README.md`
-  - Enhanced documentation structure with clear hyperlinks
-  - Added detailed command flow behavior examples
-  - Included production recommendations
-
 - **Removed Obsolete Documentation**
   - Deleted `01-README.md` (consolidated into `README.md`)
-  - Deleted `MANUAL_TEST_PROCEDURE.md` (merged into `TESTING.md`)
-  - Deleted `QUICK_TEST_GUIDE.md` (merged into `TESTING.md`)
-  - Deleted `TEST_CASES_WATER_PUMP.md` (merged into `TESTING.md`)
-  - Deleted `TEST_RESULTS_TEMPLATE.md` (merged into `TESTING.md`)
+  - Deleted multiple testing guides (merged into `TESTING.md`)
   - Deleted obsolete guides: `HOW_TO_SET_FLOW_CONTEXT.md`, `MACHINE_NOT_FOUND_FEATURE.md`, `QUICK_START_SCREENSHOT_GUIDE.md`, `SETUP_TEST_USING_FUNCTION_NODE.md`, `STATION_FILTERING_GUIDE.md`, `SUMMARY.md`
-
-### Current Documentation Structure
-```
-├── README.md                        # Main documentation (v4.2)
-├── TESTING.md                       # Comprehensive testing guide
-├── COMMAND-WATER-GATE-LOGIC.md      # Water gate command logic
-├── COMMAND-WATER-PUMP-LOGIC.md      # Water pump command logic
-└── CHANGELOG.md                     # This file
-```
 
 ---
 

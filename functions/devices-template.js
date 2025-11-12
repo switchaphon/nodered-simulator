@@ -1,7 +1,8 @@
 /**
- * Function: Devices Template
- * Node ID: 65f22e361dceef07
- * Group: 69bce6bf58a8a979
+ * Node ID: 47db918f1534ce44
+ * Node Name: Devices Template
+ * Node Type: function
+ * Group: 1d04f4be5e191f58
  */
 
 /**
@@ -155,13 +156,13 @@ const device_templates = {
         max: 1
       },
       GATE_WIDTH: {
-        initial_value: 200  // Width in cm (2m)
+        initial_value: 2
       },
       GATE_HEIGHT: {
-        initial_value: 500  // Height in cm (5m)
+        initial_value: 5
       },
       GATE_SILL_ELEVATION: {
-        initial_value: 0    // Elevation in cm
+        initial_value: 0
       }
     }
   },
@@ -479,132 +480,6 @@ const device_templates = {
         min: 0,
         max: 100,
         rate_per_hour: 0
-      }
-    }
-  },
-  TRASH_SCREEN_v1: {
-    template_id: "TRASH_SCREEN_v1",
-    template_name: "Trash Screen v1",
-    device_type: null,
-    measurement: "TRASH_SCREEN",
-    type: null,
-    version: 1,
-    sensors: {
-      SENSOR_VOLTAGE: {
-        initial_value: 0,
-        min: 220,
-        max: 380
-      },
-      SENSOR_CURRENT: {
-        initial_value: 0,
-        min: 20,
-        max: 190
-      },
-      TIME_MIN: {
-        initial_value: 0,
-        min: 0,
-        max: 60
-      },
-      TIME_HOUR: {
-        initial_value: 0,
-        min: 0,
-        max: 999999
-      },
-      STATUS_SCREEN_ON: {
-        initial_value: 0,
-        min: 0,
-        max: 1
-      },
-      SELECTOR: {
-        initial_value: "ONLINE",
-        min: 0,
-        max: 5
-      },
-      MODE: {
-        initial_value: "NORMAL"
-      },
-      ERROR_EARTH_LEAKAGE: {
-        initial_value: 0,
-        min: 0,
-        max: 1
-      },
-      ERROR_OVERLOAD: {
-        initial_value: 0,
-        min: 0,
-        max: 1
-      },
-      ERROR_EMERGENCY: {
-        initial_value: 0,
-        min: 0,
-        max: 1
-      },
-      ERROR_TORQUE: {
-        initial_value: 0,
-        min: 0,
-        max: 1
-      }
-    }
-  },
-  TRASH_CONVEYOR_v1: {
-    template_id: "TRASH_CONVEYOR_v1",
-    template_name: "Trash Conveyor v1",
-    device_type: null,
-    measurement: "TRASH_CONVEYOR",
-    type: null,
-    version: 1,
-    sensors: {
-      SENSOR_VOLTAGE: {
-        initial_value: 0,
-        min: 220,
-        max: 380
-      },
-      SENSOR_CURRENT: {
-        initial_value: 0,
-        min: 20,
-        max: 190
-      },
-      TIME_MIN: {
-        initial_value: 0,
-        min: 0,
-        max: 60
-      },
-      TIME_HOUR: {
-        initial_value: 0,
-        min: 0,
-        max: 999999
-      },
-      STATUS_CONVEYOR_ON: {
-        initial_value: 0,
-        min: 0,
-        max: 1
-      },
-      SELECTOR: {
-        initial_value: "ONLINE",
-        min: 0,
-        max: 5
-      },
-      MODE: {
-        initial_value: "NORMAL"
-      },
-      ERROR_EARTH_LEAKAGE: {
-        initial_value: 0,
-        min: 0,
-        max: 1
-      },
-      ERROR_OVERLOAD: {
-        initial_value: 0,
-        min: 0,
-        max: 1
-      },
-      ERROR_EMERGENCY: {
-        initial_value: 0,
-        min: 0,
-        max: 1
-      },
-      ERROR_TORQUE: {
-        initial_value: 0,
-        min: 0,
-        max: 1
       }
     }
   }
