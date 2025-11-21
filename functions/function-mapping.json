@@ -9,6 +9,16 @@
     "nodeName": "Calculate \"WATER_LEVEL\"",
     "group": "0d9b6b916e3f127c"
   },
+  "command-registry-cleanup.js": {
+    "nodeId": "fae20ec92f6ee980",
+    "nodeName": "Command Registry Cleanup",
+    "group": "286ccbc7b3e57d5b"
+  },
+  "command-registry-helper.js": {
+    "nodeId": "a576d44e5de621e4",
+    "nodeName": "Command Registry Checker",
+    "group": "286ccbc7b3e57d5b"
+  },
   "command-trash-conveyor.js": {
     "nodeId": "ebbd8d8984aeccf8",
     "nodeName": "Command TRASH_CONVEYOR",

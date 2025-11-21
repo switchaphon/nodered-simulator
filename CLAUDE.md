@@ -1,8 +1,8 @@
 # CLAUDE.md - Complete Project Blueprint
 
 **Project:** Node-RED Water Management Simulator
-**Version:** 4.4.1
-**Last Updated:** November 12, 2025
+**Version:** 4.5.0
+**Last Updated:** November 13, 2025
 **Purpose:** Complete specification to recreate this project from scratch
 
 ---
@@ -63,6 +63,7 @@ A sophisticated Node-RED based simulator for water management infrastructure tha
 - **Auto-trigger capability** - Gates automatically move when target changes
 - **Multi-checkpoint validation** - Validates mode/error state at 3+ checkpoints
 - **Debug tracking** - `_debug_execution_id` in all messages
+- **Duplicate command prevention** - 7-day TTL registry with MQTT retained message protection
 - **Bidirectional sync** - Functions ↔ flows.json ↔ managed_config.json
 - **Hot reload** - Update configurations without Node-RED restart
 
@@ -113,11 +114,13 @@ nodered-simulator/
 │   ├── managed_config.json          # Master configuration
 │   └── managed_config.example.json  # Example config
 │
-├── functions/                       # Function node code (27 files)
+├── functions/                       # Function node code (29 files)
 │   ├── function-mapping.json        # Node ID → Filename mapping
 │   ├── global-utilities-function.js # Helper functions
 │   ├── stations-configuration.js    # Station config loader
 │   ├── devices-template.js          # Device template loader
+│   ├── command-registry-helper.js   # Duplicate prevention (v1.1)
+│   ├── command-registry-cleanup.js  # Registry cleanup (v1.0)
 │   │
 │   ├── simulate-*.js                # Simulation functions (12 files)
 │   │   ├── simulate-water-level.js
@@ -133,10 +136,10 @@ nodered-simulator/
 │   │   └── simulate-trash-conveyor.js # v1.0-TRASH-CONVEYOR-2025-11-01
 │   │
 │   ├── command-*.js                 # Command handlers (4 files)
-│   │   ├── command-water-pump.js    # v4.4-ERROR-TIMEOUT-MODES-2025-10-29
-│   │   ├── command-water-gate.js    # v4.2-AUTO-TRIGGER-2025-10-31
-│   │   ├── command-trash-screen.js  # v1.0-TRASH-SCREEN-2025-11-01
-│   │   └── command-trash-conveyor.js # v1.0-TRASH-CONVEYOR-2025-11-01
+│   │   ├── command-water-pump.js    # v4.6-DUPLICATE-PREVENTION-2025-11-13
+│   │   ├── command-water-gate.js    # v4.3-DUPLICATE-PREVENTION-2025-11-13
+│   │   ├── command-trash-screen.js  # v1.2-DUPLICATE-PREVENTION-2025-11-13
+│   │   └── command-trash-conveyor.js # v1.2-DUPLICATE-PREVENTION-2025-11-13
 │   │
 │   ├── testing-*.js                 # Testing variants (12 files)
 │   │   ├── testing-water-level.js
@@ -165,6 +168,7 @@ nodered-simulator/
 ├── scripts/                         # Development scripts
 │   ├── sync-functions.js            # Sync functions → flows.json
 │   ├── watch.js                     # File watcher for auto-sync
+│   ├── merge-flows.py               # Merge registry nodes into flows
 │   ├── update_flow.py               # Update WATER_PUMP flow
 │   ├── update_both_flows.py         # Update multiple flows
 │   ├── convert-json-to-configuration.js
@@ -372,6 +376,16 @@ Edit MQTT nodes in Node-RED:
     "nodeId": "a8ec771abb4b7c71",
     "nodeName": "for \"TRASH_CONVEYOR\"",
     "group": "a6d6bcba881f179b"
+  },
+  "command-registry-helper.js": {
+    "nodeId": "a576d44e5de621e4",
+    "nodeName": "Command Registry Helper",
+    "group": "69bce6bf58a8a979"
+  },
+  "command-registry-cleanup.js": {
+    "nodeId": "fae20ec92f6ee980",
+    "nodeName": "Command Registry Cleanup",
+    "group": "69bce6bf58a8a979"
   }
 }
 ```
@@ -817,6 +831,103 @@ const ack = {
 - Debug timing issues
 - Detect ghost messages from other instances
 
+### Duplicate Command Prevention
+
+**Version:** v1.1-TTL-PERSISTENT-2025-11-13
+
+All command handlers include duplicate detection to prevent:
+1. **Concurrent duplicates** - Same command sent twice while processing
+2. **MQTT retained message re-processing** - Old commands after Node-RED restart
+
+**Registry Architecture:**
+
+```javascript
+// Stored in flow context: _command_registry
+{
+  "STATION999-001-WATERPUMP": {
+    "cmd123": {
+      "executionId": "cmd123_1699012345678",
+      "startTime": 1699012345678,
+      "completedTime": 1699012365678,  // null if in-progress
+      "finalStatus": "SUCCESS"          // null if in-progress
+    }
+  }
+}
+```
+
+**Global Functions (command-registry-helper.js):**
+
+```javascript
+// 1. Check if command already processed
+const isProcessed = global.get("cmd_isCommandProcessed");
+if (isProcessed && isProcessed(flow, node, commandId, serial)) {
+    return null; // Silent rejection - no ACK sent
+}
+
+// 2. Register command as in-progress
+const addRegistry = global.get("cmd_addCommandRegistry");
+if (addRegistry) {
+    addRegistry(flow, node, commandId, serial, executionId);
+}
+
+// 3. Mark command as completed (in sendAck helper)
+const completeRegistry = global.get("cmd_completeCommandRegistry");
+if (completeRegistry && isFinalStatus) {
+    completeRegistry(flow, node, commandId, serial, finalStatus);
+}
+```
+
+**TTL and Cleanup:**
+
+- **Completed commands:** Kept for 7 days (configurable)
+- **In-progress commands:** Kept indefinitely until completed
+- **Cleanup trigger:** Daily via inject node → `command-registry-cleanup.js`
+- **Cleanup function:** `cmd_cleanupExpiredCommands(flow, node, ttlDays)`
+
+**Integration Pattern:**
+
+```javascript
+// At start of command handler (after executionId creation)
+const isCommandProcessed = global.get("cmd_isCommandProcessed");
+if (isCommandProcessed && isCommandProcessed(flow, node, msg.payload.id, msg.payload.serial)) {
+    if (DEBUG) node.warn(`Duplicate command detected: ${msg.payload.id}`);
+    return null; // Silent ignore - no ack sent
+}
+
+const addCommandRegistry = global.get("cmd_addCommandRegistry");
+if (addCommandRegistry) {
+    addCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, executionId);
+}
+
+// In sendAck() helper function
+function sendAck(status, delayMs, execId) {
+    const isFinal = ['SUCCESS', 'ERROR', 'ERROR1', 'ERROR2', 'ERROR3',
+                     'TIMEOUT1', 'TIMEOUT2', 'TIMEOUT3',
+                     'INTERRUPT1', 'INTERRUPT2', 'INTERRUPT3',
+                     'DISCARDED'].includes(status);
+
+    if (isFinal) {
+        const completeCommandRegistry = global.get("cmd_completeCommandRegistry");
+        if (completeCommandRegistry) {
+            completeCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
+        }
+    }
+    // ... rest of sendAck logic
+}
+```
+
+**Memory Usage:**
+
+- ~200 bytes per command entry
+- 1000 commands/day × 7 days = ~1.4 MB (negligible)
+- Automatic cleanup prevents unbounded growth
+
+**Silent Rejection Behavior:**
+
+- Duplicates are ignored **without sending any ACK**
+- Prevents duplicate ACKs from confusing applications
+- Original acknowledgment remains valid
+
 ---
 
 ## Simulation Architecture
@@ -1181,7 +1292,53 @@ mosquitto_sub -h dev.rpro.digitalsmart.city -p 1883 \
 
 ---
 
-## Recent Changes (v4.4.1)
+## Recent Changes (v4.5.0)
+
+### November 13, 2025 - v4.5.0
+
+#### Added
+- **Duplicate Command Prevention System**
+  - New `command-registry-helper.js` (v1.1-TTL-PERSISTENT-2025-11-13)
+    - Three global functions: `cmd_isCommandProcessed()`, `cmd_addCommandRegistry()`, `cmd_completeCommandRegistry()`
+    - Prevents concurrent duplicate commands
+    - Prevents MQTT retained message re-processing after Node-RED restart
+    - 7-day TTL for completed commands
+    - Persistent storage across Node-RED restarts
+    - Silent duplicate rejection (no ACK sent)
+
+  - New `command-registry-cleanup.js` (v1.0-TTL-CLEANUP-2025-11-13)
+    - Periodic cleanup of expired commands (>7 days)
+    - Triggered daily via inject node
+    - Provides statistics: cleaned count, in-progress count, completed count, devices count
+
+  - New `scripts/merge-flows.py`
+    - Utility to merge registry nodes into existing flows
+    - Handles tab ID updates, wiring fixes, group assignments
+
+#### Changed
+- **Command Handlers - Duplicate Prevention Integration**
+  - `command-water-pump.js`: v4.5 → v4.6-DUPLICATE-PREVENTION-2025-11-13
+  - `command-water-gate.js`: v4.2 → v4.3-DUPLICATE-PREVENTION-2025-11-13
+  - `command-trash-screen.js`: v1.1 → v1.2-DUPLICATE-PREVENTION-2025-11-13
+  - `command-trash-conveyor.js`: v1.1 → v1.2-DUPLICATE-PREVENTION-2025-11-13
+  - All handlers now check for duplicates before processing
+  - All handlers register commands and mark completion
+
+- **Configuration Updates**
+  - `function-mapping.json`: Added entries for registry nodes
+  - `stations-configuration.js`: Updated node ID (342eaa418db1a479 → 44d26d0dbda7c4ab)
+  - `devices-template.js`: Updated node ID (47db918f1534ce44 → 65f22e361dceef07)
+
+- **Global Utilities**
+  - Added version tracking: v1.0-SIMULATION-HELPERS-2025-11-18
+  - Added global version registration for observability
+
+#### Documentation
+- Updated README.md with comprehensive Duplicate Prevention section
+- Updated CLAUDE.md with registry system architecture
+- Added integration examples and troubleshooting guides
+
+---
 
 ### November 12, 2025 - v4.4.1
 
@@ -1533,17 +1690,20 @@ mosquitto_sub -h dev.rpro.digitalsmart.city -p 1883 -t "#" -v
 
 ## Version Information
 
-**Current Version:** 4.4.1
-**Release Date:** November 12, 2025
+**Current Version:** 4.5.0
+**Release Date:** November 13, 2025
 **Node-RED Version:** 2.0+
 **Node.js Version:** 14+
 **PHP Version:** 8.1+
 
 **Component Versions:**
-- Command WATER_PUMP: v4.5-EXPLICIT-ERROR2-MODE-2025-11-05
-- Command WATER_GATE: v4.2-AUTO-TRIGGER-2025-10-31
-- Command TRASH_SCREEN: v1.1-EXPLICIT-ERROR2-MODE-2025-11-05
-- Command TRASH_CONVEYOR: v1.1-EXPLICIT-ERROR2-MODE-2025-11-05
+- Command WATER_PUMP: v4.6-DUPLICATE-PREVENTION-2025-11-13
+- Command WATER_GATE: v4.3-DUPLICATE-PREVENTION-2025-11-13
+- Command TRASH_SCREEN: v1.2-DUPLICATE-PREVENTION-2025-11-13
+- Command TRASH_CONVEYOR: v1.2-DUPLICATE-PREVENTION-2025-11-13
+- Command Registry Helper: v1.1-TTL-PERSISTENT-2025-11-13
+- Command Registry Cleanup: v1.0-TTL-CLEANUP-2025-11-13
+- Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
 
 ---
 
@@ -1560,7 +1720,7 @@ Assisted by Claude (Anthropic)
 
 ---
 
-**Last Updated:** November 3, 2025
+**Last Updated:** November 13, 2025
 **Repository:** https://git.rpro.digitalsmart.city/grandline/rpro/simulator/nodered-simulator
 
 ---

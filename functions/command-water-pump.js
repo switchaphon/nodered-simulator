@@ -15,7 +15,7 @@
  */
 
 const DEBUG = false;
-const CODE_VERSION = "v4.5-EXPLICIT-ERROR2-MODE-2025-11-05";
+const CODE_VERSION = "v4.6-DUPLICATE-PREVENTION-2025-11-13";
 
 /**
  * Send acknowledgment message to data_ack topic
@@ -40,14 +40,40 @@ function sendAck(status, delayMs, execId) {
         payload: ack
     };
 
+    // ===== CHECK IF FINAL STATUS =====
+    const finalStatuses = [
+        'SUCCESS', 'ERROR', 'ERROR1', 'ERROR2',
+        'TIMEOUT', 'TIMEOUT1', 'TIMEOUT2',
+        'INTERRUPT', 'INTERRUPT1', 'INTERRUPT2',
+        'DISCARDED', 'STATION_NOT_FOUND', 'MACHINE_NOT_FOUND'
+    ];
+
+    const isFinal = finalStatuses.includes(status);
+
     if (delayMs) {
         setTimeout(() => {
             node.send([ackMsg, null]);
             if (DEBUG) node.warn(`[${execId}] [t+${delayMs}ms] Sent ACK: ${status}`);
+
+            // ===== MARK AS COMPLETE (DON'T DELETE) =====
+            if (isFinal) {
+                const completeCommandRegistry = global.get("cmd_completeCommandRegistry");
+                if (completeCommandRegistry) {
+                    completeCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
+                }
+            }
         }, delayMs);
     } else {
         node.send([ackMsg, null]);
         if (DEBUG) node.warn(`[${execId}] [t+0ms] Sent ACK: ${status}`);
+
+        // ===== MARK AS COMPLETE (DON'T DELETE) =====
+        if (isFinal) {
+            const completeCommandRegistry = global.get("cmd_completeCommandRegistry");
+            if (completeCommandRegistry) {
+                completeCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
+            }
+        }
     }
 }
 
@@ -150,6 +176,21 @@ if (DEBUG) {
 const stationPrefix = msg.payload.stationCode.toUpperCase();
 const commuId = msg.payload.serial.split('-')[2];
 const ctxPrefix = `prev_${msg.payload.serial}`;
+
+// ===== DUPLICATE DETECTION =====
+// Prevents re-processing of:
+// 1. Concurrent duplicates (same command sent twice while first is processing)
+// 2. MQTT retained messages (old commands re-delivered after NodeRED restart)
+const isCommandProcessed = global.get("cmd_isCommandProcessed");
+if (isCommandProcessed && isCommandProcessed(flow, node, msg.payload.id, msg.payload.serial)) {
+    return null; // Silent ignore - no ack sent
+}
+
+// Register this command as in-progress
+const addCommandRegistry = global.get("cmd_addCommandRegistry");
+if (addCommandRegistry) {
+    addCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, executionId);
+}
 
 // ===== STATION FILTERING (HARDCODED FOR TESTING) =====
 // TODO: Remove or update this filter before production deployment

@@ -11,6 +11,104 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.5.0] - 2025-11-13
+
+### Added
+- **Duplicate Command Prevention System**
+  - New `command-registry-helper.js` (v1.1-TTL-PERSISTENT-2025-11-13)
+    - Three global functions: `cmd_isCommandProcessed()`, `cmd_addCommandRegistry()`, `cmd_completeCommandRegistry()`
+    - Prevents concurrent duplicate commands (same command sent twice while processing)
+    - Prevents MQTT retained message re-processing after Node-RED restart
+    - 7-day TTL (Time-To-Live) for completed commands
+    - Persistent storage across Node-RED restarts (stored in flow context)
+    - Silent duplicate rejection (no ACK sent to prevent application confusion)
+    - Graceful degradation if registry functions not available (zero breaking changes)
+
+  - New `command-registry-cleanup.js` (v1.0-TTL-CLEANUP-2025-11-13)
+    - Periodic cleanup of expired commands (older than 7 days)
+    - Triggered daily via inject node (recommended: midnight)
+    - Provides statistics: cleaned count, in-progress count, completed count, devices count
+    - Configurable TTL parameter (default: 7 days)
+
+  - New `scripts/merge-flows.py`
+    - Python utility to merge registry nodes into existing flows
+    - Handles tab ID updates to match target flow
+    - Fixes wiring connections between nodes
+    - Updates group assignments
+    - Expands group height to accommodate new nodes
+
+### Changed
+- **Command Handlers - Duplicate Prevention Integration**
+  - `command-water-pump.js`: v4.5-EXPLICIT-ERROR2-MODE-2025-11-05 → v4.6-DUPLICATE-PREVENTION-2025-11-13
+    - Added duplicate detection check at command start (lines ~180-193)
+    - Added command registry tracking on entry
+    - Added completion marking in sendAck() helper for final statuses
+
+  - `command-water-gate.js`: v4.2-AUTO-TRIGGER-2025-10-31 → v4.3-DUPLICATE-PREVENTION-2025-11-13
+    - Integrated duplicate prevention using same pattern as WATER_PUMP
+    - All commands now tracked in registry before processing
+    - Completion marked after final acknowledgment sent
+
+  - `command-trash-screen.js`: v1.1-EXPLICIT-ERROR2-MODE-2025-11-05 → v1.2-DUPLICATE-PREVENTION-2025-11-13
+    - Added duplicate prevention logic
+    - Consistent integration pattern across all device types
+
+  - `command-trash-conveyor.js`: v1.1-EXPLICIT-ERROR2-MODE-2025-11-05 → v1.2-DUPLICATE-PREVENTION-2025-11-13
+    - Added duplicate prevention logic
+    - Maintains backward compatibility
+
+- **Configuration Updates**
+  - `function-mapping.json`: Added entries for new registry nodes
+    - `command-registry-helper.js` → Node ID: a576d44e5de621e4
+    - `command-registry-cleanup.js` → Node ID: fae20ec92f6ee980
+  - `stations-configuration.js`: Updated node ID (342eaa418db1a479 → 44d26d0dbda7c4ab)
+  - `devices-template.js`: Updated node ID (47db918f1534ce44 → 65f22e361dceef07)
+
+- **Global Utilities**
+  - `global-utilities-function.js`: Added version tracking (v1.0-SIMULATION-HELPERS-2025-11-18)
+  - Added global version registration for observability
+
+### Documentation
+- Updated `README.md` to version 4.5.0
+  - Added comprehensive "What's New in v4.5" section
+  - Updated all component versions
+  - Duplicate Prevention section already present (lines 873-1080)
+- Updated `CLAUDE.md` to version 4.5.0
+  - Added "Duplicate Command Prevention" subsection in Command Processing Logic
+  - Updated Recent Changes with v4.5.0 entry
+  - Updated all component versions in Version Information section
+- Updated `CHANGELOG.md` with v4.5.0 release notes
+
+### Technical Details
+
+**Registry Data Structure:**
+```javascript
+// Stored in flow context: _command_registry
+{
+  "STATION999-001-WATERPUMP": {
+    "cmd123": {
+      "executionId": "cmd123_1699012345678",
+      "startTime": 1699012345678,
+      "completedTime": 1699012365678,  // null if in-progress
+      "finalStatus": "SUCCESS"          // null if in-progress
+    }
+  }
+}
+```
+
+**Memory Usage Estimate:**
+- ~200 bytes per command entry
+- 1000 commands/day × 7 days = ~1.4 MB (negligible for modern systems)
+- Automatic cleanup prevents unbounded growth
+
+**Design Decisions:**
+- Silent rejection (no ACK) prevents duplicate acknowledgments
+- 7-day TTL balances memory usage with MQTT retained message protection
+- Optional integration (graceful degradation) ensures zero breaking changes
+- Persistent storage survives Node-RED restarts
+
+---
+
 ## [4.4.1] - 2025-11-12
 
 ### Fixed

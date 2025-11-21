@@ -1,7 +1,7 @@
 # Node-RED Water Management Simulator
 
-**Version:** 4.3.0
-**Last Updated:** November 3, 2025
+**Version:** 4.5.0
+**Last Updated:** November 13, 2025
 **Maintainer:** Development Team
 **Timezone:** GMT+7 (Asia/Bangkok)
 
@@ -47,32 +47,38 @@ A sophisticated water management system simulator that models real-world water i
 
 ---
 
-## What's New in v4.2
+## What's New in v4.5
 
-### Latest Version: v4.2.0 (2025-10-31)
+### Latest Version: v4.5.0 (2025-11-13)
 
-#### Command WATER_GATE v4.2 - Complete ERROR Mode Suite & Auto-Trigger
-- **Complete ERROR mode suite**: ERROR1 (before INITIATED), ERROR2 (after INITIATED, before ACKNOWLEDGE loop), ERROR3 (during ACKNOWLEDGE loop)
-- **Auto-trigger feature**: Automatically starts gate movement when `target_door_level` changes, even without explicit command
-- **Enhanced validation**: Multi-checkpoint validation at INITIATED, ACKNOWLEDGE start, and each loop iteration
-- **Improved debugging**: Comprehensive execution tracking with `_debug_execution_id` in all messages
+#### Duplicate Command Prevention System
+- **New feature**: Prevents duplicate command execution (concurrent duplicates + MQTT retained message re-processing)
+- **7-day TTL registry**: Completed commands kept for 7 days to prevent re-processing after Node-RED restart
+- **Silent rejection**: Duplicates ignored without sending ACK (prevents confusion in applications)
+- **Zero breaking changes**: All registry functions are optional, graceful degradation if not available
+- **Automatic cleanup**: Daily cleanup of expired commands via inject node
 
-#### Command WATER_PUMP v4.4 - Enhanced Error & Timeout Modes
-- **ERROR1/ERROR2 modes**: Separate error scenarios before and after INITIATED phase
-- **TIMEOUT1/TIMEOUT2 modes**: Distinct timeout handling for Phase 1 and Phase 2
-- **INTERRUPT1/INTERRUPT2 modes**: Early and late abort scenarios
-- **Critical fix**: `data_stream` now publishes BEFORE final acknowledgment (SUCCESS/ERROR)
+#### Updated Command Handlers
+All command handlers now include duplicate prevention:
+- **Command WATER_PUMP**: v4.6-DUPLICATE-PREVENTION-2025-11-13
+- **Command WATER_GATE**: v4.3-DUPLICATE-PREVENTION-2025-11-13
+- **Command TRASH_SCREEN**: v1.2-DUPLICATE-PREVENTION-2025-11-13
+- **Command TRASH_CONVEYOR**: v1.2-DUPLICATE-PREVENTION-2025-11-13
 
-#### Command Logic Documentation
-- Comprehensive command flow documentation for WATER_GATE and WATER_PUMP
-- See [COMMAND-WATER-GATE-LOGIC.md](COMMAND-WATER-GATE-LOGIC.md) and [COMMAND-WATER-PUMP-LOGIC.md](COMMAND-WATER-PUMP-LOGIC.md)
+#### New Utility Functions
+- **command-registry-helper.js** (v1.1): Global registry functions for duplicate detection
+- **command-registry-cleanup.js** (v1.0): Periodic cleanup of expired commands
+- **scripts/merge-flows.py**: Utility to merge registry nodes into flows
 
 ### Component Versions
 
-- **Command WATER_PUMP**: v4.4-ERROR-TIMEOUT-MODES-2025-10-29
-- **Command WATER_GATE**: v4.2-AUTO-TRIGGER-2025-10-31
-- **Command TRASH_SCREEN**: v1.0-TRASH-SCREEN-2025-11-01
-- **Command TRASH_CONVEYOR**: v1.0-TRASH-CONVEYOR-2025-11-01
+- **Command WATER_PUMP**: v4.6-DUPLICATE-PREVENTION-2025-11-13
+- **Command WATER_GATE**: v4.3-DUPLICATE-PREVENTION-2025-11-13
+- **Command TRASH_SCREEN**: v1.2-DUPLICATE-PREVENTION-2025-11-13
+- **Command TRASH_CONVEYOR**: v1.2-DUPLICATE-PREVENTION-2025-11-13
+- **Command Registry Helper**: v1.1-TTL-PERSISTENT-2025-11-13
+- **Command Registry Cleanup**: v1.0-TTL-CLEANUP-2025-11-13
+- **Global Utilities**: v1.0-SIMULATION-HELPERS-2025-11-18
 - **Simulate TRASH_SCREEN**: data_stream support (2025-11-01)
 - **Simulate TRASH_CONVEYOR**: data_stream support (2025-11-01)
 
@@ -867,6 +873,216 @@ if (mode === 'DISCARDED') {
 - Track execution IDs in logs
 - Monitor for duplicate message processing
 - Alert on messages without debug IDs
+
+---
+
+## Duplicate Command Prevention
+
+**Version:** 1.0 (November 13, 2025)
+
+### Overview
+
+The duplicate command prevention feature prevents re-processing of commands by maintaining a registry of processed commands. It solves two critical problems:
+
+1. **Concurrent Duplicates:** Same command sent twice while first is still processing
+2. **MQTT Retained Messages:** Old commands re-delivered after NodeRED restart
+
+**Key Features:**
+- ✅ Silent duplicate rejection (no `data_ack` sent)
+- ✅ 7-day TTL for completed commands
+- ✅ Automatic daily cleanup
+- ✅ Persistent across Node-RED restarts
+- ✅ Zero breaking changes to existing logic
+
+### Implementation
+
+**New Components:**
+- `functions/command-registry-helper.js` - Shared registry functions
+- `functions/command-registry-cleanup.js` - Daily cleanup function
+
+**Updated Components:**
+- `command-water-pump.js` (v4.6)
+- `command-water-gate.js` (v4.3)
+- `command-trash-screen.js` (v1.2)
+- `command-trash-conveyor.js` (v1.2)
+
+### How It Works
+
+```
+1. Command arrives → Check registry
+2. If found → Silent ignore (return null)
+3. If new → Add to registry → Process
+4. On completion → Mark complete (keep for 7 days)
+5. Daily cleanup → Remove entries > 7 days old
+```
+
+### Integration Steps
+
+#### 1. Sync Functions
+
+```bash
+npm run sync
+```
+
+#### 2. Create Helper Node in Node-RED
+
+1. Open Node-RED UI: `http://127.0.0.1:1880/`
+2. Add **Function** node between "Split Command" and "Switch by Measurement"
+3. Name: `Command Registry Helper`
+4. Code: Copy from `functions/command-registry-helper.js`
+5. Wire: Split → Helper → Switch
+6. Copy node ID and update `function-mapping.json`
+7. Re-run `npm run sync`
+
+#### 3. Create Cleanup Nodes
+
+1. Add **Inject** node:
+   - Name: `Daily Registry Cleanup`
+   - Repeat: Every 86400 seconds (24 hours)
+   - At: 00:00:00 (midnight)
+
+2. Add **Function** node:
+   - Name: `Command Registry Cleanup`
+   - Code: Copy from `functions/command-registry-cleanup.js`
+
+3. Wire: Inject → Function
+
+4. Update node ID in `function-mapping.json`
+
+5. Re-run `npm run sync`
+
+#### 4. Deploy
+
+Click "Deploy" in Node-RED UI
+
+### Verification
+
+#### Test 1: Registry Helper Loaded
+Send any command and check logs for:
+```
+[REGISTER] Command abc-123 for STATION999-001-WATERPUMP (execId: abc-123_1699012345678)
+```
+
+#### Test 2: Duplicate Detection
+Send same command twice rapidly, check for:
+```
+[DUPLICATE IGNORED] Command abc-123 for STATION999-001-WATERPUMP still in progress (age: 2s)
+```
+
+#### Test 3: Completion Tracking
+Wait for command to complete, check for:
+```
+[COMPLETE] Command abc-123 for STATION999-001-WATERPUMP finished with SUCCESS (duration: 18s) - will be kept for 7 days
+```
+
+#### Test 4: Cleanup
+Trigger inject node, check for:
+```
+=== Command Registry Cleanup ===
+Cleaned: 0 expired commands
+In-Progress: 2 commands
+Completed (kept): 5 commands
+```
+
+### Configuration
+
+#### Adjust TTL (Default: 7 days)
+
+Edit `functions/command-registry-helper.js`:
+```javascript
+const COMMAND_REGISTRY_TTL = 7 * 24 * 60 * 60 * 1000; // Change as needed
+```
+
+Options:
+- 3 days: `3 * 24 * 60 * 60 * 1000`
+- 14 days: `14 * 24 * 60 * 60 * 1000`
+- 30 days: `30 * 24 * 60 * 60 * 1000`
+
+#### Adjust Cleanup Frequency
+
+Edit inject node:
+- Every 12 hours: `43200` seconds
+- Every 6 hours: `21600` seconds
+- Weekly: `604800` seconds
+
+#### Enable Debug Logs
+
+Set `const DEBUG = true;` in:
+- `command-registry-helper.js`
+- All command handler files
+
+### Troubleshooting
+
+#### Duplicates Not Blocked
+
+**Symptoms:** Commands execute multiple times
+
+**Solutions:**
+1. Verify helper node exists before "Switch by Measurement"
+2. Check Node-RED logs for startup errors
+3. Restart Node-RED
+
+#### Registry Growing Too Large
+
+**Symptoms:** Memory usage increasing
+
+**Solutions:**
+1. Verify cleanup inject node is triggering
+2. Manually trigger cleanup
+3. Reduce TTL value
+4. Increase cleanup frequency
+
+#### Manual Registry Reset
+
+```javascript
+// In a function node:
+flow.set('_command_registry', {});
+return msg;
+```
+
+### Monitoring
+
+View registry contents with a function node:
+```javascript
+const registry = flow.get('_command_registry') || {};
+return { payload: registry };
+```
+
+**Normal Stats:**
+- In-progress: 0-10 commands
+- Completed: Varies (cleaned after TTL)
+- Devices: Number of unique devices
+
+**Red Flags:**
+- In-progress > 50: Possible stuck commands
+- Completed > 1000: Cleanup not running or TTL too long
+
+### Memory Usage
+
+- **Per command:** ~200 bytes
+- **1000 commands/day × 7 days:** ~1.4 MB total (negligible)
+
+### Rollback
+
+If needed to remove this feature:
+
+1. Delete helper and cleanup nodes from flow
+2. Reconnect Split → Switch directly
+3. Revert command handler files:
+   ```bash
+   git checkout HEAD -- functions/command-water-pump.js
+   git checkout HEAD -- functions/command-water-gate.js
+   git checkout HEAD -- functions/command-trash-screen.js
+   git checkout HEAD -- functions/command-trash-conveyor.js
+   git checkout HEAD -- functions/function-mapping.json
+   ```
+4. Remove new files:
+   ```bash
+   rm functions/command-registry-helper.js
+   rm functions/command-registry-cleanup.js
+   ```
+5. Re-sync: `npm run sync`
+6. Deploy in Node-RED
 
 ---
 

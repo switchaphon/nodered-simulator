@@ -2,7 +2,13 @@
  * Function: Global utilities function
  * Node ID: b831f5905291766d
  * Group: 286ccbc7b3e57d5b
+ * Version: 1.0-SIMULATION-HELPERS-2025-11-18
  */
+
+const GLOBAL_UTILITIES_VERSION = "v1.0-SIMULATION-HELPERS-2025-11-18";
+
+// Register version to global context for observability
+global.set("_global_utilities_version", GLOBAL_UTILITIES_VERSION);
 
 // Function: Clamp value between min and max
 global.set("sim_clamp", (v, min, max) => Math.min(Math.max(v, min), max));
