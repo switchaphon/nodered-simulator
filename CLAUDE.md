@@ -1,8 +1,8 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Water Management Simulator
-**Version:** 4.5.0
-**Last Updated:** November 13, 2025
+**Version:** 4.5.1
+**Last Updated:** November 22, 2025
 **Status:** Stable / Maintenance
 
 ---
@@ -11,7 +11,7 @@
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.5.0 (Duplicate Command Prevention)
+**Latest Release:** v4.5.1 (Water Gate Abort Feature - Race Condition Fixes)
 
 ---
 
@@ -62,7 +62,8 @@ nodered-simulator/
 │   └── command-registry-cleanup.js   # Registry cleanup (v1.0)
 ├── scripts/
 │   ├── sync-functions.js         # Sync functions → flows.json
-│   └── watch.js                  # Auto-sync on file changes
+│   ├── watch.js                  # Auto-sync on file changes
+│   └── test-abort-feature.sh     # Abort feature test suite
 └── web-ui/                       # Laravel configuration manager
 ```
 
@@ -110,11 +111,13 @@ nodered-simulator/
 - `prev_{SERIAL}_STATUS_GATE_ON` - Movement status (0=stopped, 1=opening, 2=closing)
 - `prev_{SERIAL}_GATE_HEIGHT` - Max height (cm)
 
-**Execution Modes:** NORMAL, ERROR1/2/3, TIMEOUT1/2/3, INTERRUPT1/2/3, DISCARDED
+**Execution Modes:** NORMAL, ERROR1/2/3, TIMEOUT1/2/3, INTERRUPT1/2/3, ABORT, DISCARDED
 
 **ACKNOWLEDGE Loop:** Progressive movement (5cm increments, 3-second intervals until target reached)
 
 **Auto-Trigger:** Monitors target changes, automatically initiates movement
+
+**Abort Feature:** INTERRUPT mode with special handling for aborting in-progress commands
 
 ### Trash Screen & Trash Conveyor
 
@@ -165,7 +168,7 @@ const error = flow.get(`${ctxPrefix}_ERROR`) || 0;
 // - data_stream trigger
 // - Final status (SUCCESS/ERROR/TIMEOUT/INTERRUPT)
 
-// 7. Mark completion (in sendAck helper)
+// 7. Mark completion (immediately, not after delay)
 const completeRegistry = global.get("cmd_completeCommandRegistry");
 if (completeRegistry && isFinalStatus) {
     completeRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
@@ -201,6 +204,43 @@ if (completeRegistry && isFinalStatus) {
 **Cleanup:** Daily via inject node → `command-registry-cleanup.js`
 
 **Silent Rejection:** Duplicates ignored without sending ACK
+
+**Important (v4.5.1):** Registry completion must be called IMMEDIATELY after determining final status, NOT inside setTimeout delay. This prevents race conditions with ABORT commands.
+
+---
+
+## Water Gate Abort Feature (v4.5.1)
+
+**ABORT Mode Handling:**
+- INTERRUPT mode with `target_door_level: -1` signals ABORT
+- Searches for in-progress commands using registry
+- Stops active ACKNOWLEDGE loop
+- Sends INTERRUPT acknowledgment
+- Excludes ABORT command itself from registry search
+
+**Race Condition Fixes:**
+```javascript
+// Registry completion MUST happen immediately
+const finalStatus = determineFinalStatus();
+completeRegistry(flow, node, commandId, serial, finalStatus);
+
+// Only ACK sending is delayed
+setTimeout(() => {
+    sendAck(finalStatus, ...);
+}, delay);
+```
+
+**Early ABORT Detection:**
+- ACKNOWLEDGE loop checks MODE before scheduling next timer
+- Prevents unnecessary setTimeout calls
+- Reduces timing-dependent failures
+
+**Test Suite:** `scripts/test-abort-feature.sh`
+- 5 comprehensive scenarios
+- Event-driven waits (no hard-coded sleeps)
+- Real-time MQTT monitoring
+- Timeout protection
+- All tests passing consistently
 
 ---
 
@@ -364,13 +404,19 @@ try {
 - Automatically initiates device actions
 - No explicit command required after initial setup
 
+**Registry Completion Timing (v4.5.1):**
+- Mark commands complete IMMEDIATELY when status determined
+- Only delay ACK message sending
+- Prevents race conditions with ABORT commands
+- Critical for reliable INTERRUPT handling
+
 ---
 
 ## Component Versions
 
-**Current (v4.5.0):**
+**Current (v4.5.1):**
 - Command WATER_PUMP: v4.6-DUPLICATE-PREVENTION-2025-11-13
-- Command WATER_GATE: v4.3-DUPLICATE-PREVENTION-2025-11-13
+- Command WATER_GATE: v4.5-ABORT-RACE-FIX-2025-11-22
 - Command TRASH_SCREEN: v1.2-DUPLICATE-PREVENTION-2025-11-13
 - Command TRASH_CONVEYOR: v1.2-DUPLICATE-PREVENTION-2025-11-13
 - Command Registry Helper: v1.1-TTL-PERSISTENT-2025-11-13
@@ -420,6 +466,12 @@ flow.set("prev_STATION999-001-WATERPUMP_MODE", "ERROR1");
 flow.set("prev_STATION999-001-WATERPUMP_ERROR", 0);
 ```
 
+**Run Abort Tests:**
+```bash
+cd scripts
+./test-abort-feature.sh
+```
+
 ---
 
 ## Troubleshooting
@@ -442,6 +494,12 @@ flow.set("prev_STATION999-001-WATERPUMP_ERROR", 0);
 - Run `npm run sync`
 - Re-import flows.json to Node-RED
 - Deploy flow
+
+**ABORT Not Working:**
+- Check registry completion timing (must be immediate)
+- Verify MODE check before setTimeout in ACKNOWLEDGE loop
+- Check registry for in-progress commands
+- Ensure ABORT excludes itself from search
 
 ---
 
@@ -474,7 +532,7 @@ git push origin vX.Y.Z
 **Maintainers:** Development Team @ Digital Smart City
 **Assisted by:** Claude (Anthropic)
 
-**Last Updated:** November 13, 2025
+**Last Updated:** November 22, 2025
 
 ---
 

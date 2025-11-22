@@ -11,6 +11,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.5.1] - 2025-11-22
+
+### Fixed
+- **Command WATER_GATE - Abort Feature Race Conditions**
+  - Fixed registry completion tracking to mark commands complete immediately, not after setTimeout delay
+  - Added early ABORT detection in ACKNOWLEDGE loop before scheduling timers
+  - Fixed ABORT handler to properly check registry and exclude itself from active command search
+  - Resolved race condition where ABORT could mark main command as complete before final status sent
+  - Fixed timing issue where ABORT sent before main command registry completion could fail incorrectly
+
+### Added
+- **Test Infrastructure Improvements**
+  - New comprehensive abort test suite (`scripts/test-abort-feature.sh`)
+  - Event-driven test waits instead of hard-coded sleep delays
+  - Real-time MQTT message monitoring with timeout protection
+  - Diagnostic output for test debugging
+  - Five complete test scenarios:
+    - Test A: Successful Abort During Movement
+    - Test B: Abort Failed (Gate Idle)
+    - Test C: Abort Too Late (Command Completed)
+    - Test D: Concurrent Commands (FIFO behavior)
+    - Test E: Duplicate Commands (Same ID rejection)
+
+### Changed
+- **Command WATER_GATE**
+  - Version: v4.3-DUPLICATE-PREVENTION-2025-11-13 → v4.5-ABORT-RACE-FIX-2025-11-22
+  - Line 131-150: Moved `completeRegistry()` call to execute immediately after final status determination
+  - Line 516-837: Enhanced ABORT handler with registry-aware active command detection
+  - Line 7: Updated DEBUG flag and version constant
+  - Improved error messages in ABORT handler for better diagnostics
+
+### Technical Details
+
+**Race Condition Fix:**
+```javascript
+// BEFORE (Race condition):
+setTimeout(() => {
+    completeRegistry(...);  // Executed after delay
+}, delay);
+
+// AFTER (Immediate completion):
+completeRegistry(...);      // Execute immediately
+setTimeout(() => {
+    sendAck(...);           // Only ACK delayed
+}, delay);
+```
+
+**Early ABORT Detection:**
+- ACKNOWLEDGE loop now checks for ABORT mode before scheduling next timer
+- Prevents unnecessary timer creation when command already aborted
+- Reduces timing-dependent race conditions
+
+**ABORT Handler Improvements:**
+- Registry completion check before searching for active commands
+- Excludes ABORT command itself from active command search
+- Better error messages distinguish between "no active command" vs "already completed"
+
+**Test Results:**
+- All 5 test scenarios passing consistently
+- Total runtime: ~60 seconds for complete test suite
+- Zero timing-dependent failures
+- Clean MQTT message flow validation
+
+---
+
 ## [4.5.0] - 2025-11-13
 
 ### Added
@@ -562,6 +627,10 @@ Disabled the production NodeRED flow node → Ghost messages disappeared!
 
 | Version | Date | Key Features |
 |---------|------|--------------|
+| 4.5.1 | 2025-11-22 | WATER_GATE: Abort feature race condition fixes, comprehensive test suite |
+| 4.5.0 | 2025-11-13 | Duplicate command prevention system |
+| 4.4.1 | 2025-11-12 | Web UI deploy fixes, configuration updates |
+| 4.3.0 | 2025-11-03 | Function mapping corrections, documentation consolidation |
 | 4.2.0 | 2025-10-31 | WATER_GATE: Complete ERROR suite, auto-trigger, enhanced validation |
 | 4.1.0 | 2025-10-29 | WATER_GATE: ACKNOWLEDGE loop, progressive movement, multi-checkpoint validation |
 | 4.0.1 | 2025-10-29 | WATER_PUMP: ERROR1/ERROR2, TIMEOUT1/TIMEOUT2 modes |
@@ -574,15 +643,18 @@ Disabled the production NodeRED flow node → Ghost messages disappeared!
 
 ## Component Version History
 
-### Command WATER_PUMP
-- **v4.4** (2025-10-29): ERROR1/ERROR2, TIMEOUT1/TIMEOUT2 modes
-- **v4.2** (2025-10-27): data_stream timing fix, device lookup fix
-- **v4.0** (2024-10-24): setTimeout restoration, debug tracking
-
 ### Command WATER_GATE
+- **v4.5** (2025-11-22): Abort feature race condition fixes
+- **v4.3** (2025-11-13): Duplicate prevention integration
 - **v4.2** (2025-10-31): Complete ERROR suite, auto-trigger feature
 - **v4.1** (2025-10-29): ACKNOWLEDGE loop, progressive movement
 - **v3.0** (2024-10-24): Immediate execution, debug tracking
+
+### Command WATER_PUMP
+- **v4.6** (2025-11-13): Duplicate prevention integration
+- **v4.4** (2025-10-29): ERROR1/ERROR2, TIMEOUT1/TIMEOUT2 modes
+- **v4.2** (2025-10-27): data_stream timing fix, device lookup fix
+- **v4.0** (2024-10-24): setTimeout restoration, debug tracking
 
 ---
 
@@ -597,4 +669,4 @@ Disabled the production NodeRED flow node → Ghost messages disappeared!
 
 **Maintained by:** Development Team @ Digital Smart City
 
-**Last Updated:** 2025-10-31
+**Last Updated:** 2025-11-22

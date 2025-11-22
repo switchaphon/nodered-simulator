@@ -5,7 +5,7 @@
  */
 
 const DEBUG = false;
-const CODE_VERSION = "v4.3-DUPLICATE-PREVENTION-2025-11-13";
+const CODE_VERSION = "v4.5-ABORT-RACE-FIX-2025-11-22";
 
 /**
  * Trigger data_stream publish by sending message to simulation nodes
@@ -122,35 +122,31 @@ function sendAck(status, delayMs, execId) {
         'SUCCESS', 'ERROR', 'ERROR1', 'ERROR2', 'ERROR3',
         'TIMEOUT', 'TIMEOUT1', 'TIMEOUT2', 'TIMEOUT3',
         'INTERRUPT', 'INTERRUPT1', 'INTERRUPT2', 'INTERRUPT3',
-        'DISCARDED', 'STATION_NOT_FOUND', 'MACHINE_NOT_FOUND'
+        'DISCARDED', 'STATION_NOT_FOUND', 'MACHINE_NOT_FOUND',
+        'ABORT'
     ];
 
     const isFinal = finalStatuses.includes(status);
 
+    // ===== MARK AS COMPLETE IMMEDIATELY (before sending ACK) =====
+    // This ensures FIFO check can detect completion status right away
+    if (isFinal) {
+        const completeCommandRegistry = global.get("cmd_completeCommandRegistry");
+        if (completeCommandRegistry) {
+            completeCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
+            if (DEBUG) node.warn(`[${execId}] Marked command as complete with status: ${status}`);
+        }
+    }
+
+    // ===== SEND ACK MESSAGE WITH DELAY =====
     if (delayMs) {
         setTimeout(() => {
             node.send([ackMsg, null]);
             if (DEBUG) node.warn(`[${execId}] [t+${delayMs}ms] Sent ACK: ${status}`);
-
-            // ===== MARK AS COMPLETE (DON'T DELETE) =====
-            if (isFinal) {
-                const completeCommandRegistry = global.get("cmd_completeCommandRegistry");
-                if (completeCommandRegistry) {
-                    completeCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
-                }
-            }
         }, delayMs);
     } else {
         node.send([ackMsg, null]);
         if (DEBUG) node.warn(`[${execId}] [t+0ms] Sent ACK: ${status}`);
-
-        // ===== MARK AS COMPLETE (DON'T DELETE) =====
-        if (isFinal) {
-            const completeCommandRegistry = global.get("cmd_completeCommandRegistry");
-            if (completeCommandRegistry) {
-                completeCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
-            }
-        }
     }
 }
 
@@ -174,10 +170,84 @@ if (isCommandProcessed && isCommandProcessed(flow, node, msg.payload.id, msg.pay
     return null; // Silent ignore - no ack sent
 }
 
+// ===== DEVICE BUSY CHECK - FIFO (FIRST COME, FIRST SERVE) =====
+// Prevent concurrent commands for same device serial (only ONE in-progress at a time)
+// Exception: Abort commands are allowed even when device is busy
+if (msg.payload.is_abort !== 1) {
+    const registry = flow.get('_command_registry') || {};
+    const serialCommands = registry[msg.payload.serial] || {};
+
+    // Check if any OTHER command is currently in-progress for this serial
+    for (const cmdId in serialCommands) {
+        const entry = serialCommands[cmdId];
+
+        // in-progress = no completedTime
+        if (!entry.completedTime) {
+            // Found an in-progress command → Reject this one (FIFO: first arrival wins)
+            node.warn(`[${executionId}] [REJECTED] Device ${msg.payload.serial} is busy with command ${cmdId}`);
+
+            const errorAck = {
+                id: msg.payload.id,
+                status_command: 'ERROR',
+                serial: msg.payload.serial,
+                stationCode: msg.payload.stationCode,
+                measurement: "WATER_GATE",
+                timestamp: Date.now(),
+                error_message: `Device is busy with command ${cmdId}`,
+                _debug_execution_id: executionId
+            };
+
+            const ackMsg = {
+                topic: `data_ack/${msg.payload.stationCode.toLowerCase()}/${msg.payload.measurement.toLowerCase()}`,
+                payload: errorAck
+            };
+
+            node.send([ackMsg, null]);
+            return null;
+        }
+    }
+}
+
 // Register this command as in-progress
 const addCommandRegistry = global.get("cmd_addCommandRegistry");
 if (addCommandRegistry) {
     addCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, executionId);
+}
+
+// ===== ABORT COMMAND HANDLER =====
+// Check if this is an abort command
+if (msg.payload.is_abort === 1) {
+    // Check if there's an in-progress command for this serial (use registry, not STATUS_GATE_ON)
+    // STATUS_GATE_ON might not be set yet if interruption check hasn't run yet
+    const registry = flow.get('_command_registry') || {};
+    const serialCommands = registry[msg.payload.serial] || {};
+    let inProgressCommandId = null;
+
+    for (const cmdId in serialCommands) {
+        const entry = serialCommands[cmdId];
+        // Skip the current ABORT command itself - we're looking for OTHER commands to abort
+        if (cmdId !== msg.payload.id && !entry.completedTime) {
+            inProgressCommandId = cmdId;
+            break;
+        }
+    }
+
+    if (!inProgressCommandId) {
+        // No other in-progress command - cannot abort
+        node.warn(`[${executionId}] [ABORT COMMAND] No in-progress command to abort`);
+        sendAck('ERROR', 0, executionId);
+        return null;
+    }
+
+    // Found OTHER in-progress command - set MODE to ABORTED to signal it to stop
+    const ctxPrefix = `prev_${msg.payload.serial}`;
+    flow.set(ctxPrefix + "_MODE", 'ABORTED');
+
+    node.warn(`[${executionId}] [ABORT COMMAND] Aborting command ${inProgressCommandId}`);
+
+    // Send SUCCESS to ABORT command (accepted)
+    sendAck('SUCCESS', 0, executionId);
+    return null;
 }
 
 // // ===== STATUS VALIDATION =====
@@ -452,6 +522,15 @@ let wasInterrupted = false;
 
 // ACKNOWLEDGE loop: simulate gate movement
 while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCount < maxIterations) {
+    // ===== EARLY ABORT CHECK (before scheduling any timers) =====
+    // Check if ABORT command was received
+    const currentMode = flow.get(ctxPrefix + "_MODE") || 'NORMAL';
+    if (currentMode === 'ABORTED') {
+        if (DEBUG) node.warn(`[${executionId}] [EARLY ABORT] Detected at iteration ${iterationCount + 1} - breaking loop`);
+        wasInterrupted = true;
+        break; // Exit loop immediately, don't schedule more timers
+    }
+
     // Calculate random step for this iteration (10-20 cm)
     const step = Math.floor(Math.random() * 11) + 10;
 
@@ -495,6 +574,46 @@ while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCoun
 
         // Check if this is the iteration where auto-trigger should occur
         const shouldTriggerMode = (triggerIterationForMode !== null && iterationNumber === triggerIterationForMode);
+
+        // Check for ABORT mode (inserted before ERROR3 check)
+        if (currentMode === 'ABORTED') {
+            if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration + randomCheckDelay}ms] ABORT detected during movement at iteration #${iterationNumber} (gate stops at ${previousDoorLevel}cm)`);
+
+            // Set flag to prevent SUCCESS from being sent
+            wasInterrupted = true;
+
+            // Gate stopped at PREVIOUS position (before this movement would have occurred)
+            flow.set(ctxPrefix + "_SENSOR_DOOR_LEVEL", previousDoorLevel);
+            flow.set(ctxPrefix + "_STATUS_GATE_ON", 0);
+
+            // Set target = current to tell simulation to stop moving
+            flow.set(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL", previousDoorLevel);
+
+            // Update fully open/close status based on where gate stopped
+            const fullyOpen = previousDoorLevel >= gateHeight ? 1 : 0;
+            const fullyClose = previousDoorLevel <= tolerance ? 1 : 0;
+            flow.set(ctxPrefix + "_STATUS_FULLY_OPEN", fullyOpen);
+            flow.set(ctxPrefix + "_STATUS_FULLY_CLOSE", fullyClose);
+
+            // Reset MODE back to NORMAL for next command
+            flow.set(ctxPrefix + "_MODE", 'NORMAL');
+
+            // Trigger data_stream with current partial position
+            triggerDataStreamPublish(
+                msg.payload.stationCode,
+                msg.payload.serial,
+                msg.payload.measurement,
+                1000,  // 1 second delay
+                executionId
+            );
+
+            // Send ABORT after data_stream (NOTE: 'ABORT', not 'INTERRUPT')
+            setTimeout(() => {
+                sendAck('ABORT', 0, executionId);
+            }, 2000); // 2 seconds (1s after data_stream)
+
+            return; // Stop further processing
+        }
 
         // Check for ERROR3 mode (during movement, detected at random time)
         // Trigger if: (1) MODE changed dynamically to ERROR3, OR (2) Auto-trigger iteration reached
@@ -689,6 +808,41 @@ if (DEBUG) {
     node.warn(`[${executionId}] ACKNOWLEDGE loop will run ${iterationCount} iterations`);
     node.warn(`[${executionId}] Final door level will be: ${currentDoorLevel} cm`);
     node.warn(`[${executionId}] ACKNOWLEDGE loop ends at t+${currentDelay}ms`);
+}
+
+// ===== HANDLE EARLY ABORT (if loop was interrupted) =====
+if (wasInterrupted) {
+    if (DEBUG) node.warn(`[${executionId}] [ABORT HANDLER] Processing ABORT - gate stopped at ${currentDoorLevel}cm`);
+
+    // Update gate state immediately
+    flow.set(ctxPrefix + "_SENSOR_DOOR_LEVEL", currentDoorLevel);
+    flow.set(ctxPrefix + "_STATUS_GATE_ON", 0);
+
+    // Update fully open/close status based on where gate stopped
+    const fullyOpen = currentDoorLevel >= gateHeight ? 1 : 0;
+    const fullyClose = currentDoorLevel <= tolerance ? 1 : 0;
+    flow.set(ctxPrefix + "_STATUS_FULLY_OPEN", fullyOpen);
+    flow.set(ctxPrefix + "_STATUS_FULLY_CLOSE", fullyClose);
+
+    // Reset MODE back to NORMAL for next command
+    flow.set(ctxPrefix + "_MODE", 'NORMAL');
+
+    // Trigger data_stream with current partial position
+    triggerDataStreamPublish(
+        msg.payload.stationCode,
+        msg.payload.serial,
+        msg.payload.measurement,
+        1000,  // 1 second delay
+        executionId
+    );
+
+    // Send ABORT after data_stream
+    setTimeout(() => {
+        sendAck('ABORT', 0, executionId);
+        if (DEBUG) node.warn(`[${executionId}] [ABORT HANDLER] Sent ABORT status`);
+    }, currentDelay + 2000); // After all pending timers + 2 seconds
+
+    return null;
 }
 
 // ===== FINAL STATUS (After ACKNOWLEDGE loop completes successfully) =====
