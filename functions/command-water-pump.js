@@ -15,7 +15,7 @@
  */
 
 const DEBUG = false;
-const CODE_VERSION = "v4.6-DUPLICATE-PREVENTION-2025-11-13";
+const CODE_VERSION = "v4.7-FIFO-RACE-FIX-2025-11-23";
 
 /**
  * Send acknowledgment message to data_ack topic
@@ -50,30 +50,25 @@ function sendAck(status, delayMs, execId) {
 
     const isFinal = finalStatuses.includes(status);
 
+    // ===== MARK AS COMPLETE IMMEDIATELY (before sending ACK) =====
+    // This ensures FIFO check can detect completion status right away
+    if (isFinal) {
+        const completeCommandRegistry = global.get("cmd_completeCommandRegistry");
+        if (completeCommandRegistry) {
+            completeCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
+            if (DEBUG) node.warn(`[${execId}] Marked command as complete with status: ${status}`);
+        }
+    }
+
+    // ===== SEND ACK MESSAGE WITH DELAY =====
     if (delayMs) {
         setTimeout(() => {
             node.send([ackMsg, null]);
             if (DEBUG) node.warn(`[${execId}] [t+${delayMs}ms] Sent ACK: ${status}`);
-
-            // ===== MARK AS COMPLETE (DON'T DELETE) =====
-            if (isFinal) {
-                const completeCommandRegistry = global.get("cmd_completeCommandRegistry");
-                if (completeCommandRegistry) {
-                    completeCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
-                }
-            }
         }, delayMs);
     } else {
         node.send([ackMsg, null]);
         if (DEBUG) node.warn(`[${execId}] [t+0ms] Sent ACK: ${status}`);
-
-        // ===== MARK AS COMPLETE (DON'T DELETE) =====
-        if (isFinal) {
-            const completeCommandRegistry = global.get("cmd_completeCommandRegistry");
-            if (completeCommandRegistry) {
-                completeCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
-            }
-        }
     }
 }
 
@@ -184,6 +179,41 @@ const ctxPrefix = `prev_${msg.payload.serial}`;
 const isCommandProcessed = global.get("cmd_isCommandProcessed");
 if (isCommandProcessed && isCommandProcessed(flow, node, msg.payload.id, msg.payload.serial)) {
     return null; // Silent ignore - no ack sent
+}
+
+// ===== DEVICE BUSY CHECK - FIFO (FIRST COME, FIRST SERVE) =====
+// Prevent concurrent commands for same device serial (only ONE in-progress at a time)
+const registry = flow.get('_command_registry') || {};
+const serialCommands = registry[msg.payload.serial] || {};
+
+// Check if any OTHER command is currently in-progress for this serial
+for (const cmdId in serialCommands) {
+    const entry = serialCommands[cmdId];
+
+    // in-progress = no completedTime
+    if (!entry.completedTime) {
+        // Found an in-progress command → Reject this one (FIFO: first arrival wins)
+        node.warn(`[${executionId}] [REJECTED] Device ${msg.payload.serial} is busy with command ${cmdId}`);
+
+        const errorAck = {
+            id: msg.payload.id,
+            status_command: 'ERROR',
+            serial: msg.payload.serial,
+            stationCode: msg.payload.stationCode,
+            measurement: "WATER_PUMP",
+            timestamp: Date.now(),
+            error_message: `Device is busy with command ${cmdId}`,
+            _debug_execution_id: executionId
+        };
+
+        const ackMsg = {
+            topic: `data_ack/${msg.payload.stationCode.toLowerCase()}/${msg.payload.measurement.toLowerCase()}`,
+            payload: errorAck
+        };
+
+        node.send([ackMsg, null]);
+        return null;
+    }
 }
 
 // Register this command as in-progress

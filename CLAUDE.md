@@ -1,8 +1,8 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Water Management Simulator
-**Version:** 4.5.1
-**Last Updated:** November 22, 2025
+**Version:** 4.6.0
+**Last Updated:** November 23, 2025
 **Status:** Stable / Maintenance
 
 ---
@@ -11,7 +11,7 @@
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.5.1 (Water Gate Abort Feature - Race Condition Fixes)
+**Latest Release:** v4.6.0 (FIFO Queue Processing - All Devices)
 
 ---
 
@@ -146,29 +146,39 @@ if (isProcessed && isProcessed(flow, node, msg.payload.id, msg.payload.serial)) 
     return null; // Silent ignore
 }
 
-// 3. Register command
+// 3. FIFO device busy check (v4.6+) - Prevent concurrent commands
+const registry = flow.get('_command_registry') || {};
+const serialCommands = registry[msg.payload.serial] || {};
+for (const cmdId in serialCommands) {
+    if (!serialCommands[cmdId].completedTime) {
+        // Device busy - reject with ERROR
+        return null;
+    }
+}
+
+// 4. Register command
 const addRegistry = global.get("cmd_addCommandRegistry");
 if (addRegistry) {
     addRegistry(flow, node, msg.payload.id, msg.payload.serial, executionId);
 }
 
-// 4. Load mode and error state
+// 5. Load mode and error state
 const mode = flow.get(`${ctxPrefix}_MODE`) || 'NORMAL';
 const error = flow.get(`${ctxPrefix}_ERROR`) || 0;
 
-// 5. Multi-checkpoint validation
+// 6. Multi-checkpoint validation
 // - Checkpoint 1: Pre-INITIATED
 // - Checkpoint 2: Post-INITIATED
 // - Checkpoint 3: During loop (WATER_GATE only)
 
-// 6. Send acknowledgments with timing
+// 7. Send acknowledgments with timing
 // - Phase 1 KEEPALIVEs
 // - INITIATED
 // - Phase 2 KEEPALIVEs / ACKNOWLEDGE loop
 // - data_stream trigger
 // - Final status (SUCCESS/ERROR/TIMEOUT/INTERRUPT)
 
-// 7. Mark completion (immediately, not after delay)
+// 8. Mark completion (immediately, not after delay)
 const completeRegistry = global.get("cmd_completeCommandRegistry");
 if (completeRegistry && isFinalStatus) {
     completeRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
@@ -241,6 +251,59 @@ setTimeout(() => {
 - Real-time MQTT monitoring
 - Timeout protection
 - All tests passing consistently
+
+---
+
+## FIFO Queue Processing (v4.6.0)
+
+**Purpose:** Prevent race conditions for concurrent commands to the same device
+
+**Implementation:** All devices (WATER_PUMP, WATER_GATE, TRASH_SCREEN, TRASH_CONVEYOR)
+
+**Behavior:**
+- Only ONE in-progress command per device serial at a time
+- FIFO (First In, First Serve): First command to arrive wins
+- Subsequent commands rejected with ERROR status
+- Exception: WATER_GATE allows ABORT commands even when busy
+
+**Device Busy Check:**
+```javascript
+// After duplicate detection, before registration
+const registry = flow.get('_command_registry') || {};
+const serialCommands = registry[msg.payload.serial] || {};
+
+for (const cmdId in serialCommands) {
+    if (!serialCommands[cmdId].completedTime) {
+        // Device busy - send ERROR ACK with message
+        node.warn(`[REJECTED] Device ${serial} is busy with command ${cmdId}`);
+        sendErrorAck(`Device is busy with command ${cmdId}`);
+        return null;
+    }
+}
+```
+
+**Error Response:**
+```json
+{
+  "id": "cmd456",
+  "status_command": "ERROR",
+  "serial": "STATION999-001-WATERPUMP",
+  "error_message": "Device is busy with command cmd123",
+  "timestamp": 1699012345678
+}
+```
+
+**Registry Completion Timing (Critical):**
+- Mark command complete IMMEDIATELY when final status determined
+- Only delay ACK message sending
+- Prevents race conditions with subsequent commands
+- Applied to all devices in v4.6.0 (previously only WATER_GATE v4.5.1)
+
+**Benefits:**
+- Prevents command collision on same device
+- Predictable FIFO ordering
+- Clean error messages for rejected commands
+- Foundation for future abort/interrupt features on all devices
 
 ---
 
@@ -414,11 +477,11 @@ try {
 
 ## Component Versions
 
-**Current (v4.5.1):**
-- Command WATER_PUMP: v4.6-DUPLICATE-PREVENTION-2025-11-13
+**Current (v4.6.0):**
+- Command WATER_PUMP: v4.7-FIFO-RACE-FIX-2025-11-23
 - Command WATER_GATE: v4.5-ABORT-RACE-FIX-2025-11-22
-- Command TRASH_SCREEN: v1.2-DUPLICATE-PREVENTION-2025-11-13
-- Command TRASH_CONVEYOR: v1.2-DUPLICATE-PREVENTION-2025-11-13
+- Command TRASH_SCREEN: v1.3-FIFO-RACE-FIX-2025-11-23
+- Command TRASH_CONVEYOR: v1.3-FIFO-RACE-FIX-2025-11-23
 - Command Registry Helper: v1.1-TTL-PERSISTENT-2025-11-13
 - Command Registry Cleanup: v1.0-TTL-CLEANUP-2025-11-13
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
