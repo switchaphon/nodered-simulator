@@ -1,8 +1,9 @@
 # Command WATER_GATE - Logic & Scenarios Documentation
 
-**Version:** v4.2-AUTO-TRIGGER-2025-10-31
+**Version:** v4.9-ABORT-ENHANCED-2025-11-28
 **Node ID:** f46b1a783d51f253
 **File:** [functions/command-water-gate.js](functions/command-water-gate.js)
+**Latest Updates (v4.9):** disable_abort configuration, simplified abort status transitions, DISCARDED mode detection
 
 ---
 

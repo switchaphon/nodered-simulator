@@ -1,8 +1,8 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Water Management Simulator
-**Version:** 4.6.0
-**Last Updated:** November 23, 2025
+**Version:** 4.9.0
+**Last Updated:** November 28, 2025
 **Status:** Stable / Maintenance
 
 ---
@@ -11,7 +11,7 @@
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.6.0 (FIFO Queue Processing - All Devices)
+**Latest Release:** v4.9.0 (Abort Command Enhancement - disable_abort + DISCARDED Status)
 
 ---
 
@@ -219,16 +219,49 @@ if (completeRegistry && isFinalStatus) {
 
 ---
 
-## Water Gate Abort Feature (v4.5.1)
+## Water Gate Abort Feature (v4.9.0)
 
-**ABORT Mode Handling:**
-- INTERRUPT mode with `target_door_level: -1` signals ABORT
-- Searches for in-progress commands using registry
-- Stops active ACKNOWLEDGE loop
-- Sends INTERRUPT acknowledgment
-- Excludes ABORT command itself from registry search
+**Simplified Status Transitions (v4.9.0 - NEW):**
+- No Phase 1/Phase 2 KEEPALIVEs for abort commands
+- No ACKNOWLEDGE loop - pure interrupt trigger
+- Three possible outcomes:
+  - **SUCCESS** - Abort successfully stopped in-progress command
+  - **ERROR** - No in-progress command OR device refused abort (disable_abort=1)
+  - **DISCARDED** - In-progress command already in DISCARDED mode
 
-**Race Condition Fixes:**
+**New Feature: disable_abort Configuration (v4.9.0):**
+- Template-level property (default: 0 = allow abort)
+- Per-device override capability
+- Use case: Simulate gates that don't respond to abort commands
+- Configuration structure:
+  ```json
+  {
+    "device_templates": {
+      "WATER_GATE_v1": {
+        "disable_abort": 0
+      }
+    },
+    "stations": {
+      "station": {
+        "devices": [{
+          "disable_abort": 1  // Per-device override
+        }]
+      }
+    }
+  }
+  ```
+
+**Error Messages (v4.9.0 - Enhanced):**
+- "No active command to abort" - When no in-progress command found
+- "Abort is disabled for this device" - When disable_abort=1
+- Improves debugging and error tracking
+
+**Backward Compatibility:**
+- Existing abort commands continue to work unchanged
+- Registry-based in-progress detection (FIFO v4.6.0)
+- ABORTED mode still signals original command to stop
+
+**Race Condition Fixes (v4.5.1):**
 ```javascript
 // Registry completion MUST happen immediately
 const finalStatus = determineFinalStatus();
@@ -239,18 +272,6 @@ setTimeout(() => {
     sendAck(finalStatus, ...);
 }, delay);
 ```
-
-**Early ABORT Detection:**
-- ACKNOWLEDGE loop checks MODE before scheduling next timer
-- Prevents unnecessary setTimeout calls
-- Reduces timing-dependent failures
-
-**Test Suite:** `scripts/test-abort-feature.sh`
-- 5 comprehensive scenarios
-- Event-driven waits (no hard-coded sleeps)
-- Real-time MQTT monitoring
-- Timeout protection
-- All tests passing consistently
 
 ---
 
@@ -477,9 +498,9 @@ try {
 
 ## Component Versions
 
-**Current (v4.6.0):**
+**Current (v4.9.0):**
 - Command WATER_PUMP: v4.7-FIFO-RACE-FIX-2025-11-23
-- Command WATER_GATE: v4.5-ABORT-RACE-FIX-2025-11-22
+- Command WATER_GATE: v4.9-ABORT-ENHANCED-2025-11-28 (NEW: disable_abort + DISCARDED status)
 - Command TRASH_SCREEN: v1.3-FIFO-RACE-FIX-2025-11-23
 - Command TRASH_CONVEYOR: v1.3-FIFO-RACE-FIX-2025-11-23
 - Command Registry Helper: v1.1-TTL-PERSISTENT-2025-11-13

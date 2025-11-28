@@ -4,8 +4,8 @@
  * Group: 8a87f018aeb67d26
  */
 
-const DEBUG = false;
-const CODE_VERSION = "v4.5-ABORT-RACE-FIX-2025-11-22";
+const DEBUG = true;
+const CODE_VERSION = "v4.9-ABORT-ENHANCED-2025-11-28";
 
 /**
  * Trigger data_stream publish by sending message to simulation nodes
@@ -98,6 +98,9 @@ function sendAck(status, delayMs, execId) {
     const statusFullyOpen = flow.get(ctxPrefix + "_STATUS_FULLY_OPEN");
     const statusFullyClose = flow.get(ctxPrefix + "_STATUS_FULLY_CLOSE");
 
+    // Check if this is an abort command
+    const isAbortCommand = msg.payload.is_abort === 1;
+
     const ack = {
         id: msg.payload.id,
         status_command: status,
@@ -105,12 +108,27 @@ function sendAck(status, delayMs, execId) {
         stationCode: msg.payload.stationCode,
         measurement: "WATER_GATE",
         timestamp: Date.now(),
-        target_door_level: msg.payload.target_door_level,
         sensor_door_level: currentDoorLevel,
         status_fully_open: statusFullyOpen,
         status_fully_close: statusFullyClose,
         _debug_execution_id: execId  // Debug tracking field
     };
+
+    // Conditionally add fields based on command type
+    if (isAbortCommand) {
+        // For abort commands: add is_abort flag and get target_door_level from flow context
+        // (set by the original command being aborted)
+        ack.is_abort = 1;
+        ack.target_door_level = flow.get(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL") || null;
+    } else {
+        // For normal commands: add target_door_level from command payload
+        ack.target_door_level = msg.payload.target_door_level;
+    }
+
+    // Add error_message if provided (for ERROR status)
+    if (msg.payload._abort_error_message && status === 'ERROR') {
+        ack.error_message = msg.payload._abort_error_message;
+    }
 
     const ackMsg = {
         topic: `data_ack/${msg.payload.stationCode.toLowerCase()}/${msg.payload.measurement.toLowerCase()}`,
@@ -142,11 +160,15 @@ function sendAck(status, delayMs, execId) {
     if (delayMs) {
         setTimeout(() => {
             node.send([ackMsg, null]);
-            if (DEBUG) node.warn(`[${execId}] [t+${delayMs}ms] Sent ACK: ${status}`);
+            // Always log ACK sending for visibility (not DEBUG-dependent)
+            node.warn(`[${execId}] ✓ [t+${delayMs}ms] Sent ACK: ${status} → ${ackMsg.topic}`);
+            if (DEBUG) node.warn(`[${execId}] [ACK Details] payload: ${JSON.stringify(ack.status_command)}`);
         }, delayMs);
     } else {
         node.send([ackMsg, null]);
-        if (DEBUG) node.warn(`[${execId}] [t+0ms] Sent ACK: ${status}`);
+        // Always log ACK sending for visibility (not DEBUG-dependent)
+        node.warn(`[${execId}] ✓ [t+0ms] Sent ACK: ${status} → ${ackMsg.topic}`);
+        if (DEBUG) node.warn(`[${execId}] [ACK Details] payload: ${JSON.stringify(ack.status_command)}`);
     }
 }
 
@@ -214,18 +236,64 @@ if (addCommandRegistry) {
     addCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, executionId);
 }
 
-// ===== ABORT COMMAND HANDLER =====
-// Check if this is an abort command
+// ===== READ DISABLE_ABORT CONFIGURATION =====
+// Check if abort is disabled for this device (template default + device override)
+let isAbortDisabled = false;
+
 if (msg.payload.is_abort === 1) {
-    // Check if there's an in-progress command for this serial (use registry, not STATUS_GATE_ON)
-    // STATUS_GATE_ON might not be set yet if interruption check hasn't run yet
+    const stations = flow.get("_stations");
+    const stationConfig = stations?.[msg.payload.stationCode.toLowerCase()];
+
+    if (stationConfig) {
+        const serialParts = msg.payload.serial.split('-');
+        const commuId = serialParts.slice(1).join('-');
+
+        // Find device configuration
+        let deviceConfig = null;
+        for (const device of stationConfig.devices) {
+            if (device.commu_id === commuId) {
+                deviceConfig = device;
+                break;
+            }
+        }
+
+        if (deviceConfig) {
+            const deviceTemplates = flow.get("_device_templates");
+            const template = deviceTemplates?.[deviceConfig.template];
+
+            // Priority: Device override > Template default > 0 (allow)
+            const templateDisable = template?.disable_abort ?? 0;
+            const deviceDisable = deviceConfig.disable_abort ?? templateDisable;
+
+            isAbortDisabled = (deviceDisable === 1);
+
+            if (DEBUG && isAbortDisabled) {
+                node.warn(`[${executionId}] Abort disabled for device ${commuId}`);
+            }
+        }
+    }
+}
+
+// ===== ABORT COMMAND HANDLER =====
+if (msg.payload.is_abort === 1) {
+    // Send INITIATED immediately
+    sendAck('INITIATED', 0, executionId);
+
+    // CHECK 1: Is abort disabled for this device?
+    if (isAbortDisabled) {
+        node.warn(`[ABORT COMMAND] [${executionId}] Abort disabled for this device`);
+        msg.payload._abort_error_message = "Abort is disabled for this device";
+        sendAck('ERROR', 3000, executionId);
+        return null;
+    }
+
+    // CHECK 2: Is there an in-progress command to abort?
     const registry = flow.get('_command_registry') || {};
     const serialCommands = registry[msg.payload.serial] || {};
     let inProgressCommandId = null;
 
     for (const cmdId in serialCommands) {
         const entry = serialCommands[cmdId];
-        // Skip the current ABORT command itself - we're looking for OTHER commands to abort
         if (cmdId !== msg.payload.id && !entry.completedTime) {
             inProgressCommandId = cmdId;
             break;
@@ -233,20 +301,26 @@ if (msg.payload.is_abort === 1) {
     }
 
     if (!inProgressCommandId) {
-        // No other in-progress command - cannot abort
-        node.warn(`[${executionId}] [ABORT COMMAND] No in-progress command to abort`);
-        sendAck('ERROR', 0, executionId);
+        node.warn(`[ABORT COMMAND] [${executionId}] No in-progress command to abort`);
+        msg.payload._abort_error_message = "No active command to abort";
+        sendAck('ERROR', 3000, executionId);
         return null;
     }
 
-    // Found OTHER in-progress command - set MODE to ABORTED to signal it to stop
+    // CHECK 3: Is in-progress command in DISCARDED mode?
     const ctxPrefix = `prev_${msg.payload.serial}`;
+    const inProgressMode = flow.get(ctxPrefix + "_MODE") || 'NORMAL';
+
+    if (inProgressMode === 'DISCARDED') {
+        node.warn(`[ABORT COMMAND] [${executionId}] Command ${inProgressCommandId} is DISCARDED`);
+        sendAck('DISCARDED', 3000, executionId);
+        return null;
+    }
+
+    // SUCCESS: Found valid in-progress command to abort
+    node.warn(`[ABORT COMMAND] [${executionId}] Aborting command ${inProgressCommandId}`);
     flow.set(ctxPrefix + "_MODE", 'ABORTED');
-
-    node.warn(`[${executionId}] [ABORT COMMAND] Aborting command ${inProgressCommandId}`);
-
-    // Send SUCCESS to ABORT command (accepted)
-    sendAck('SUCCESS', 0, executionId);
+    sendAck('SUCCESS', 3000, executionId);
     return null;
 }
 
@@ -520,6 +594,9 @@ const maxIterations = 100; // Safety limit
 // Flag to track if execution was interrupted during ACKNOWLEDGE loop
 let wasInterrupted = false;
 
+// Array to store all scheduled timer IDs for cleanup on abort
+const scheduledTimers = [];
+
 // ACKNOWLEDGE loop: simulate gate movement
 while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCount < maxIterations) {
     // ===== EARLY ABORT CHECK (before scheduling any timers) =====
@@ -560,7 +637,7 @@ while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCoun
     const randomCheckDelay = Math.floor(Math.random() * 3001); // 0-3000ms
 
     // Schedule interruption check at random time during this iteration
-    setTimeout(() => {
+    const checkTimerId = setTimeout(() => {
         // Check if execution was already interrupted by a previous iteration
         if (wasInterrupted) {
             if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration + randomCheckDelay}ms] Skipping check #${iterationNumber} - already interrupted`);
@@ -581,6 +658,13 @@ while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCoun
 
             // Set flag to prevent SUCCESS from being sent
             wasInterrupted = true;
+
+            // ✓ CLEANUP: Clear all remaining scheduled timers
+            if (DEBUG) node.warn(`[${executionId}] Clearing ${scheduledTimers.length} scheduled timers`);
+            for (const timerId of scheduledTimers) {
+                clearTimeout(timerId);
+            }
+            scheduledTimers.length = 0; // Empty the array
 
             // Gate stopped at PREVIOUS position (before this movement would have occurred)
             flow.set(ctxPrefix + "_SENSOR_DOOR_LEVEL", previousDoorLevel);
@@ -782,8 +866,11 @@ while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCoun
 
     }, delayForThisIteration + randomCheckDelay);
 
+    // Store timer ID for potential cleanup
+    scheduledTimers.push(checkTimerId);
+
     // Schedule ACKNOWLEDGE at exactly 3s mark (regardless of when interruption check happened)
-    setTimeout(() => {
+    const ackTimerId = setTimeout(() => {
         if (wasInterrupted) {
             if (DEBUG) node.warn(`[${executionId}] [t+${delayForThisIteration}ms] Skipping ACKNOWLEDGE #${iterationNumber} - interrupted`);
             return;
@@ -797,6 +884,9 @@ while (Math.abs(targetDoorLevel - currentDoorLevel) > tolerance && iterationCoun
         }
 
     }, delayForThisIteration);
+
+    // Store timer ID for potential cleanup
+    scheduledTimers.push(ackTimerId);
 
     // Update for next iteration
     currentDoorLevel = nextDoorLevel;
@@ -847,7 +937,7 @@ if (wasInterrupted) {
 
 // ===== FINAL STATUS (After ACKNOWLEDGE loop completes successfully) =====
 
-setTimeout(() => {
+const finalSuccessTimerId = setTimeout(() => {
     // Check if execution was interrupted during ACKNOWLEDGE loop
     if (wasInterrupted) {
         if (DEBUG) {
@@ -894,5 +984,8 @@ setTimeout(() => {
     }, 2000); // 2 seconds (1s after data_stream)
 
 }, currentDelay + 3000);
+
+// Store final SUCCESS timer ID for potential cleanup
+scheduledTimers.push(finalSuccessTimerId);
 
 return null;
