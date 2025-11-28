@@ -20,7 +20,7 @@
  */
 
 const DEBUG = false;
-const CODE_VERSION = "v1.3-FIFO-RACE-FIX-2025-11-23";
+const CODE_VERSION = "v1.4-TIMESTAMP-FIX-2025-11-28";
 
 /**
  * Send acknowledgment message to data_ack topic
@@ -29,21 +29,17 @@ const CODE_VERSION = "v1.3-FIFO-RACE-FIX-2025-11-23";
  * @param {string} execId - Execution ID for tracking
  */
 function sendAck(status, delayMs, execId) {
-    const ack = {
+    // Factory function to create ACK object with current timestamp
+    const createAck = () => ({
         id: msg.payload.id,
         status_command: status,
         serial: msg.payload.serial,
         stationCode: msg.payload.stationCode,
         measurement: "TRASH_SCREEN",
-        timestamp: Date.now(),
+        timestamp: Date.now(),  // ✓ Captured at send time
         trash_screen_on: msg.payload.trash_screen_on,
         _debug_execution_id: execId  // Debug tracking field
-    };
-
-    const ackMsg = {
-        topic: `data_ack/${msg.payload.stationCode.toLowerCase()}/${msg.payload.measurement.toLowerCase()}`,
-        payload: ack
-    };
+    });
 
     // ===== CHECK IF FINAL STATUS =====
     const finalStatuses = [
@@ -68,10 +64,20 @@ function sendAck(status, delayMs, execId) {
     // ===== SEND ACK MESSAGE WITH DELAY =====
     if (delayMs) {
         setTimeout(() => {
+            const ack = createAck();  // ✓ Create at send time
+            const ackMsg = {
+                topic: `data_ack/${msg.payload.stationCode.toLowerCase()}/${msg.payload.measurement.toLowerCase()}`,
+                payload: ack
+            };
             node.send([ackMsg, null]);
             if (DEBUG) node.warn(`[${execId}] [t+${delayMs}ms] Sent ACK: ${status}`);
         }, delayMs);
     } else {
+        const ack = createAck();  // ✓ Create at send time
+        const ackMsg = {
+            topic: `data_ack/${msg.payload.stationCode.toLowerCase()}/${msg.payload.measurement.toLowerCase()}`,
+            payload: ack
+        };
         node.send([ackMsg, null]);
         if (DEBUG) node.warn(`[${execId}] [t+0ms] Sent ACK: ${status}`);
     }
@@ -202,7 +208,7 @@ for (const cmdId in serialCommands) {
             serial: msg.payload.serial,
             stationCode: msg.payload.stationCode,
             measurement: "TRASH_SCREEN",
-            timestamp: Date.now(),
+            timestamp: Date.now(),  // ✓ Set at send time (immediate)
             error_message: `Device is busy with command ${cmdId}`,
             _debug_execution_id: executionId
         };

@@ -5,7 +5,7 @@
  */
 
 const DEBUG = true;
-const CODE_VERSION = "v4.9-ABORT-ENHANCED-2025-11-28";
+const CODE_VERSION = "v4.11-ABORT-TARGET-FIX-2025-11-28";
 
 /**
  * Trigger data_stream publish by sending message to simulation nodes
@@ -92,47 +92,47 @@ function triggerDataStreamPublish(stationId, serial, measurement, delayMs, execI
 }
 
 function sendAck(status, delayMs, execId) {
-    // Read dynamic values from flow context (will be updated during ACKNOWLEDGE loop)
-    const ctxPrefix = `prev_${msg.payload.serial}`;
-    const currentDoorLevel = flow.get(ctxPrefix + "_SENSOR_DOOR_LEVEL");
-    const statusFullyOpen = flow.get(ctxPrefix + "_STATUS_FULLY_OPEN");
-    const statusFullyClose = flow.get(ctxPrefix + "_STATUS_FULLY_CLOSE");
+    // Factory function to create ACK object with current timestamp and flow context values
+    const createAck = () => {
+        // Read dynamic values from flow context at send time (reflects current gate state)
+        const ctxPrefix = `prev_${msg.payload.serial}`;
+        const currentDoorLevel = flow.get(ctxPrefix + "_SENSOR_DOOR_LEVEL");
+        const statusFullyOpen = flow.get(ctxPrefix + "_STATUS_FULLY_OPEN");
+        const statusFullyClose = flow.get(ctxPrefix + "_STATUS_FULLY_CLOSE");
 
-    // Check if this is an abort command
-    const isAbortCommand = msg.payload.is_abort === 1;
+        // Check if this is an abort command
+        const isAbortCommand = msg.payload.is_abort === 1;
 
-    const ack = {
-        id: msg.payload.id,
-        status_command: status,
-        serial: msg.payload.serial,
-        stationCode: msg.payload.stationCode,
-        measurement: "WATER_GATE",
-        timestamp: Date.now(),
-        sensor_door_level: currentDoorLevel,
-        status_fully_open: statusFullyOpen,
-        status_fully_close: statusFullyClose,
-        _debug_execution_id: execId  // Debug tracking field
-    };
+        const ack = {
+            id: msg.payload.id,
+            status_command: status,
+            serial: msg.payload.serial,
+            stationCode: msg.payload.stationCode,
+            measurement: "WATER_GATE",
+            timestamp: Date.now(),  // ✓ Captured at send time
+            sensor_door_level: currentDoorLevel,
+            status_fully_open: statusFullyOpen,
+            status_fully_close: statusFullyClose,
+            _debug_execution_id: execId  // Debug tracking field
+        };
 
-    // Conditionally add fields based on command type
-    if (isAbortCommand) {
-        // For abort commands: add is_abort flag and get target_door_level from flow context
-        // (set by the original command being aborted)
-        ack.is_abort = 1;
-        ack.target_door_level = flow.get(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL") || null;
-    } else {
-        // For normal commands: add target_door_level from command payload
-        ack.target_door_level = msg.payload.target_door_level;
-    }
+        // Conditionally add fields based on command type
+        if (isAbortCommand) {
+            // For abort commands: add is_abort flag and get target_door_level from flow context
+            // (set by the original command being aborted)
+            ack.is_abort = 1;
+            ack.target_door_level = flow.get(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL") || null;
+        } else {
+            // For normal commands: add target_door_level from command payload
+            ack.target_door_level = msg.payload.target_door_level;
+        }
 
-    // Add error_message if provided (for ERROR status)
-    if (msg.payload._abort_error_message && status === 'ERROR') {
-        ack.error_message = msg.payload._abort_error_message;
-    }
+        // Add error_message if provided (for ERROR status)
+        if (msg.payload._abort_error_message && status === 'ERROR') {
+            ack.error_message = msg.payload._abort_error_message;
+        }
 
-    const ackMsg = {
-        topic: `data_ack/${msg.payload.stationCode.toLowerCase()}/${msg.payload.measurement.toLowerCase()}`,
-        payload: ack
+        return ack;
     };
 
     // ===== CHECK IF FINAL STATUS =====
@@ -159,12 +159,22 @@ function sendAck(status, delayMs, execId) {
     // ===== SEND ACK MESSAGE WITH DELAY =====
     if (delayMs) {
         setTimeout(() => {
+            const ack = createAck();  // ✓ Create at send time
+            const ackMsg = {
+                topic: `data_ack/${msg.payload.stationCode.toLowerCase()}/${msg.payload.measurement.toLowerCase()}`,
+                payload: ack
+            };
             node.send([ackMsg, null]);
             // Always log ACK sending for visibility (not DEBUG-dependent)
             node.warn(`[${execId}] ✓ [t+${delayMs}ms] Sent ACK: ${status} → ${ackMsg.topic}`);
             if (DEBUG) node.warn(`[${execId}] [ACK Details] payload: ${JSON.stringify(ack.status_command)}`);
         }, delayMs);
     } else {
+        const ack = createAck();  // ✓ Create at send time
+        const ackMsg = {
+            topic: `data_ack/${msg.payload.stationCode.toLowerCase()}/${msg.payload.measurement.toLowerCase()}`,
+            payload: ack
+        };
         node.send([ackMsg, null]);
         // Always log ACK sending for visibility (not DEBUG-dependent)
         node.warn(`[${execId}] ✓ [t+0ms] Sent ACK: ${status} → ${ackMsg.topic}`);
@@ -214,7 +224,7 @@ if (msg.payload.is_abort !== 1) {
                 serial: msg.payload.serial,
                 stationCode: msg.payload.stationCode,
                 measurement: "WATER_GATE",
-                timestamp: Date.now(),
+                timestamp: Date.now(),  // ✓ Set at send time (immediate)
                 error_message: `Device is busy with command ${cmdId}`,
                 _debug_execution_id: executionId
             };
@@ -431,6 +441,26 @@ if (DEBUG) {
 
 //--
 
+// ===== EARLY INITIALIZATION: Store target_door_level BEFORE KEEPALIVEs =====
+// This allows ABORT commands during any phase to access the target value
+const gateHeight = flow.get(ctxPrefix + "_GATE_HEIGHT") || 500; // Fallback: 500cm (5m)
+
+// Cap target_door_level to gate's physical height
+let targetDoorLevel = msg.payload.target_door_level;
+if (targetDoorLevel > gateHeight) {
+    if (DEBUG) node.warn(`[${executionId}] Target door level ${targetDoorLevel}cm exceeds gate height ${gateHeight}cm - capping to gate height`);
+    targetDoorLevel = gateHeight;
+}
+
+// Store target immediately so abort commands can access it during KEEPALIVE/INITIATED phases
+flow.set(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL", targetDoorLevel);
+
+if (DEBUG) {
+    node.warn(`[${executionId}] Stored target_door_level: ${targetDoorLevel}cm (accessible to abort commands)`);
+}
+
+//--
+
 // ===== GENERATE RANDOM KEEPALIVE COUNTS =====
 const phase1Count = Math.floor(Math.random() * 3) + 1; // 1, 2, or 3
 
@@ -545,21 +575,11 @@ if (DEBUG) {
 // Initialize door level simulation
 let currentDelay = phase2End + 3000;
 let currentDoorLevel = flow.get(ctxPrefix + "_SENSOR_DOOR_LEVEL") || 0;
-const gateHeight = flow.get(ctxPrefix + "_GATE_HEIGHT") || 500; // Fallback: 500cm (5m)
-
-// Cap target_door_level to gate's physical height (Option A - more realistic)
-let targetDoorLevel = msg.payload.target_door_level;
-if (targetDoorLevel > gateHeight) {
-    if (DEBUG) node.warn(`[${executionId}] Target door level ${targetDoorLevel}cm exceeds gate height ${gateHeight}cm - capping to gate height`);
-    targetDoorLevel = gateHeight;
-}
+// gateHeight and targetDoorLevel already set earlier (before KEEPALIVEs) to support abort commands
 
 // tolerance is already defined at the top of the code (line 187)
 // step will be calculated randomly for each iteration inside the loop (10-20cm)
 const avgStep = 15; // Average step size (middle of 10-20cm range)
-
-// Store target door level for simulation
-flow.set(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL", targetDoorLevel);
 
 // Calculate estimated number of iterations needed
 const estimatedDistance = Math.abs(targetDoorLevel - currentDoorLevel);

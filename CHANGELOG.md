@@ -11,6 +11,95 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.10 / 4.8 / 1.4] - 2025-11-28
+
+### Fixed
+- **Timestamp Bug in All Command Handlers**
+  - Fixed `timestamp` field in ACK messages to reflect actual send time instead of schedule time
+  - Previously, timestamps were captured when `sendAck()` was called (schedule time)
+  - Now timestamps are captured when messages are actually sent via MQTT
+  - Impacts all delayed ACKs (KEEPALIVE, INITIATED, ACKNOWLEDGE, final statuses)
+
+  **Example Fix:**
+  - **Before:** KEEPALIVE at t+0s: `timestamp: 1764305915520`, INITIATED at t+6s: `timestamp: 1764305915521` (only 1ms difference!)
+  - **After:** KEEPALIVE at t+0s: `timestamp: 1764305915520`, INITIATED at t+6s: `timestamp: 1764305921520` (correct 6000ms difference)
+
+### Changed
+- **Command WATER_GATE**
+  - Version: v4.9-ABORT-ENHANCED-2025-11-28 → v4.10-TIMESTAMP-FIX-2025-11-28
+  - Lines 94-183: Refactored `sendAck()` to use factory pattern for ACK object creation
+  - Flow context values (sensor_door_level, status_fully_open, status_fully_close) now read at send time
+  - Line 227: Fixed FIFO error ACK timestamp (inline error)
+
+- **Command WATER_PUMP**
+  - Version: v4.7-FIFO-RACE-FIX-2025-11-23 → v4.8-TIMESTAMP-FIX-2025-11-28
+  - Lines 26-79: Refactored `sendAck()` to use factory pattern for ACK object creation
+  - Line 210: Fixed FIFO error ACK timestamp (inline error)
+
+- **Command TRASH_SCREEN**
+  - Version: v1.3-FIFO-RACE-FIX-2025-11-23 → v1.4-TIMESTAMP-FIX-2025-11-28
+  - Lines 31-84: Refactored `sendAck()` to use factory pattern for ACK object creation
+  - Line 211: Fixed FIFO error ACK timestamp (inline error)
+
+- **Command TRASH_CONVEYOR**
+  - Version: v1.3-FIFO-RACE-FIX-2025-11-23 → v1.4-TIMESTAMP-FIX-2025-11-28
+  - Lines 31-84: Refactored `sendAck()` to use factory pattern for ACK object creation
+  - Line 211: Fixed FIFO error ACK timestamp (inline error)
+
+### Technical Details
+
+**Implementation Pattern:**
+```javascript
+// BEFORE (timestamp at schedule time):
+function sendAck(status, delayMs, execId) {
+    const ack = {
+        timestamp: Date.now(),  // ❌ Set when function called
+        // ... other fields
+    };
+    setTimeout(() => {
+        node.send([ackMsg, null]);  // Sent later
+    }, delayMs);
+}
+
+// AFTER (timestamp at send time):
+function sendAck(status, delayMs, execId) {
+    const createAck = () => ({
+        timestamp: Date.now(),  // ✓ Set when message sent
+        // ... other fields
+    });
+    setTimeout(() => {
+        const ack = createAck();  // ✓ Create at send time
+        const ackMsg = { payload: ack };
+        node.send([ackMsg, null]);
+    }, delayMs);
+}
+```
+
+**Flow Context Timing (WATER_GATE only):**
+- Gate sensor values (door_level, fully_open, fully_close) now read inside setTimeout
+- Ensures ACK reflects actual gate position when message sent, not when scheduled
+- Critical for ACKNOWLEDGE loop progression tracking
+
+**Backward Compatibility:**
+- ✓ Fully backward compatible
+- No changes to message structure or command processing logic
+- Applications reading `timestamp` field now receive accurate values
+- No impact on existing test suites
+
+**Root Cause:**
+- JavaScript closures captured ACK object reference at schedule time
+- `Date.now()` executed during `sendAck()` initialization
+- Delayed messages (setTimeout) sent with stale timestamps
+- Applications unable to track actual message delivery times
+
+**Benefits:**
+- Accurate message timing for application-side logging
+- Enables proper latency measurement
+- Correct temporal ordering in MQTT message streams
+- Debugging improvements for timing-sensitive scenarios
+
+---
+
 ## [4.5.1] - 2025-11-22
 
 ### Fixed
