@@ -1,7 +1,7 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Water Management Simulator
-**Version:** 4.9.0
+**Version:** 4.10
 **Last Updated:** November 28, 2025
 **Status:** Stable / Maintenance
 
@@ -11,7 +11,7 @@
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.9.0 (Abort Command Enhancement - disable_abort + DISCARDED Status)
+**Latest Release:** v4.10 (Timestamp Accuracy Fixes)
 
 ---
 
@@ -34,10 +34,10 @@
 - [TESTING.md](./TESTING.md) - Testing procedures and test cases
 
 **Command Logic Specifications:**
-- [COMMAND-WATER-PUMP-LOGIC.md](./COMMAND-WATER-PUMP-LOGIC.md) - Water pump behavior
-- [COMMAND-WATER-GATE-LOGIC.md](./COMMAND-WATER-GATE-LOGIC.md) - Water gate behavior
-- [COMMAND-TRASH-SCREEN-LOGIC.md](./COMMAND-TRASH-SCREEN-LOGIC.md) - Trash screen behavior
-- [COMMAND-TRASH-CONVEYOR-LOGIC.md](./COMMAND-TRASH-CONVEYOR-LOGIC.md) - Trash conveyor behavior
+- [COMMAND-WATER-PUMP-LOGIC.md](./docs/specs/COMMAND-WATER-PUMP-LOGIC.md) - Water pump behavior
+- [COMMAND-WATER-GATE-LOGIC.md](./docs/specs/COMMAND-WATER-GATE-LOGIC.md) - Water gate behavior
+- [COMMAND-TRASH-SCREEN-LOGIC.md](./docs/specs/COMMAND-TRASH-SCREEN-LOGIC.md) - Trash screen behavior
+- [COMMAND-TRASH-CONVEYOR-LOGIC.md](./docs/specs/COMMAND-TRASH-CONVEYOR-LOGIC.md) - Trash conveyor behavior
 
 
 **Configuration:**
@@ -498,11 +498,11 @@ try {
 
 ## Component Versions
 
-**Current (v4.9.0):**
-- Command WATER_PUMP: v4.7-FIFO-RACE-FIX-2025-11-23
-- Command WATER_GATE: v4.9-ABORT-ENHANCED-2025-11-28 (NEW: disable_abort + DISCARDED status)
-- Command TRASH_SCREEN: v1.3-FIFO-RACE-FIX-2025-11-23
-- Command TRASH_CONVEYOR: v1.3-FIFO-RACE-FIX-2025-11-23
+**Current (v4.10):**
+- Command WATER_PUMP: v4.8-TIMESTAMP-FIX-2025-11-28
+- Command WATER_GATE: v4.10-TIMESTAMP-FIX-2025-11-28 (NEW: Timestamp accuracy fixes)
+- Command TRASH_SCREEN: v1.4-TIMESTAMP-FIX-2025-11-28
+- Command TRASH_CONVEYOR: v1.4-TIMESTAMP-FIX-2025-11-28
 - Command Registry Helper: v1.1-TTL-PERSISTENT-2025-11-13
 - Command Registry Cleanup: v1.0-TTL-CLEANUP-2025-11-13
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18

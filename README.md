@@ -1,7 +1,7 @@
 # Node-RED Water Management Simulator
 
-**Version:** 4.5.0
-**Last Updated:** November 13, 2025
+**Version:** 4.10
+**Last Updated:** November 28, 2025
 **Maintainer:** Development Team
 **Timezone:** GMT+7 (Asia/Bangkok)
 
@@ -12,7 +12,7 @@ A sophisticated water management system simulator that models real-world water i
 ## Table of Contents
 
 - [Overview](#overview)
-- [What's New in v4.2](#whats-new-in-v42)
+- [What's New in v4.10](#whats-new-in-v410)
 - [Quick Start](#quick-start)
 - [Project Structure](#project-structure)
 - [Core Features](#core-features)
@@ -47,35 +47,54 @@ A sophisticated water management system simulator that models real-world water i
 
 ---
 
-## What's New in v4.5
+## What's New in v4.10
 
-### Latest Version: v4.5.0 (2025-11-13)
+### Latest Version: v4.10 (2025-11-28)
 
-#### Duplicate Command Prevention System
-- **New feature**: Prevents duplicate command execution (concurrent duplicates + MQTT retained message re-processing)
-- **7-day TTL registry**: Completed commands kept for 7 days to prevent re-processing after Node-RED restart
-- **Silent rejection**: Duplicates ignored without sending ACK (prevents confusion in applications)
-- **Zero breaking changes**: All registry functions are optional, graceful degradation if not available
-- **Automatic cleanup**: Daily cleanup of expired commands via inject node
+#### Recent Enhancements (v4.6 - v4.10)
+
+**v4.10: Timestamp Accuracy Fixes**
+- Fixed timestamp precision in all command acknowledgments
+- Improved timing accuracy for multi-device scenarios
+
+**v4.9: Abort Command Enhancement**
+- Added `disable_abort` configuration (template-level + per-device override)
+- DISCARDED mode detection prevents aborting already-discarded commands
+- Enhanced error messages for better debugging
+
+**v4.8: Simplified Abort Status Progression**
+- Abort commands follow simplified progression: INITIATED → SUCCESS/ERROR/DISCARDED
+- Consistent 3-second intervals matching normal command timing
+- No Phase 1/Phase 2 KEEPALIVEs for abort commands
+
+**v4.7: Immediate Timer Cleanup**
+- Clear all remaining scheduled timers immediately upon abort detection
+- Cleaner logs and reduced resource consumption
+- Faster response to abort commands
+
+**v4.6: FIFO Queue Processing for All Devices**
+- Prevents race conditions with concurrent commands
+- Only ONE in-progress command per device at a time
+- Clean error messages for rejected commands (device busy)
 
 #### Updated Command Handlers
-All command handlers now include duplicate prevention:
-- **Command WATER_PUMP**: v4.6-DUPLICATE-PREVENTION-2025-11-13
-- **Command WATER_GATE**: v4.3-DUPLICATE-PREVENTION-2025-11-13
-- **Command TRASH_SCREEN**: v1.2-DUPLICATE-PREVENTION-2025-11-13
-- **Command TRASH_CONVEYOR**: v1.2-DUPLICATE-PREVENTION-2025-11-13
+All command handlers include latest features:
+- **Command WATER_PUMP**: v4.8-TIMESTAMP-FIX-2025-11-28
+- **Command WATER_GATE**: v4.10-TIMESTAMP-FIX-2025-11-28
+- **Command TRASH_SCREEN**: v1.4-TIMESTAMP-FIX-2025-11-28
+- **Command TRASH_CONVEYOR**: v1.4-TIMESTAMP-FIX-2025-11-28
 
-#### New Utility Functions
-- **command-registry-helper.js** (v1.1): Global registry functions for duplicate detection
+#### Supporting Infrastructure
+- **command-registry-helper.js** (v1.1): Global registry functions for duplicate detection + FIFO
 - **command-registry-cleanup.js** (v1.0): Periodic cleanup of expired commands
-- **scripts/merge-flows.py**: Utility to merge registry nodes into flows
+- **Global Utilities**: v1.0-SIMULATION-HELPERS-2025-11-18
 
 ### Component Versions
 
-- **Command WATER_PUMP**: v4.6-DUPLICATE-PREVENTION-2025-11-13
-- **Command WATER_GATE**: v4.3-DUPLICATE-PREVENTION-2025-11-13
-- **Command TRASH_SCREEN**: v1.2-DUPLICATE-PREVENTION-2025-11-13
-- **Command TRASH_CONVEYOR**: v1.2-DUPLICATE-PREVENTION-2025-11-13
+- **Command WATER_PUMP**: v4.8-TIMESTAMP-FIX-2025-11-28
+- **Command WATER_GATE**: v4.10-TIMESTAMP-FIX-2025-11-28
+- **Command TRASH_SCREEN**: v1.4-TIMESTAMP-FIX-2025-11-28
+- **Command TRASH_CONVEYOR**: v1.4-TIMESTAMP-FIX-2025-11-28
 - **Command Registry Helper**: v1.1-TTL-PERSISTENT-2025-11-13
 - **Command Registry Cleanup**: v1.0-TTL-CLEANUP-2025-11-13
 - **Global Utilities**: v1.0-SIMULATION-HELPERS-2025-11-18
@@ -675,8 +694,10 @@ See [TESTING.md](TESTING.md) for comprehensive testing procedures.
 - **[TESTING.md](TESTING.md)** - Comprehensive testing guide with test cases
 
 ### Command Logic Documentation
-- **[COMMAND-WATER-PUMP-LOGIC.md](COMMAND-WATER-PUMP-LOGIC.md)** - Water pump command behavior and scenarios
-- **[COMMAND-WATER-GATE-LOGIC.md](COMMAND-WATER-GATE-LOGIC.md)** - Water gate command behavior and scenarios
+- **[COMMAND-WATER-PUMP-LOGIC.md](docs/specs/COMMAND-WATER-PUMP-LOGIC.md)** - Water pump command behavior and scenarios
+- **[COMMAND-WATER-GATE-LOGIC.md](docs/specs/COMMAND-WATER-GATE-LOGIC.md)** - Water gate command behavior and scenarios
+- **[COMMAND-TRASH-SCREEN-LOGIC.md](docs/specs/COMMAND-TRASH-SCREEN-LOGIC.md)** - Trash screen command behavior and scenarios
+- **[COMMAND-TRASH-CONVEYOR-LOGIC.md](docs/specs/COMMAND-TRASH-CONVEYOR-LOGIC.md)** - Trash conveyor command behavior and scenarios
 
 ### Web UI Documentation
 - **[web-ui/README.md](web-ui/)** - Laravel web interface documentation
