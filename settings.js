@@ -510,6 +510,8 @@ module.exports = {
      *    global.get("os")
      */
     functionGlobalContext: {
+        // Make fs available for function nodes to read config files
+        fs: require('fs'),
         // os:require('os'),
     },
 

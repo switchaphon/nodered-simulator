@@ -29,8 +29,17 @@ class DeployController extends Controller
             // Export database to JSON
             $config = $this->exportToJson();
 
-            // Write to managed_config.json
-            $outputPath = $basePath . '/managed_config.json';
+            // Determine output path (shared volume for Docker, local for dev)
+            $sharedPath = '/shared-data/managed_config.json';
+            $localPath = $basePath . '/config/managed_config.json';
+
+            // Use shared volume if available, otherwise use local path
+            if (is_dir('/shared-data')) {
+                $outputPath = $sharedPath;
+            } else {
+                $outputPath = $localPath;
+            }
+
             File::put($outputPath, json_encode($config, JSON_PRETTY_PRINT));
 
             return response()->json([
@@ -63,73 +72,63 @@ class DeployController extends Controller
             $basePath = $this->getBasePath();
             $logs = [];
 
-            // Step 1: Export database to JSON
+            // Step 1: Export database to JSON (to shared volume)
             $logs[] = 'Step 1: Exporting database to managed_config.json...';
             $config = $this->exportToJson();
-            $outputPath = $basePath . '/managed_config.json';
+
+            // Determine output path (shared volume for Docker, local for dev)
+            $sharedPath = '/shared-data/managed_config.json';
+            $localPath = $basePath . '/config/managed_config.json';
+            $outputPath = is_dir('/shared-data') ? $sharedPath : $localPath;
+
             File::put($outputPath, json_encode($config, JSON_PRETTY_PRINT));
             $logs[] = '✓ Exported ' . count($config['stations']) . ' stations, ' . count($config['device_templates']) . ' templates';
+            $logs[] = '  → ' . $outputPath;
 
-            // Step 2: Convert JSON to JS files
-            $logs[] = 'Step 2: Converting JSON to JavaScript files...';
-            $convertScript = $basePath . '/scripts/convert-json-to-configuration.js';
-            $output = [];
-            $returnCode = 0;
+            // Note: With the new runtime config loading architecture, Node-RED reads
+            // managed_config.json directly at startup/reload. We no longer need to:
+            // - Convert JSON to JS files
+            // - Sync JS files to flows.json
+            // The config is loaded dynamically when Node-RED reloads flows.
 
-            exec("cd " . escapeshellarg($basePath) . " && node " . escapeshellarg($convertScript) . " managed_config.json 2>&1", $output, $returnCode);
+            // Step 2: Trigger Node-RED config reload
+            $nodeRedUrl = env('NODERED_API_URL', 'http://nodered:1880');
+            $logs[] = 'Step 2: Triggering Node-RED config reload...';
 
-            if ($returnCode !== 0) {
-                throw new \Exception('Conversion failed: ' . implode("\n", $output));
-            }
+            // Note: The new runtime config loading in Node-RED will automatically
+            // pick up the updated managed_config.json when flows are reloaded.
+            // We trigger a flow reload via the Node-RED Admin API.
 
-            $logs[] = '✓ Generated devices-template.js and stations-configuration.js';
-            $logs = array_merge($logs, array_map(function($line) {
-                return '  ' . $line;
-            }, $output));
+            if ($request->input('reload_nodered', true)) {
+                try {
+                    $ch = curl_init($nodeRedUrl . '/flows');
+                    curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
+                    curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                        'Content-Type: application/json',
+                        'Node-RED-Deployment-Type: reload'
+                    ]);
+                    curl_setopt($ch, CURLOPT_POSTFIELDS, '{}');
+                    curl_setopt($ch, CURLOPT_TIMEOUT, 10);
 
-            // Step 3: Sync JS files to simulator_flow.json
-            $logs[] = 'Step 3: Syncing to simulator_flow.json...';
-            $syncScript = $basePath . '/scripts/sync-functions.js';
-            $output = [];
-            $returnCode = 0;
+                    $response = curl_exec($ch);
+                    $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                    $error = curl_error($ch);
+                    curl_close($ch);
 
-            exec("cd " . escapeshellarg($basePath) . " && node " . escapeshellarg($syncScript) . " 2>&1", $output, $returnCode);
-
-            if ($returnCode !== 0) {
-                throw new \Exception('Sync failed: ' . implode("\n", $output));
-            }
-
-            $logs[] = '✓ Updated simulator_flow.json';
-            $logs = array_merge($logs, array_map(function($line) {
-                return '  ' . $line;
-            }, $output));
-
-            // Step 4: (Optional) Deploy to Node-RED via API
-            $nodeRedUrl = env('NODERED_URL');
-            if ($nodeRedUrl && $request->input('deploy_to_nodered', false)) {
-                $logs[] = 'Step 4: Deploying to Node-RED...';
-
-                $flowContent = File::get($basePath . '/simulator_flow.json');
-                $flows = json_decode($flowContent, true);
-
-                // POST to Node-RED API
-                $ch = curl_init($nodeRedUrl . '/flows');
-                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-                curl_setopt($ch, CURLOPT_POST, true);
-                curl_setopt($ch, CURLOPT_HTTPHEADER, ['Content-Type: application/json']);
-                curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($flows));
-
-                $response = curl_exec($ch);
-                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-                curl_close($ch);
-
-                if ($httpCode >= 200 && $httpCode < 300) {
-                    $logs[] = '✓ Deployed to Node-RED successfully';
-                } else {
-                    $logs[] = '⚠ Node-RED deployment failed (HTTP ' . $httpCode . ')';
+                    if ($httpCode >= 200 && $httpCode < 300) {
+                        $logs[] = '✓ Node-RED config reload triggered successfully';
+                    } else {
+                        $logs[] = '⚠ Node-RED reload returned HTTP ' . $httpCode;
+                        if ($error) {
+                            $logs[] = '  → ' . $error;
+                        }
+                    }
+                } catch (\Exception $e) {
+                    $logs[] = '⚠ Could not reach Node-RED: ' . $e->getMessage();
                 }
             } else {
-                $logs[] = 'Step 4: Skipped (Node-RED deployment not configured)';
+                $logs[] = 'Step 4: Skipped (reload_nodered=false)';
             }
 
             return response()->json([
@@ -207,5 +206,52 @@ class DeployController extends Controller
             'device_templates' => $templates,
             'stations' => $stations,
         ];
+    }
+
+    /**
+     * Trigger Node-RED config reload without full deploy
+     * This reloads flows which causes the runtime config to be re-read
+     */
+    public function reloadNodeRed()
+    {
+        try {
+            $nodeRedUrl = env('NODERED_API_URL', 'http://nodered:1880');
+
+            $ch = curl_init($nodeRedUrl . '/flows');
+            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
+            curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                'Content-Type: application/json',
+                'Node-RED-Deployment-Type: reload'
+            ]);
+            curl_setopt($ch, CURLOPT_POSTFIELDS, '{}');
+            curl_setopt($ch, CURLOPT_TIMEOUT, 10);
+
+            $response = curl_exec($ch);
+            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+            $error = curl_error($ch);
+            curl_close($ch);
+
+            if ($httpCode >= 200 && $httpCode < 300) {
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Node-RED config reload triggered successfully'
+                ]);
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Node-RED returned HTTP ' . $httpCode,
+                    'error' => $error
+                ], 500);
+            }
+
+        } catch (\Exception $e) {
+            Log::error('Node-RED reload failed: ' . $e->getMessage());
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Could not reach Node-RED: ' . $e->getMessage()
+            ], 500);
+        }
     }
 }

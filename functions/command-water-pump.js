@@ -298,8 +298,10 @@ if (errorValue === 1) {
 }
 
 // ===== GENERATE RANDOM KEEPALIVE COUNTS =====
-const phase1Count = Math.floor(Math.random() * 3) + 1; // 1, 2, or 3
-const phase2Count = Math.floor(Math.random() * 3) + 1; // 1, 2, or 3
+// const phase1Count = Math.floor(Math.random() * 3) + 1; // 1, 2, or 3
+// const phase2Count = Math.floor(Math.random() * 3) + 1; // 1, 2, or 3
+const phase1Count = 0
+const phase2Count = 0
 
 if (DEBUG) {
     node.warn(`[${executionId}] Random KEEPALIVE counts: Phase1=${phase1Count}, Phase2=${phase2Count}`);

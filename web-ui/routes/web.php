@@ -38,3 +38,4 @@ Route::get('/templates/{id}', [DeviceTemplateController::class, 'show'])->name('
 // Deploy routes
 Route::post('/deploy/export', [App\Http\Controllers\DeployController::class, 'export'])->name('deploy.export');
 Route::post('/deploy', [App\Http\Controllers\DeployController::class, 'deploy'])->name('deploy.run');
+Route::post('/deploy/reload', [App\Http\Controllers\DeployController::class, 'reloadNodeRed'])->name('deploy.reload');
