@@ -1,0 +1,46 @@
+# Docker Build Ignore File
+# Prevents unnecessary files from being sent to Docker daemon
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Node modules (will be installed in container)
+node_modules
+web-ui/node_modules
+web-ui/vendor
+
+# Documentation
+*.md
+!README.md
+docs/
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# Development artifacts
+.DS_Store
+*.log
+*.tmp
+
+# Test files
+*.test.js
+
+# Backup files
+*.backup
+*.bak
+.flows.json.backup
+.config.*.backup
+
+# Environment files (use environment variables instead)
+.env
+.env.local
+web-ui/.env
+
+# CI/CD (not needed in image)
+.gitlab-ci.yml
+k8s/

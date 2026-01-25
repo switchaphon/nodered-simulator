@@ -26,9 +26,8 @@
 
 // Configuration paths (in order of priority)
 const CONFIG_PATHS = [
-    '/shared-data/managed_config.json',      // Docker shared volume
-    '/data/config/managed_config.json',      // Alternative mount
-    'config/managed_config.json'             // Local development
+    '/shared-data/managed_config.json',      // Docker shared volume (K8s/Docker persistent)
+    '/data/config/managed_config.json'       // Alternative mount path
 ];
 
 // Default device templates (master data for fresh deployments)

@@ -97,18 +97,17 @@ class DeployController extends Controller
 
             // Note: The new runtime config loading in Node-RED will automatically
             // pick up the updated managed_config.json when flows are reloaded.
-            // We trigger a flow reload via the Node-RED Admin API.
+            // Trigger the "Start Simulation" inject node to reload configuration.
+            // This re-executes the Device Templates → Stations Configuration chain
+            // which reads the updated managed_config.json from the shared volume.
+            // Node ID 84ad8867bab8e680 is the "Start Simulation" inject node.
 
             if ($request->input('reload_nodered', true)) {
                 try {
-                    $ch = curl_init($nodeRedUrl . '/flows');
+                    $injectNodeId = '84ad8867bab8e680'; // Start Simulation inject node
+                    $ch = curl_init($nodeRedUrl . '/inject/' . $injectNodeId);
                     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-                    curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
-                    curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                        'Content-Type: application/json',
-                        'Node-RED-Deployment-Type: reload'
-                    ]);
-                    curl_setopt($ch, CURLOPT_POSTFIELDS, '{}');
+                    curl_setopt($ch, CURLOPT_POST, true);
                     curl_setopt($ch, CURLOPT_TIMEOUT, 10);
 
                     $response = curl_exec($ch);
@@ -192,7 +191,7 @@ class DeployController extends Controller
                 'runoff' => $station->config_json['runoff'] ?? 0.3,
                 'rain_to_rise_delay' => $station->config_json['rain_to_rise_delay'] ?? 15,
                 'passive_drainage_rate' => $station->config_json['passive_drainage_rate'] ?? 0.05,
-                'simulate_mode' => $station->config_json['simulate_mode'] ?? true,
+                'simulate_mode' => (bool) ($station->config_json['simulate_mode'] ?? true),
                 'mqtt_targets' => $station->config_json['mqtt_targets'] ?? [],
             ];
         })->keyBy('station_id')->toArray();
@@ -210,21 +209,17 @@ class DeployController extends Controller
 
     /**
      * Trigger Node-RED config reload without full deploy
-     * This reloads flows which causes the runtime config to be re-read
+     * This triggers the "Start Simulation" inject node to re-read config
      */
     public function reloadNodeRed()
     {
         try {
             $nodeRedUrl = env('NODERED_API_URL', 'http://nodered:1880');
+            $injectNodeId = '84ad8867bab8e680'; // Start Simulation inject node
 
-            $ch = curl_init($nodeRedUrl . '/flows');
+            $ch = curl_init($nodeRedUrl . '/inject/' . $injectNodeId);
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Content-Type: application/json',
-                'Node-RED-Deployment-Type: reload'
-            ]);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, '{}');
+            curl_setopt($ch, CURLOPT_POST, true);
             curl_setopt($ch, CURLOPT_TIMEOUT, 10);
 
             $response = curl_exec($ch);

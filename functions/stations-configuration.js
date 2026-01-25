@@ -6,18 +6,27 @@
  */
 
 /**
- * Node-RED Function Node: Initialize Stations (Runtime Config Loading)
- * ---------------------------------------------------------------------
+ * Node-RED Function Node: Initialize Stations (Hybrid Architecture)
+ * ------------------------------------------------------------------
  * Purpose:
- *   Load station configurations from the shared volume at runtime.
- *   This separates USER DATA from DEVELOPER LOGIC, allowing:
- *   - Users to manage stations via Web UI
- *   - Developers to update simulation code without wiping data
+ *   Load station configurations using a hybrid approach:
+ *   - File-based config from persistent volume (user-managed data)
+ *   - Hardcoded seed data as fallback for "Day 0" fresh deployments
  *
- * Configuration Source:
- *   1. Primary: /shared-data/managed_config.json (Docker volume)
- *   2. Fallback: /data/config/managed_config.json (local path)
- *   3. Default: Empty stations object if no config found
+ *   This separates USER DATA from DEVELOPER LOGIC, allowing:
+ *   - Users to manage stations via Web UI (persisted in volume)
+ *   - Developers to update simulation code without wiping user data
+ *   - Fresh deployments to start with working seed data
+ *
+ * Priority Order:
+ *   1. /shared-data/managed_config.json       (K8s/Docker persistent volume)
+ *   2. /data/config/managed_config.json       (Alternative mount path)
+ *   3. /data/config/managed_config.default.json (Bundled default file)
+ *
+ * Scenario Handling:
+ *   - Fresh Deploy (empty volume): Uses bundled default config file
+ *   - User CRUD via Web UI:        Uses file from persistent volume
+ *   - Developer code update:        Volume persists, user data survives
  *
  * Format (in managed_config.json):
  *   {
@@ -33,13 +42,10 @@
 
 // Configuration paths (in order of priority)
 const CONFIG_PATHS = [
-    '/shared-data/managed_config.json',      // Docker shared volume
-    '/data/config/managed_config.json',      // Alternative mount
-    'config/managed_config.json'             // Local development
+    '/shared-data/managed_config.json',           // Docker shared volume (K8s/Docker persistent)
+    '/data/config/managed_config.json',           // Alternative mount path
+    '/data/config/managed_config.default.json'    // Bundled default file (Day 0 fallback)
 ];
-
-// Default fallback stations (empty for fresh deployments)
-const DEFAULT_STATIONS = {};
 
 /**
  * Attempt to read and parse config file
@@ -85,9 +91,9 @@ function loadStations() {
         }
     }
     
-    // No config found, use default
-    node.warn('[Stations Config] No config file found, using default empty stations');
-    return DEFAULT_STATIONS;
+    // No config found at any path
+    node.warn('[Stations Config] No config file found at any path - starting with empty stations');
+    return {};
 }
 
 // Load stations from file

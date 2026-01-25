@@ -1,0 +1,71 @@
+# Node-RED Simulator - Docker Compose for Local Development
+# Run with: docker compose up --build
+
+services:
+  # Node-RED Simulator Service
+  nodered:
+    build:
+      context: .
+      dockerfile: docker/nodered/Dockerfile
+    container_name: nodered-simulator
+    ports:
+      - "1880:1880"
+    volumes:
+      # Shared volume for runtime configuration exchange
+      - shared-data:/shared-data
+      # Mount flows directory for development (optional - comment out for production-like testing)
+      # - ./flows:/data/flows
+    environment:
+      - TZ=Asia/Bangkok
+      # MQTT Broker configuration (can be overridden)
+      - MQTT_BROKER_DEV=dev.rpro.digitalsmart.city
+      - MQTT_BROKER_PORT=1883
+    restart: unless-stopped
+    networks:
+      - simulator-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:1880 || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # Web UI Service (Laravel)
+  webui:
+    build:
+      context: .
+      dockerfile: docker/web-ui/Dockerfile
+    container_name: nodered-webui
+    ports:
+      - "8001:80"
+    volumes:
+      # Shared volume for configuration files and database
+      - shared-data:/shared-data
+    environment:
+      - APP_ENV=local
+      - APP_DEBUG=true
+      - APP_URL=http://localhost:8001
+      - DB_CONNECTION=sqlite
+      - TZ=Asia/Bangkok
+      # Node-RED API endpoint (for triggering reloads)
+      - NODERED_API_URL=http://nodered:1880
+    depends_on:
+      nodered:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - simulator-network
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:80/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+
+networks:
+  simulator-network:
+    driver: bridge
+
+volumes:
+  shared-data:
+    driver: local
