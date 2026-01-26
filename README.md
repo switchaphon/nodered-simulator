@@ -36,6 +36,7 @@ A sophisticated water management system simulator that models real-world water i
 - **Publishes data via MQTT** - To multiple broker clusters for integration testing
 - **Handles device commands** - Control devices with realistic acknowledgment patterns
 - **Supports multiple testing scenarios** - NORMAL, ERROR1/ERROR2, TIMEOUT1/TIMEOUT2, INTERRUPT1/INTERRUPT2, and DISCARDED modes
+- **Docker Support** - Full containerization for Node-RED and Web UI with shared volume configuration
 
 ### Use Cases
 
@@ -49,42 +50,67 @@ A sophisticated water management system simulator that models real-world water i
 
 ## What's New in v4.10
 
-### Latest Version: v4.10 (2025-11-28)
+## What's New in v4.12
+
+### Latest Version: v4.12 (2026-01-25)
+
+**Docker Containerization**
+
+- Complete Docker support with `docker-compose.yml`
+- Services: `nodered` (Simulator) and `webui` (Laravel Controller)
+- Shared volume `shared-data` for runtime configuration exchange
+- Production-ready container builds for both services
+
+**Deployment Infrastructure**
+
+- New API config reload: `POST /deploy/reload` triggers Node-RED to re-read configuration
+- Runtime configuration loading: Node-RED reads `managed_config.json` directly from shared volume
+- Eliminated static JS file generation for configurations - simpler and more robust
+
+### Previous Version: v4.10 (2025-11-28)
 
 #### Recent Enhancements (v4.6 - v4.10)
 
 **v4.10: Timestamp Accuracy Fixes**
+
 - Fixed timestamp precision in all command acknowledgments
 - Improved timing accuracy for multi-device scenarios
 
 **v4.9: Abort Command Enhancement**
+
 - Added `disable_abort` configuration (template-level + per-device override)
 - DISCARDED mode detection prevents aborting already-discarded commands
 - Enhanced error messages for better debugging
 
 **v4.8: Simplified Abort Status Progression**
+
 - Abort commands follow simplified progression: INITIATED → SUCCESS/ERROR/DISCARDED
 - Consistent 3-second intervals matching normal command timing
 - No Phase 1/Phase 2 KEEPALIVEs for abort commands
 
 **v4.7: Immediate Timer Cleanup**
+
 - Clear all remaining scheduled timers immediately upon abort detection
 - Cleaner logs and reduced resource consumption
 - Faster response to abort commands
 
 **v4.6: FIFO Queue Processing for All Devices**
+
 - Prevents race conditions with concurrent commands
 - Only ONE in-progress command per device at a time
 - Clean error messages for rejected commands (device busy)
 
 #### Updated Command Handlers
+
 All command handlers include latest features:
+
 - **Command WATER_PUMP**: v4.8-TIMESTAMP-FIX-2025-11-28
 - **Command WATER_GATE**: v4.10-TIMESTAMP-FIX-2025-11-28
 - **Command TRASH_SCREEN**: v1.4-TIMESTAMP-FIX-2025-11-28
 - **Command TRASH_CONVEYOR**: v1.4-TIMESTAMP-FIX-2025-11-28
 
 #### Supporting Infrastructure
+
 - **command-registry-helper.js** (v1.1): Global registry functions for duplicate detection + FIFO
 - **command-registry-cleanup.js** (v1.0): Periodic cleanup of expired commands
 - **Global Utilities**: v1.0-SIMULATION-HELPERS-2025-11-18
@@ -105,14 +131,35 @@ All command handlers include latest features:
 
 ## Quick Start
 
-### Prerequisites
+### Docker Quick Start (Recommended)
+
+1. **Clone the repository**
+
+   ```bash
+   git clone https://git.rpro.digitalsmart.city/grandline/rpro/simulator/nodered-simulator
+   cd nodered-simulator
+   ```
+
+2. **Run with Docker Compose**
+
+   ```bash
+   docker compose up --build
+   ```
+
+3. **Access Services**
+   - **Node-RED Simulator**: http://localhost:1880
+   - **Web UI Controller**: http://localhost:8001
+
+### Local Development (Legacy)
+
+#### Prerequisites
 
 - Node.js (v14 or higher)
 - Node-RED (v2.0 or higher)
 - MQTT Broker (e.g., `dev.rpro.digitalsmart.city:1883`)
 - PHP 8.1+ and Composer (for Web UI)
 
-### Installation
+#### Installation
 
 ```bash
 # 1. Clone the repository
@@ -129,9 +176,9 @@ php artisan migrate
 php artisan serve --port=8001
 ```
 
-### First Run
+#### First Run
 
-#### 1. Start Node-RED
+##### 1. Start Node-RED
 
 ```bash
 cd /Users/switchaphon/Documents/_VIBE_CODING_/nodered-simulator
@@ -140,7 +187,7 @@ node-red --userDir .
 
 Node-RED UI available at: http://127.0.0.1:1880/
 
-#### 2. Start Web UI (Optional)
+##### 2. Start Web UI (Optional)
 
 ```bash
 cd web-ui
@@ -237,15 +284,18 @@ nodered-simulator/
 ### 1. Device Types Supported
 
 #### Water Infrastructure
+
 - **Water Gates** - Hydraulic flow calculations, progressive gate movement simulation, multi-checkpoint validation
 - **Water Pumps** - Performance curves, motor control, realistic timing patterns
 - **Mobile Pumps** - Engine parameters, GPS tracking, fuel consumption
 
 #### Waste Management
+
 - **Trash Screen** - Screen motor operation, electrical parameter simulation, operating time tracking, error handling
 - **Trash Conveyor** - Conveyor motor operation, electrical parameter simulation, operating time tracking, error handling
 
 #### Measurement Devices
+
 - **Water Level Sensors** - Position-based behavior (inside/outside), realistic variations
 - **Rainfall Sensors** - Accumulation and runoff calculations
 - **Water Quality Sensors** - pH, O2, salinity, conductivity, temperature monitoring
@@ -256,6 +306,7 @@ nodered-simulator/
 ### 2. Simulation Modes
 
 #### Simulate Mode (`simulate_mode: true`)
+
 - Physics-based realistic simulation
 - Time-based behavior patterns
 - Realistic sensor variations with noise
@@ -263,6 +314,7 @@ nodered-simulator/
 - Progressive device state changes
 
 #### Testing Mode (`simulate_mode: false`)
+
 - Static value testing
 - Simplified data generation
 - Quick validation scenarios
@@ -273,6 +325,7 @@ nodered-simulator/
 Both WATER_PUMP and WATER_GATE support multiple execution modes:
 
 #### WATER_PUMP Modes
+
 - **NORMAL** - Standard operation (SUCCESS or ERROR based on error flag)
 - **ERROR1** - Error before INITIATED phase
 - **ERROR2** - Error after INITIATED phase (includes data_stream)
@@ -283,6 +336,7 @@ Both WATER_PUMP and WATER_GATE support multiple execution modes:
 - **DISCARDED** - Immediate rejection
 
 #### WATER_GATE Modes
+
 - **NORMAL** - Standard operation with ACKNOWLEDGE loop
 - **ERROR1** - Error before INITIATED
 - **ERROR2** - Error after INITIATED, before ACKNOWLEDGE loop
@@ -307,7 +361,31 @@ See [COMMAND-WATER-PUMP-LOGIC.md](COMMAND-WATER-PUMP-LOGIC.md) and [COMMAND-WATE
 
 ## Architecture
 
-### Data Flow
+### Data Flow (Docker/Shared Volume)
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  Configuration Management (Web UI Container)            │
+└─────────────────────────────────────────────────────────┘
+  Web UI (Laravel + SQLite)
+         ↓
+  Export to /shared-data/managed_config.json
+         ↓
+  Trigger Reload via API (http://nodered:1880/inject/...)
+         ↓
+┌─────────────────────────────────────────────────────────┐
+│  Node-RED Simulator (Node-RED Container)                │
+└─────────────────────────────────────────────────────────┘
+  Receive Reload Trigger
+         ↓
+  Read /shared-data/managed_config.json
+         ↓
+  Update Flow Configuration (Runtime)
+         ↓
+  Simulation Runs
+```
+
+### Legacy Data Flow (Local)
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -404,11 +482,13 @@ Stations and devices are configured in `managed_config.json`:
 Each device has context variables to control behavior:
 
 **Water Pump Variables:**
+
 - `prev_{SERIAL}_MODE` - Execution mode (NORMAL, ERROR1, TIMEOUT1, etc.)
 - `prev_{SERIAL}_ERROR` - Error flag (0 or 1)
 - `prev_{SERIAL}_STATUS_PUMP_ON` - Current pump state (0=OFF, 1=ON)
 
 **Water Gate Variables:**
+
 - `prev_{SERIAL}_MODE` - Execution mode
 - `prev_{SERIAL}_ERROR` - Error flag
 - `prev_{SERIAL}_SENSOR_DOOR_LEVEL` - Current gate position (cm)
@@ -418,6 +498,7 @@ Each device has context variables to control behavior:
 - `prev_{SERIAL}_STATUS_FULLY_CLOSE` - Fully closed indicator (0 or 1)
 
 Example:
+
 ```javascript
 flow.set("prev_STATION999-001-WATERPUMP_MODE", "NORMAL");
 flow.set("prev_STATION999-001-WATERPUMP_ERROR", 0);
@@ -432,14 +513,30 @@ php artisan seed:from-files --force
 
 This extracts configuration from `functions/*.js` files and imports into the database.
 
-### Export to Node-RED
+### Export to Node-RED (Docker/Production)
+
+The new deployment flow is fully automated:
+
+1. **Export**: Web UI saves configuration to `managed_config.json` (shared volume)
+2. **Trigger**: Web UI calls Node-RED API (`/inject/84ad8867bab8e680`)
+3. **Reload**: Node-RED re-reads the configuration file and updates runtime
+
+**Manual Trigger (if needed):**
+
+```bash
+curl -X POST http://localhost:1880/inject/84ad8867bab8e680
+```
+
+### Export to Node-RED (Legacy/Local)
 
 Use the Web UI:
+
 1. Click "Deploy to Node-RED" button
 2. Review deployment logs
 3. Import updated flow into Node-RED
 
 Or use command line:
+
 ```bash
 cd web-ui
 php artisan deploy:export
@@ -454,6 +551,7 @@ php artisan deploy:export
 **Modes:** NORMAL, ERROR1/ERROR2, TIMEOUT1/TIMEOUT2, INTERRUPT1/INTERRUPT2, DISCARDED
 
 **Timing (3-second intervals):**
+
 1. **Phase 1**: 1-3 KEEPALIVE messages (0s, 3s, 6s)
 2. **INITIATED**: After Phase 1 + 3s
 3. **Phase 2**: 1-3 KEEPALIVE messages (every 3s)
@@ -461,6 +559,7 @@ php artisan deploy:export
 5. **Final Status**: Phase2End + 3s (SUCCESS/ERROR/INTERRUPT/TIMEOUT)
 
 **Example Timeline (2 KEEPALIVEs per phase):**
+
 ```
 t=0s    : Command received
 t=0s    : KEEPALIVE (Phase 1, #1)
@@ -477,6 +576,7 @@ t=18s   : SUCCESS/ERROR
 **ACKNOWLEDGE Loop:** Progressive gate movement simulation
 
 **Example (50cm → 75cm):**
+
 ```
 t=0s    : KEEPALIVE #1
 t=3s    : KEEPALIVE #2
@@ -491,6 +591,7 @@ t=30s   : SUCCESS
 ```
 
 For detailed command logic, see:
+
 - [COMMAND-WATER-PUMP-LOGIC.md](COMMAND-WATER-PUMP-LOGIC.md)
 - [COMMAND-WATER-GATE-LOGIC.md](COMMAND-WATER-GATE-LOGIC.md)
 
@@ -499,6 +600,7 @@ For detailed command logic, see:
 ## MQTT Topics
 
 ### Data Stream Topics
+
 ```
 data_stream/{station_id}/measurement_device/water_level
 data_stream/{station_id}/measurement_device/rainfall
@@ -511,6 +613,7 @@ data_stream/{station_id}/trash_conveyor
 ```
 
 ### Command Topics
+
 ```
 data_command/{station_id}/water_pump
 data_command/{station_id}/water_gate
@@ -519,6 +622,7 @@ data_command/{station_id}/trash_conveyor
 ```
 
 ### Acknowledgment Topics
+
 ```
 data_ack/{station_id}/water_pump
 data_ack/{station_id}/water_gate
@@ -626,9 +730,17 @@ Group: 8a87f018aeb67d26 - "Recive \"data_command\" & Return \"data_ack\""
 
 ### Workflow Options
 
-#### Option 1: Use Web UI (Recommended)
+#### Option 1: Docker Development (Recommended)
+
+1. **Start Services**: `docker compose up --build`
+2. **Web UI**: Make changes at http://localhost:8001
+3. **Deploy**: Click "Deploy" in Web UI -> Updates Node-RED automatically
+4. **Node-RED**: View changes at http://localhost:1880
+
+#### Option 2: Local Web UI (Legacy)
 
 1. Start the Web UI server:
+
    ```bash
    cd web-ui
    php artisan serve --port=8001
@@ -647,6 +759,7 @@ Group: 8a87f018aeb67d26 - "Recive \"data_command\" & Return \"data_ack\""
 1. Edit function files in `functions/` directory
 
 2. Run sync script:
+
    ```bash
    npm run sync
    ```
@@ -664,6 +777,7 @@ python3 scripts/update_both_flows.py
 ```
 
 Then reload Node-RED flows:
+
 ```bash
 curl -X POST http://127.0.0.1:1880/flows \
   -H "Content-Type: application/json" \
@@ -689,17 +803,20 @@ See [TESTING.md](TESTING.md) for comprehensive testing procedures.
 ## Documentation
 
 ### Core Documentation
+
 - **[README.md](README.md)** (this file) - Project overview and quick start
 - **[CHANGELOG.md](CHANGELOG.md)** - Complete version history and release notes
 - **[TESTING.md](TESTING.md)** - Comprehensive testing guide with test cases
 
 ### Command Logic Documentation
+
 - **[COMMAND-WATER-PUMP-LOGIC.md](docs/specs/COMMAND-WATER-PUMP-LOGIC.md)** - Water pump command behavior and scenarios
 - **[COMMAND-WATER-GATE-LOGIC.md](docs/specs/COMMAND-WATER-GATE-LOGIC.md)** - Water gate command behavior and scenarios
 - **[COMMAND-TRASH-SCREEN-LOGIC.md](docs/specs/COMMAND-TRASH-SCREEN-LOGIC.md)** - Trash screen command behavior and scenarios
 - **[COMMAND-TRASH-CONVEYOR-LOGIC.md](docs/specs/COMMAND-TRASH-CONVEYOR-LOGIC.md)** - Trash conveyor command behavior and scenarios
 
 ### Web UI Documentation
+
 - **[web-ui/README.md](web-ui/)** - Laravel web interface documentation
 
 ---
@@ -723,13 +840,14 @@ All messages include `_debug_execution_id` for tracking:
 
 ### Common Issues
 
-#### Ghost Messages (INITIATED/SUCCESS without _debug_execution_id)
+#### Ghost Messages (INITIATED/SUCCESS without \_debug_execution_id)
 
 **Symptom:** Messages appear without debug ID, often 10-20 seconds after command
 
 **Cause:** Multiple Node-RED instances listening to same MQTT broker
 
 **Solution:**
+
 1. Check for other Node-RED instances: `ps aux | grep node-red`
 2. Disable production flows during development
 3. Use station filtering in production code
@@ -741,6 +859,7 @@ All messages include `_debug_execution_id` for tracking:
 **Cause:** setTimeout timers persist in Node.js event loop
 
 **Solution:**
+
 1. Completely restart Node-RED process
 2. Or wait for all timers to expire (~30 seconds)
 
@@ -795,15 +914,18 @@ php artisan serve --port=8001
 ```
 
 Or use this one-liner:
+
 ```bash
 lsof -ti:8001 | xargs kill -9 && cd web-ui && php artisan cache:clear && php artisan config:clear && php artisan route:clear && php artisan view:clear && php artisan serve --port=8001
 ```
 
 ### Sync Fails with "Node ID not found"
+
 - Check that header comments in `.js` files are intact
 - Verify Node IDs match in `function-mapping.json`
 
 ### Changes Don't Appear in Node-RED
+
 - Run sync script: `npm run sync`
 - Re-import `simulator_flow.json`
 - Redeploy the flow
@@ -852,6 +974,7 @@ git remote add origin https://git.rpro.digitalsmart.city/grandline/rpro/simulato
 ### Versioning Scheme
 
 This project uses [Semantic Versioning](https://semver.org/):
+
 - **vA.B.C** format
 - **C** (Patch): Bug fixes, increment C (e.g., v4.2.0 → v4.2.1)
 - **B** (Minor): New features, backward compatible (e.g., v4.2.5 → v4.3.0)
@@ -866,15 +989,16 @@ This project uses [Semantic Versioning](https://semver.org/):
 Add filtering to prevent processing commands for other stations:
 
 ```javascript
-const assignedStations = ['STATION001', 'STATION002'];
+const assignedStations = ["STATION001", "STATION002"];
 if (!assignedStations.includes(msg.payload.stationCode.toUpperCase())) {
-    return null;
+  return null;
 }
 ```
 
 ### 2. Separate MQTT Brokers
 
 Use different brokers for dev/prod:
+
 - Development: `dev.rpro.digitalsmart.city`
 - Production: `prod.rpro.digitalsmart.city`
 
@@ -883,9 +1007,9 @@ Use different brokers for dev/prod:
 Always return null after handling modes:
 
 ```javascript
-if (mode === 'DISCARDED') {
-    sendAck('DISCARDED', executionId);
-    return null; // IMPORTANT!
+if (mode === "DISCARDED") {
+  sendAck("DISCARDED", executionId);
+  return null; // IMPORTANT!
 }
 ```
 
@@ -909,6 +1033,7 @@ The duplicate command prevention feature prevents re-processing of commands by m
 2. **MQTT Retained Messages:** Old commands re-delivered after NodeRED restart
 
 **Key Features:**
+
 - ✅ Silent duplicate rejection (no `data_ack` sent)
 - ✅ 7-day TTL for completed commands
 - ✅ Automatic daily cleanup
@@ -918,10 +1043,12 @@ The duplicate command prevention feature prevents re-processing of commands by m
 ### Implementation
 
 **New Components:**
+
 - `functions/command-registry-helper.js` - Shared registry functions
 - `functions/command-registry-cleanup.js` - Daily cleanup function
 
 **Updated Components:**
+
 - `command-water-pump.js` (v4.6)
 - `command-water-gate.js` (v4.3)
 - `command-trash-screen.js` (v1.2)
@@ -979,25 +1106,33 @@ Click "Deploy" in Node-RED UI
 ### Verification
 
 #### Test 1: Registry Helper Loaded
+
 Send any command and check logs for:
+
 ```
 [REGISTER] Command abc-123 for STATION999-001-WATERPUMP (execId: abc-123_1699012345678)
 ```
 
 #### Test 2: Duplicate Detection
+
 Send same command twice rapidly, check for:
+
 ```
 [DUPLICATE IGNORED] Command abc-123 for STATION999-001-WATERPUMP still in progress (age: 2s)
 ```
 
 #### Test 3: Completion Tracking
+
 Wait for command to complete, check for:
+
 ```
 [COMPLETE] Command abc-123 for STATION999-001-WATERPUMP finished with SUCCESS (duration: 18s) - will be kept for 7 days
 ```
 
 #### Test 4: Cleanup
+
 Trigger inject node, check for:
+
 ```
 === Command Registry Cleanup ===
 Cleaned: 0 expired commands
@@ -1010,11 +1145,13 @@ Completed (kept): 5 commands
 #### Adjust TTL (Default: 7 days)
 
 Edit `functions/command-registry-helper.js`:
+
 ```javascript
 const COMMAND_REGISTRY_TTL = 7 * 24 * 60 * 60 * 1000; // Change as needed
 ```
 
 Options:
+
 - 3 days: `3 * 24 * 60 * 60 * 1000`
 - 14 days: `14 * 24 * 60 * 60 * 1000`
 - 30 days: `30 * 24 * 60 * 60 * 1000`
@@ -1022,6 +1159,7 @@ Options:
 #### Adjust Cleanup Frequency
 
 Edit inject node:
+
 - Every 12 hours: `43200` seconds
 - Every 6 hours: `21600` seconds
 - Weekly: `604800` seconds
@@ -1029,6 +1167,7 @@ Edit inject node:
 #### Enable Debug Logs
 
 Set `const DEBUG = true;` in:
+
 - `command-registry-helper.js`
 - All command handler files
 
@@ -1039,6 +1178,7 @@ Set `const DEBUG = true;` in:
 **Symptoms:** Commands execute multiple times
 
 **Solutions:**
+
 1. Verify helper node exists before "Switch by Measurement"
 2. Check Node-RED logs for startup errors
 3. Restart Node-RED
@@ -1048,6 +1188,7 @@ Set `const DEBUG = true;` in:
 **Symptoms:** Memory usage increasing
 
 **Solutions:**
+
 1. Verify cleanup inject node is triggering
 2. Manually trigger cleanup
 3. Reduce TTL value
@@ -1057,24 +1198,27 @@ Set `const DEBUG = true;` in:
 
 ```javascript
 // In a function node:
-flow.set('_command_registry', {});
+flow.set("_command_registry", {});
 return msg;
 ```
 
 ### Monitoring
 
 View registry contents with a function node:
+
 ```javascript
-const registry = flow.get('_command_registry') || {};
+const registry = flow.get("_command_registry") || {};
 return { payload: registry };
 ```
 
 **Normal Stats:**
+
 - In-progress: 0-10 commands
 - Completed: Varies (cleaned after TTL)
 - Devices: Number of unique devices
 
 **Red Flags:**
+
 - In-progress > 50: Possible stuck commands
 - Completed > 1000: Cleanup not running or TTL too long
 
@@ -1114,6 +1258,7 @@ See [CHANGELOG.md](CHANGELOG.md) for detailed version history and release notes.
 **Current Version:** v4.2.0 (2025-10-31)
 
 **Recent Changes:**
+
 - v4.2.0: Complete ERROR mode suite and auto-trigger feature for WATER_GATE
 - v4.1.0: ACKNOWLEDGE loop and multi-checkpoint validation for WATER_GATE
 - v4.0.0: Enhanced ERROR1/ERROR2 and TIMEOUT1/TIMEOUT2 modes for WATER_PUMP
@@ -1137,6 +1282,7 @@ Internal development tool - Not for public distribution
 ## Support
 
 For issues, questions, or contributions:
+
 - Check comprehensive documentation in linked files
 - Review testing procedures in [TESTING.md](TESTING.md)
 - Consult command logic documentation for behavior details
