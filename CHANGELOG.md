@@ -11,9 +11,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.12] - 2026-01-25
+
+### Added
+
+- **Docker Containerization**
+  - Complete Docker support with `docker-compose.yml`
+  - Services: `nodered` (Simulator) and `webui` (Laravel Controller)
+  - Shared volume `shared-data` for runtime configuration exchange
+  - Production-ready container builds for both services
+
+- **Deployment Infrastructure**
+  - New API config reload: `POST /deploy/reload` triggers Node-RED to re-read configuration
+  - Runtime configuration loading: Node-RED reads `managed_config.json` directly from shared volume
+  - Eliminated static JS file generation for configurations - simpler and more robust
+
+### Documentation
+
+- Updated `README.md` with Docker instructions and UI roadmap
+
+---
+
 ## [4.10 / 4.8 / 1.4] - 2025-11-28
 
 ### Fixed
+
 - **Timestamp Bug in All Command Handlers**
   - Fixed `timestamp` field in ACK messages to reflect actual send time instead of schedule time
   - Previously, timestamps were captured when `sendAck()` was called (schedule time)
@@ -25,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **After:** KEEPALIVE at t+0s: `timestamp: 1764305915520`, INITIATED at t+6s: `timestamp: 1764305921520` (correct 6000ms difference)
 
 ### Changed
+
 - **Command WATER_GATE**
   - Version: v4.9-ABORT-ENHANCED-2025-11-28 → v4.10-TIMESTAMP-FIX-2025-11-28
   - Lines 94-183: Refactored `sendAck()` to use factory pattern for ACK object creation
@@ -49,50 +72,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Technical Details
 
 **Implementation Pattern:**
+
 ```javascript
 // BEFORE (timestamp at schedule time):
 function sendAck(status, delayMs, execId) {
-    const ack = {
-        timestamp: Date.now(),  // ❌ Set when function called
-        // ... other fields
-    };
-    setTimeout(() => {
-        node.send([ackMsg, null]);  // Sent later
-    }, delayMs);
+  const ack = {
+    timestamp: Date.now(), // ❌ Set when function called
+    // ... other fields
+  };
+  setTimeout(() => {
+    node.send([ackMsg, null]); // Sent later
+  }, delayMs);
 }
 
 // AFTER (timestamp at send time):
 function sendAck(status, delayMs, execId) {
-    const createAck = () => ({
-        timestamp: Date.now(),  // ✓ Set when message sent
-        // ... other fields
-    });
-    setTimeout(() => {
-        const ack = createAck();  // ✓ Create at send time
-        const ackMsg = { payload: ack };
-        node.send([ackMsg, null]);
-    }, delayMs);
+  const createAck = () => ({
+    timestamp: Date.now(), // ✓ Set when message sent
+    // ... other fields
+  });
+  setTimeout(() => {
+    const ack = createAck(); // ✓ Create at send time
+    const ackMsg = { payload: ack };
+    node.send([ackMsg, null]);
+  }, delayMs);
 }
 ```
 
 **Flow Context Timing (WATER_GATE only):**
+
 - Gate sensor values (door_level, fully_open, fully_close) now read inside setTimeout
 - Ensures ACK reflects actual gate position when message sent, not when scheduled
 - Critical for ACKNOWLEDGE loop progression tracking
 
 **Backward Compatibility:**
+
 - ✓ Fully backward compatible
 - No changes to message structure or command processing logic
 - Applications reading `timestamp` field now receive accurate values
 - No impact on existing test suites
 
 **Root Cause:**
+
 - JavaScript closures captured ACK object reference at schedule time
 - `Date.now()` executed during `sendAck()` initialization
 - Delayed messages (setTimeout) sent with stale timestamps
 - Applications unable to track actual message delivery times
 
 **Benefits:**
+
 - Accurate message timing for application-side logging
 - Enables proper latency measurement
 - Correct temporal ordering in MQTT message streams
@@ -103,6 +131,7 @@ function sendAck(status, delayMs, execId) {
 ## [4.5.1] - 2025-11-22
 
 ### Fixed
+
 - **Command WATER_GATE - Abort Feature Race Conditions**
   - Fixed registry completion tracking to mark commands complete immediately, not after setTimeout delay
   - Added early ABORT detection in ACKNOWLEDGE loop before scheduling timers
@@ -111,6 +140,7 @@ function sendAck(status, delayMs, execId) {
   - Fixed timing issue where ABORT sent before main command registry completion could fail incorrectly
 
 ### Added
+
 - **Test Infrastructure Improvements**
   - New comprehensive abort test suite (`scripts/test-abort-feature.sh`)
   - Event-driven test waits instead of hard-coded sleep delays
@@ -124,6 +154,7 @@ function sendAck(status, delayMs, execId) {
     - Test E: Duplicate Commands (Same ID rejection)
 
 ### Changed
+
 - **Command WATER_GATE**
   - Version: v4.3-DUPLICATE-PREVENTION-2025-11-13 → v4.5-ABORT-RACE-FIX-2025-11-22
   - Line 131-150: Moved `completeRegistry()` call to execute immediately after final status determination
@@ -134,6 +165,7 @@ function sendAck(status, delayMs, execId) {
 ### Technical Details
 
 **Race Condition Fix:**
+
 ```javascript
 // BEFORE (Race condition):
 setTimeout(() => {
@@ -148,16 +180,19 @@ setTimeout(() => {
 ```
 
 **Early ABORT Detection:**
+
 - ACKNOWLEDGE loop now checks for ABORT mode before scheduling next timer
 - Prevents unnecessary timer creation when command already aborted
 - Reduces timing-dependent race conditions
 
 **ABORT Handler Improvements:**
+
 - Registry completion check before searching for active commands
 - Excludes ABORT command itself from active command search
 - Better error messages distinguish between "no active command" vs "already completed"
 
 **Test Results:**
+
 - All 5 test scenarios passing consistently
 - Total runtime: ~60 seconds for complete test suite
 - Zero timing-dependent failures
@@ -168,6 +203,7 @@ setTimeout(() => {
 ## [4.5.0] - 2025-11-13
 
 ### Added
+
 - **Duplicate Command Prevention System**
   - New `command-registry-helper.js` (v1.1-TTL-PERSISTENT-2025-11-13)
     - Three global functions: `cmd_isCommandProcessed()`, `cmd_addCommandRegistry()`, `cmd_completeCommandRegistry()`
@@ -192,6 +228,7 @@ setTimeout(() => {
     - Expands group height to accommodate new nodes
 
 ### Changed
+
 - **Command Handlers - Duplicate Prevention Integration**
   - `command-water-pump.js`: v4.5-EXPLICIT-ERROR2-MODE-2025-11-05 → v4.6-DUPLICATE-PREVENTION-2025-11-13
     - Added duplicate detection check at command start (lines ~180-193)
@@ -223,6 +260,7 @@ setTimeout(() => {
   - Added global version registration for observability
 
 ### Documentation
+
 - Updated `README.md` to version 4.5.0
   - Added comprehensive "What's New in v4.5" section
   - Updated all component versions
@@ -236,6 +274,7 @@ setTimeout(() => {
 ### Technical Details
 
 **Registry Data Structure:**
+
 ```javascript
 // Stored in flow context: _command_registry
 {
@@ -251,11 +290,13 @@ setTimeout(() => {
 ```
 
 **Memory Usage Estimate:**
+
 - ~200 bytes per command entry
 - 1000 commands/day × 7 days = ~1.4 MB (negligible for modern systems)
 - Automatic cleanup prevents unbounded growth
 
 **Design Decisions:**
+
 - Silent rejection (no ACK) prevents duplicate acknowledgments
 - 7-day TTL balances memory usage with MQTT retained message protection
 - Optional integration (graceful degradation) ensures zero breaking changes
@@ -266,12 +307,14 @@ setTimeout(() => {
 ## [4.4.1] - 2025-11-12
 
 ### Fixed
+
 - **Web UI Deploy Controller**
   - Fixed deployment script path in `DeployController.php` (line 92)
   - Corrected path from `sync-functions.js` to `scripts/sync-functions.js`
   - Ensures proper execution of function synchronization during deployment from Web UI
 
 ### Changed
+
 - **Configuration Management**
   - Updated station configuration from "station888" to "teststation001"
   - Reformatted station configuration JSON structure for improved readability
@@ -282,6 +325,7 @@ setTimeout(() => {
   - Removed TRASH_SCREEN_v1 template from `devices-template.js` (moved to `managed_config.json`)
 
 ### Added
+
 - **Configuration Export**
   - Generated `managed_config.json` from Laravel Web UI deployment feature
   - Contains complete station and device template definitions
@@ -297,9 +341,11 @@ setTimeout(() => {
   - Follows standard configuration format with device templates and station devices
 
 ### Database
+
 - Updated SQLite database (`web-ui/database/database.sqlite`) with new station configurations
 
 ### Documentation
+
 - Updated `CLAUDE.md` to version 4.4.1
 - Updated `CHANGELOG.md` with v4.4.1 release notes
 
@@ -308,6 +354,7 @@ setTimeout(() => {
 ## [4.3.0] - 2025-11-03
 
 ### Fixed
+
 - **Function Mapping Corrections**
   - Fixed group IDs in `function-mapping.json` for TRASH_SCREEN and TRASH_CONVEYOR functions
   - Corrected simulate-trash-screen.js: group `0d9b6b916e3f127c` → `a6d6bcba881f179b`
@@ -319,6 +366,7 @@ setTimeout(() => {
   - Alphabetized all entries for better maintainability
 
 ### Documentation
+
 - **Enhanced README.md**
   - Added comprehensive "Function Code Sync Flow" diagram showing npm run sync workflow
   - Documented the relationship between function files, function-mapping.json, and flows.json
@@ -347,6 +395,7 @@ setTimeout(() => {
 **Version:** v4.2-AUTO-TRIGGER-2025-10-31
 
 #### Complete ERROR Mode Suite
+
 - **ERROR1** - Error before INITIATED phase
   - Sequence: KEEPALIVE → KEEPALIVE → ERROR (at 9s)
   - No INITIATED message
@@ -363,6 +412,7 @@ setTimeout(() => {
   - Gate stops at partial position
 
 #### Auto-Trigger Feature
+
 - **Automatic gate movement on target change**
   - Monitors `{ctxPrefix}_SENSOR_TARGET_DOOR_LEVEL` changes
   - Automatically initiates ACKNOWLEDGE loop when target differs from current position
@@ -370,6 +420,7 @@ setTimeout(() => {
   - Useful for continuous gate position tracking
 
 #### Enhanced Validation
+
 - **Multi-checkpoint validation** at:
   1. **Pre-INITIATED checkpoint** - Validates before entering main flow
   2. **ACKNOWLEDGE loop start** - Validates before starting movement
@@ -381,6 +432,7 @@ setTimeout(() => {
   - DISCARDED (immediate rejection)
 
 #### Improved Debugging
+
 - `_debug_execution_id` in all acknowledgment messages
 - Detailed logging at each validation checkpoint
 - Clear execution path tracking through debug logs
@@ -396,6 +448,7 @@ setTimeout(() => {
 **Version:** v4.1-ACKNOWLEDGE-LOOP-2025-10-29
 
 #### ACKNOWLEDGE Loop Implementation
+
 - **Progressive gate movement simulation**
   - Simulates realistic gate movement from current to target position
   - Movement increments: 5cm per ACKNOWLEDGE message
@@ -403,6 +456,7 @@ setTimeout(() => {
   - Continues until gate reaches target position
 
 #### Example Timeline (50cm → 75cm)
+
 ```
 t=0s    : KEEPALIVE #1
 t=3s    : KEEPALIVE #2
@@ -417,6 +471,7 @@ t=30s   : SUCCESS
 ```
 
 #### Multi-Checkpoint Validation
+
 - **Pre-execution validation:**
   - Station configuration check
   - Device existence verification
@@ -428,6 +483,7 @@ t=30s   : SUCCESS
   - MODE check at each ACKNOWLEDGE iteration
 
 #### State Management
+
 - **Enhanced flow context variables:**
   - `{ctxPrefix}_SENSOR_DOOR_LEVEL` - Current position
   - `{ctxPrefix}_SENSOR_TARGET_DOOR_LEVEL` - Target position
@@ -447,6 +503,7 @@ t=30s   : SUCCESS
 **Version:** v4.4-ERROR-TIMEOUT-MODES-2025-10-29
 
 #### Enhanced Error Modes
+
 - **ERROR1** - Error before INITIATED phase
   - Sequence: KEEPALIVE → KEEPALIVE → ERROR (at 9s)
   - No INITIATED message
@@ -460,6 +517,7 @@ t=30s   : SUCCESS
   - Full execution flow until final status
 
 #### Enhanced Timeout Modes
+
 - **TIMEOUT1** - Timeout before INITIATED phase
   - Sequence: KEEPALIVE → KEEPALIVE → TIMEOUT (at 9s)
   - Similar to ERROR1 but different status
@@ -471,6 +529,7 @@ t=30s   : SUCCESS
   - Aborts before state change
 
 #### Timing Improvements
+
 - **Refined execution sequence:**
   1. Phase 1: Random 1-3 KEEPALIVE messages (3s intervals)
   2. INITIATED: After Phase 1 + 3s
@@ -479,7 +538,9 @@ t=30s   : SUCCESS
   5. **Final status**: Phase2End + 3s
 
 #### Mode Coverage
+
 Complete mode matrix:
+
 - ✅ NORMAL (SUCCESS path with error=0)
 - ✅ NORMAL (ERROR path with error=1)
 - ✅ ERROR1 (before INITIATED)
@@ -497,6 +558,7 @@ Complete mode matrix:
 ## [4.0.0] - 2025-10-27
 
 ### Added
+
 - **Comprehensive Documentation**
   - Created `COMMAND-WATER-PUMP-LOGIC.md` - Complete logic documentation with all modes
   - Created `COMMAND-WATER-GATE-LOGIC.md` - Water gate command logic reference
@@ -522,6 +584,7 @@ Complete mode matrix:
     - `testing-water-quality.js`
 
 ### Changed
+
 - **Updated flow.json**
   - Synchronized with latest function code
   - Updated all function nodes with new implementations
@@ -531,6 +594,7 @@ Complete mode matrix:
 ## [3.0.0] - 2025-10-27 (Earlier same day)
 
 ### Fixed
+
 - **Critical Bug: Device Lookup in `triggerDataStreamPublish()`**
   - Fixed `commuId` extraction from serial number
   - **Before:** Used `serialParts[2]` which extracted only `"WATERPUMP"` from `"STATION888-001-WATERPUMP"`
@@ -546,6 +610,7 @@ Complete mode matrix:
   - **File:** `functions/command-water-pump.js` lines 232-290
 
 ### Changed
+
 - **Enhanced Debug Logging**
   - Added `execId` parameter to `triggerDataStreamPublish()` function
   - All debug messages now include execution ID for better tracking
@@ -558,12 +623,14 @@ Complete mode matrix:
   - Updated to `v4.2-STREAM-BEFORE-ACK-2025-10-27`
 
 ### Added
+
 - **Git Infrastructure**
   - Created `.gitignore` for Node-RED/Node.js project
   - Excludes: node_modules, runtime configs, backups, IDE files, sensitive data
   - First git commit and version tag (v4.2.0)
 
 ### Timeline
+
 - **Phase 1 (Morning):** Discovered `data_stream` was not being triggered
 - **Phase 2 (Afternoon):** Found commuId parsing bug causing device lookup failure
 - **Phase 3 (Afternoon):** Fixed commuId extraction with `slice(1).join('-')`
@@ -575,13 +642,16 @@ Complete mode matrix:
 ## [2.0.0] - 2024-10-24 - Major Debugging Session & Code Improvements
 
 ### Issues Discovered
+
 1. **Ghost MQTT Messages Problem**
    - INITIATED and SUCCESS messages appearing without `_debug_execution_id`
    - Messages appeared 10-20 seconds after command execution
    - Initial hypothesis: Old setTimeout timers from previous code versions
 
 ### Root Cause Analysis
+
 After extensive investigation, discovered the real issue:
+
 - **Multiple NodeRED instances** listening to the same MQTT broker (`dev.rpro.digitalsmart.city`)
 - Production NodeRED flow was ALSO receiving commands meant for development
 - Production code had issues:
@@ -591,12 +661,15 @@ After extensive investigation, discovered the real issue:
   - Processing commands for all stations (no filtering)
 
 ### Solution
+
 Disabled the production NodeRED flow node → Ghost messages disappeared!
 
 ### Code Improvements
 
 #### Command WATER_PUMP (v4.0-WITH-SETTIMEOUT-3SEC-2024-10-24)
+
 **Changes:**
+
 - ✅ Restored setTimeout with 3-second intervals for realistic simulation
 - ✅ Added `_debug_execution_id` to ALL messages for tracking
 - ✅ Proper mode handling with early returns
@@ -611,7 +684,9 @@ Disabled the production NodeRED flow node → Ghost messages disappeared!
 **File:** `functions/command-water-pump.js`
 
 #### Command WATER_GATE (v3.0-NO-SETTIMEOUT-2024-10-24)
+
 **Changes:**
+
 - ✅ Removed all setTimeout calls (immediate message sending)
 - ✅ Added `_debug_execution_id` for tracking
 - ✅ Proper mode handling
@@ -638,19 +713,21 @@ Disabled the production NodeRED flow node → Ghost messages disappeared!
 ### Recommendations for Production
 
 1. **Add Station Filtering**
+
    ```javascript
    // Only process commands for assigned stations
-   const assignedStations = ['STATION001', 'STATION002'];
+   const assignedStations = ["STATION001", "STATION002"];
    if (!assignedStations.includes(msg.payload.stationCode.toUpperCase())) {
-       return null; // Ignore commands for other stations
+     return null; // Ignore commands for other stations
    }
    ```
 
 2. **Add return null After Mode Checks**
+
    ```javascript
-   if (mode === 'DISCARDED' || mode === 'INTERRUPT') {
-       sendAck(mode, 0, executionId);
-       return null; // CRITICAL: Stop processing
+   if (mode === "DISCARDED" || mode === "INTERRUPT") {
+     sendAck(mode, 0, executionId);
+     return null; // CRITICAL: Stop processing
    }
    ```
 
@@ -676,12 +753,14 @@ Disabled the production NodeRED flow node → Ghost messages disappeared!
 ### Testing Results
 
 ✅ **With production flow disabled:**
+
 - No ghost messages
 - All messages have `_debug_execution_id`
 - Proper timing (3-second intervals)
 - Correct mode handling (INTERRUPT1, DISCARDED, NORMAL, etc.)
 
 ❌ **With production flow enabled:**
+
 - Ghost INITIATED/SUCCESS messages appear
 - Messages lack `_debug_execution_id`
 - Wrong timing (20-second delays)
@@ -698,13 +777,14 @@ Disabled the production NodeRED flow node → Ghost messages disappeared!
 
 **TGIF! 🎉**
 
-*Problem solved through systematic debugging and collaboration!*
+_Problem solved through systematic debugging and collaboration!_
 
 ---
 
 ## [1.0.0] - 2025-06-20 - Initial Commit
 
 ### Added
+
 - Initial project structure
 - Basic Node-RED flow configuration
 - Core simulation functions
@@ -714,25 +794,26 @@ Disabled the production NodeRED flow node → Ghost messages disappeared!
 
 ## Version Summary
 
-| Version | Date | Key Features |
-|---------|------|--------------|
-| 4.5.1 | 2025-11-22 | WATER_GATE: Abort feature race condition fixes, comprehensive test suite |
-| 4.5.0 | 2025-11-13 | Duplicate command prevention system |
-| 4.4.1 | 2025-11-12 | Web UI deploy fixes, configuration updates |
-| 4.3.0 | 2025-11-03 | Function mapping corrections, documentation consolidation |
-| 4.2.0 | 2025-10-31 | WATER_GATE: Complete ERROR suite, auto-trigger, enhanced validation |
-| 4.1.0 | 2025-10-29 | WATER_GATE: ACKNOWLEDGE loop, progressive movement, multi-checkpoint validation |
-| 4.0.1 | 2025-10-29 | WATER_PUMP: ERROR1/ERROR2, TIMEOUT1/TIMEOUT2 modes |
-| 4.0.0 | 2025-10-27 | Comprehensive documentation, simulator functions |
-| 3.0.0 | 2025-10-27 | Critical bug fixes: device lookup, data_stream timing |
-| 2.0.0 | 2024-10-24 | Ghost messages debug, setTimeout restoration, _debug_execution_id |
-| 1.0.0 | 2025-06-20 | Initial commit |
+| Version | Date       | Key Features                                                                    |
+| ------- | ---------- | ------------------------------------------------------------------------------- |
+| 4.5.1   | 2025-11-22 | WATER_GATE: Abort feature race condition fixes, comprehensive test suite        |
+| 4.5.0   | 2025-11-13 | Duplicate command prevention system                                             |
+| 4.4.1   | 2025-11-12 | Web UI deploy fixes, configuration updates                                      |
+| 4.3.0   | 2025-11-03 | Function mapping corrections, documentation consolidation                       |
+| 4.2.0   | 2025-10-31 | WATER_GATE: Complete ERROR suite, auto-trigger, enhanced validation             |
+| 4.1.0   | 2025-10-29 | WATER_GATE: ACKNOWLEDGE loop, progressive movement, multi-checkpoint validation |
+| 4.0.1   | 2025-10-29 | WATER_PUMP: ERROR1/ERROR2, TIMEOUT1/TIMEOUT2 modes                              |
+| 4.0.0   | 2025-10-27 | Comprehensive documentation, simulator functions                                |
+| 3.0.0   | 2025-10-27 | Critical bug fixes: device lookup, data_stream timing                           |
+| 2.0.0   | 2024-10-24 | Ghost messages debug, setTimeout restoration, \_debug_execution_id              |
+| 1.0.0   | 2025-06-20 | Initial commit                                                                  |
 
 ---
 
 ## Component Version History
 
 ### Command WATER_GATE
+
 - **v4.5** (2025-11-22): Abort feature race condition fixes
 - **v4.3** (2025-11-13): Duplicate prevention integration
 - **v4.2** (2025-10-31): Complete ERROR suite, auto-trigger feature
@@ -740,6 +821,7 @@ Disabled the production NodeRED flow node → Ghost messages disappeared!
 - **v3.0** (2024-10-24): Immediate execution, debug tracking
 
 ### Command WATER_PUMP
+
 - **v4.6** (2025-11-13): Duplicate prevention integration
 - **v4.4** (2025-10-29): ERROR1/ERROR2, TIMEOUT1/TIMEOUT2 modes
 - **v4.2** (2025-10-27): data_stream timing fix, device lookup fix
