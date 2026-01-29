@@ -44,6 +44,7 @@
 const CONFIG_PATHS = [
     '/shared-data/managed_config.json',           // Docker shared volume (K8s/Docker persistent)
     '/data/config/managed_config.json',           // Alternative mount path
+    'config/managed_config.json',                 // Local project path (run from project root)
     '/data/config/managed_config.default.json'    // Bundled default file (Day 0 fallback)
 ];
 

@@ -77,7 +77,7 @@
         "x": 74,
         "y": 1639,
         "w": 672,
-        "h": 382
+        "h": 432
     },
     {
         "id": "1abddc0f8c6db1b1",
@@ -97,6 +97,77 @@
         "y": 1493,
         "w": 724,
         "h": 554
+    },
+    {
+        "id": "2c623168d979eed5",
+        "type": "group",
+        "z": "f25a754ea824d16d",
+        "name": "SIMULATE REALISTIC data_stream/xxx/xxx ",
+        "style": {
+            "label": true,
+            "label-position": "n",
+            "color": "#ff0000"
+        },
+        "nodes": [
+            "0d9b6b916e3f127c",
+            "981594ea65d05018"
+        ],
+        "x": 1508,
+        "y": 883,
+        "w": 724,
+        "h": 594
+    },
+    {
+        "id": "286ccbc7b3e57d5b",
+        "type": "group",
+        "z": "f25a754ea824d16d",
+        "name": "To INITIAL \"Global Utilities function\"",
+        "style": {
+            "label": true,
+            "fill": "#addb7b",
+            "color": "#000000",
+            "label-position": "n",
+            "stroke": "#92d04f",
+            "fill-opacity": "0.5"
+        },
+        "nodes": [
+            "b831f5905291766d",
+            "649e23c8a3a2e1e3",
+            "fdffcca84f1e83f3",
+            "a576d44e5de621e4"
+        ],
+        "x": 74,
+        "y": 1389,
+        "w": 672,
+        "h": 192
+    },
+    {
+        "id": "94692f37c89a5386",
+        "type": "group",
+        "z": "f25a754ea824d16d",
+        "name": "Pushlish payload to MQTT Server",
+        "style": {
+            "stroke": "#7fb7df",
+            "fill": "#bfdbef",
+            "label": true,
+            "label-position": "n",
+            "color": "#000000"
+        },
+        "nodes": [
+            "8b9802c687ad1912",
+            "3e1e5adffe08f98e",
+            "84456d0f5fcfc98b",
+            "761b3242d82933d3",
+            "3fe742f6cf2ab423",
+            "724386b8c30e0cca",
+            "d74449770e340be5",
+            "3f8c4247c66f8e1f",
+            "5c3d90fe039d97e1"
+        ],
+        "x": 2324,
+        "y": 1319,
+        "w": 952,
+        "h": 322
     },
     {
         "id": "3b467306537a1c49",
@@ -156,36 +227,15 @@
             "1f42d26df5a01e57",
             "f46b1a783d51f253",
             "969a0387a3fa9351",
-            "8c428d5eb64f7ae4",
-            "2675398879a6d028",
             "ab604cfdb5cd814e",
             "a6262e58c30f38c4",
             "e5d5f6c07452bbdb",
             "ebbd8d8984aeccf8"
         ],
         "x": 94,
-        "y": 939,
+        "y": 959,
         "w": 1282,
-        "h": 312
-    },
-    {
-        "id": "2c623168d979eed5",
-        "type": "group",
-        "z": "f25a754ea824d16d",
-        "name": "SIMULATE REALISTIC data_stream/xxx/xxx ",
-        "style": {
-            "label": true,
-            "label-position": "n",
-            "color": "#ff0000"
-        },
-        "nodes": [
-            "0d9b6b916e3f127c",
-            "981594ea65d05018"
-        ],
-        "x": 1508,
-        "y": 883,
-        "w": 724,
-        "h": 594
+        "h": 292
     },
     {
         "id": "0d9b6b916e3f127c",
@@ -240,58 +290,6 @@
         "h": 432
     },
     {
-        "id": "286ccbc7b3e57d5b",
-        "type": "group",
-        "z": "f25a754ea824d16d",
-        "name": "To INITIAL \"Global Utilities function\"",
-        "style": {
-            "label": true,
-            "fill": "#addb7b",
-            "color": "#000000",
-            "label-position": "n",
-            "stroke": "#92d04f",
-            "fill-opacity": "0.5"
-        },
-        "nodes": [
-            "b831f5905291766d",
-            "649e23c8a3a2e1e3",
-            "fdffcca84f1e83f3",
-            "a576d44e5de621e4"
-        ],
-        "x": 74,
-        "y": 1389,
-        "w": 672,
-        "h": 232
-    },
-    {
-        "id": "94692f37c89a5386",
-        "type": "group",
-        "z": "f25a754ea824d16d",
-        "name": "Pushlish payload to MQTT Server",
-        "style": {
-            "stroke": "#7fb7df",
-            "fill": "#bfdbef",
-            "label": true,
-            "label-position": "n",
-            "color": "#000000"
-        },
-        "nodes": [
-            "8b9802c687ad1912",
-            "3e1e5adffe08f98e",
-            "84456d0f5fcfc98b",
-            "761b3242d82933d3",
-            "3fe742f6cf2ab423",
-            "724386b8c30e0cca",
-            "d74449770e340be5",
-            "3f8c4247c66f8e1f",
-            "5c3d90fe039d97e1"
-        ],
-        "x": 2324,
-        "y": 1319,
-        "w": 952,
-        "h": 322
-    },
-    {
         "id": "a6d6bcba881f179b",
         "type": "group",
         "z": "f25a754ea824d16d",
@@ -320,6 +318,113 @@
         "y": 1519,
         "w": 272,
         "h": 502
+    },
+    {
+        "id": "df46bc9a798a0f3a",
+        "type": "mqtt-broker",
+        "name": "dev-cluster",
+        "broker": "dev.rpro.digitalsmart.city",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "84d1b05830e45123",
+        "type": "mqtt-broker",
+        "name": "dev-cluster",
+        "broker": "dev.rpro.digitalsmart.city",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 15,
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "4904f4b3a2297a48",
+        "type": "mqtt-broker",
+        "name": "rid-cluster",
+        "broker": "iot.rid.go.th",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "8485a0016a951f2f",
+        "type": "mqtt-broker",
+        "name": "dds-cluster",
+        "broker": "dds.rpro.digitalsmart.city",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
     },
     {
         "id": "31c15a5d5a3fa7ef",
@@ -439,8 +544,7 @@
         "y": 1000,
         "wires": [
             [
-                "ab604cfdb5cd814e",
-                "8c428d5eb64f7ae4"
+                "ab604cfdb5cd814e"
             ]
         ]
     },
@@ -481,8 +585,7 @@
         "y": 1080,
         "wires": [
             [
-                "1f42d26df5a01e57",
-                "2675398879a6d028"
+                "1f42d26df5a01e57"
             ],
             [
                 "f46b1a783d51f253"
@@ -676,12 +779,12 @@
         "g": "69bce6bf58a8a979",
         "name": "Start Simulation",
         "props": [],
-        "repeat": "",
+        "repeat": "14",
         "crontab": "",
-        "once": false,
+        "once": true,
         "onceDelay": "0.5",
         "topic": "",
-        "x": 970,
+        "x": 980,
         "y": 1430,
         "wires": [
             [
@@ -711,7 +814,6 @@
         "y": 1550,
         "wires": [
             [
-                "b94d52fd5bb5faee",
                 "e395888102d3f452"
             ],
             [
@@ -2005,113 +2107,6 @@
                 "3f8c4247c66f8e1f"
             ]
         ]
-    },
-    {
-        "id": "df46bc9a798a0f3a",
-        "type": "mqtt-broker",
-        "name": "dev-cluster",
-        "broker": "dev.rpro.digitalsmart.city",
-        "port": "1883",
-        "clientid": "",
-        "autoConnect": true,
-        "usetls": false,
-        "protocolVersion": "4",
-        "keepalive": "60",
-        "cleansession": true,
-        "birthTopic": "",
-        "birthQos": "0",
-        "birthPayload": "",
-        "birthMsg": {},
-        "closeTopic": "",
-        "closeQos": "0",
-        "closePayload": "",
-        "closeMsg": {},
-        "willTopic": "",
-        "willQos": "0",
-        "willPayload": "",
-        "willMsg": {},
-        "userProps": "",
-        "sessionExpiry": ""
-    },
-    {
-        "id": "84d1b05830e45123",
-        "type": "mqtt-broker",
-        "name": "dev-cluster",
-        "broker": "dev.rpro.digitalsmart.city",
-        "port": "1883",
-        "clientid": "",
-        "autoConnect": true,
-        "usetls": false,
-        "protocolVersion": 4,
-        "keepalive": 15,
-        "cleansession": true,
-        "birthTopic": "",
-        "birthQos": "0",
-        "birthPayload": "",
-        "birthMsg": {},
-        "closeTopic": "",
-        "closePayload": "",
-        "closeMsg": {},
-        "willTopic": "",
-        "willQos": "0",
-        "willPayload": "",
-        "willMsg": {},
-        "userProps": "",
-        "sessionExpiry": ""
-    },
-    {
-        "id": "4904f4b3a2297a48",
-        "type": "mqtt-broker",
-        "name": "rid-cluster",
-        "broker": "iot.rid.go.th",
-        "port": "1883",
-        "clientid": "",
-        "autoConnect": true,
-        "usetls": false,
-        "protocolVersion": "4",
-        "keepalive": "60",
-        "cleansession": true,
-        "birthTopic": "",
-        "birthQos": "0",
-        "birthPayload": "",
-        "birthMsg": {},
-        "closeTopic": "",
-        "closeQos": "0",
-        "closePayload": "",
-        "closeMsg": {},
-        "willTopic": "",
-        "willQos": "0",
-        "willPayload": "",
-        "willMsg": {},
-        "userProps": "",
-        "sessionExpiry": ""
-    },
-    {
-        "id": "8485a0016a951f2f",
-        "type": "mqtt-broker",
-        "name": "dds-cluster",
-        "broker": "dds.rpro.digitalsmart.city",
-        "port": "1883",
-        "clientid": "",
-        "autoConnect": true,
-        "usetls": false,
-        "protocolVersion": "4",
-        "keepalive": "60",
-        "cleansession": true,
-        "birthTopic": "",
-        "birthQos": "0",
-        "birthPayload": "",
-        "birthMsg": {},
-        "closeTopic": "",
-        "closeQos": "0",
-        "closePayload": "",
-        "closeMsg": {},
-        "willTopic": "",
-        "willQos": "0",
-        "willPayload": "",
-        "willMsg": {},
-        "userProps": "",
-        "sessionExpiry": ""
     },
     {
         "id": "fae20ec92f6ee980",
