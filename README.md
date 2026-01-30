@@ -1,7 +1,7 @@
 # Node-RED Water Management Simulator
 
-**Version:** 4.10
-**Last Updated:** November 28, 2025
+**Version:** 4.13
+**Last Updated:** January 30, 2026
 **Maintainer:** Development Team
 **Timezone:** GMT+7 (Asia/Bangkok)
 
@@ -48,11 +48,19 @@ A sophisticated water management system simulator that models real-world water i
 
 ---
 
-## What's New in v4.10
+## What's New in v4.13
 
-## What's New in v4.12
+### Latest Version: v4.13 (2026-01-30)
 
-### Latest Version: v4.12 (2026-01-25)
+**Local Environment Station Configuration**
+
+- Resolved issue where stations failed to load when running Node-RED locally
+- Updated `functions/stations-configuration.js` to search for `config/managed_config.json` in local project directory
+- Removed duplicate `flows/settings.js` which caused configuration conflicts
+
+### Previous Version: v4.12 (2026-01-25)
+
+### Version v4.12 (2026-01-25)
 
 **Docker Containerization**
 

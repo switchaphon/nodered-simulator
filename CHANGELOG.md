@@ -11,6 +11,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.13] - 2026-01-30
+
+### Fixed
+
+- **Local Environment Station Configuration**
+  - Resolved issue where stations failed to load when running Node-RED locally
+  - Updated `functions/stations-configuration.js` to search for `config/managed_config.json` in local project directory
+  - Removed duplicate `flows/settings.js` which caused configuration conflicts
+
+---
+
 ## [4.12] - 2026-01-25
 
 ### Added
