@@ -158,6 +158,24 @@ All command handlers include latest features:
    - **Node-RED Simulator**: http://localhost:1880
    - **Web UI Controller**: http://localhost:8001
 
+### Rebuilding & Fresh Start
+
+To fully delete images, rebuild, and redeploy (useful for refreshing the environment):
+
+```bash
+# Stop containers and remove images created by docker compose
+docker compose down --rmi all
+
+# Rebuild and start in detached mode
+docker compose up --build -d
+```
+
+**To also clear all persistent data** (database, flows, shared config):
+
+```bash
+docker compose down --rmi all -v
+```
+
 ### Local Development (Legacy)
 
 #### Prerequisites
