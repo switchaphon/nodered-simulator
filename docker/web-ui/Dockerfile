@@ -17,7 +17,8 @@ RUN apk add --no-cache \
     npm \
     nginx \
     supervisor \
-    icu-dev
+    icu-dev \
+    openssl
 
 # Install PHP extensions
 RUN docker-php-ext-install pdo pdo_sqlite zip gd bcmath pcntl intl
@@ -94,12 +95,13 @@ RUN mkdir -p /var/www/html/storage/logs \
     && mkdir -p /var/www/html/storage/framework/sessions \
     && mkdir -p /var/www/html/storage/framework/views \
     && mkdir -p /var/www/html/bootstrap/cache \
+    && mkdir -p /etc/nginx/ssl \
     && chown -R www-data:www-data /var/www/html \
     && chmod -R 775 /var/www/html/storage \
     && chmod -R 775 /var/www/html/bootstrap/cache
 
-# Expose port
-EXPOSE 80
+# Expose HTTPS port
+EXPOSE 443
 
 # Start with supervisor (manages nginx + php-fpm)
 ENTRYPOINT ["/entrypoint.sh"]

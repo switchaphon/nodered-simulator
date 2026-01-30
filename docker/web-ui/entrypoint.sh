@@ -6,6 +6,24 @@ echo "Timestamp: $(date -Iseconds)"
 
 SHARED_DATA="/shared-data"
 DB_PATH="/var/www/html/database/database.sqlite"
+SSL_DIR="/etc/nginx/ssl"
+SSL_CERT="$SSL_DIR/server.crt"
+SSL_KEY="$SSL_DIR/server.key"
+
+# Generate self-signed SSL certificate if not exists
+if [ ! -f "$SSL_CERT" ] || [ ! -f "$SSL_KEY" ]; then
+    echo "[INFO] Generating self-signed SSL certificate..."
+    mkdir -p "$SSL_DIR"
+    openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+        -keyout "$SSL_KEY" \
+        -out "$SSL_CERT" \
+        -subj "/C=TH/ST=Bangkok/L=Bangkok/O=Simulator/OU=WebUI/CN=localhost"
+    chmod 644 "$SSL_CERT"
+    chmod 600 "$SSL_KEY"
+    echo "[INFO] SSL certificate generated successfully"
+else
+    echo "[INFO] SSL certificate already exists"
+fi
 
 # Create shared data directory if needed and set permissions
 mkdir -p "$SHARED_DATA"

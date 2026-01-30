@@ -1,0 +1,62 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: document-0-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: document-0-app
+  template:
+    metadata:
+      labels:
+        app: document-0-app
+    spec:
+      hostname: document-0-app
+      containers:
+      - name: document-0-app
+        image: $REGISTRY_IMAGE_NAME:$REGISTRY_IMAGE_TAG
+        ports:
+        - name: app
+          containerPort: 3000
+        volumeMounts:
+        - name: localtime
+          mountPath: /etc/localtime
+          readOnly: true
+      volumes:
+      - name: localtime
+        hostPath:
+          path: /etc/localtime
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: document-0-app
+spec:
+  selector:
+    app: document-0-app
+  type: NodePort
+  ports:
+  - protocol: TCP
+    name: app
+    port: 3000
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: document-websecure-ingressroute
+  namespace: default
+spec:
+  entryPoints:
+  - websecure
+  routes:
+  - match: Host(`document.rpro.digitalsmart.city`)
+    kind: Rule
+    services:
+    - name: document-0-app
+      port: 3000
+    middlewares:
+    - name: basic-auth
+    - name: redirect-to-https
+  tls:
+    secretName: tls-secret

@@ -1,0 +1,183 @@
+stages:
+- deploy
+
+variables:
+  RUNNER_DOCKER_HOST_PWD: "/home/gitlab-runner/builds/$CI_RUNNER_SHORT_TOKEN/0/$CI_PROJECT_PATH"
+
+default:
+  tags:
+  - internal-server
+
+before_script:
+- find . -type f -exec sed -i "s|\$BASE_ENDPOINT_URL|${BASE_ENDPOINT_URL}|g" {} +
+- find . -type f -exec sed -i "s|\$REGISTRY_IMAGE_NAME|${REGISTRY_IMAGE_NAME}|g" {} +
+- find . -type f -exec sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" {} +
+
+# fundamental service
+deploy-edge:
+  stage: deploy
+  only:
+    refs:
+    - main
+    changes:
+    - edge/**/*
+  except:
+    changes:
+    - edge/**/*.md
+  variables:
+    TRAEFIK_LOG_DIR: "/mnt/data/edge/logs.d"
+  script:
+  - docker run --interactive --rm --env TRAEFIK_LOG_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $TRAEFIK_LOG_DIR"
+  - kubectl delete secret auth-secret || echo "there is no auth-secret"
+  - kubectl delete secret tls-secret || echo "there is no tls-secret"
+  - kubectl create secret tls tls-secret --cert=edge/ssl/cert.pem --key=edge/ssl/cert.key
+  - kubectl apply -f kubernetescrd/
+  - kubectl apply -f edge/
+  when: manual
+
+deploy-jenkins:
+  stage: deploy
+  only:
+    refs:
+    - main
+    changes:
+    - jenkins/**/*
+  except:
+    changes:
+    - jenkins/**/*.md
+  variables:
+    JENKINS_DATA_DIR: "/mnt/data/jenkins/db-data.d"
+  script:
+  - docker run --interactive --rm --env JENKINS_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $JENKINS_DATA_DIR"
+  - kubectl apply -f jenkins/
+  when: manual
+
+deploy-registry:
+  stage: deploy
+  only:
+    refs:
+    - main
+    changes:
+    - registry/**/*
+  except:
+    changes:
+    - registry/**/*.md
+  variables:
+    REGISTRY_DB_DIR: "/mnt/data/registry/data.d"
+  script:
+  - docker run --interactive --rm --env REGISTRY_DB_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $REGISTRY_DB_DIR"
+  - kubectl apply -f registry/
+  when: manual
+
+deploy-owa:
+  stage: deploy
+  only:
+    refs:
+    - main
+    changes:
+    - owa/**/*
+  except:
+    changes:
+    - owa/**/*.md
+  variables:
+    OWA_DATABASE_DATA_DIR: "/mnt/data/owa/db-data.d"
+  script:
+  - docker run --interactive --rm --env OWA_DATABASE_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $OWA_DATABASE_DATA_DIR && chown -R 1001:0 $OWA_DATABASE_DATA_DIR"
+  - kubectl apply -f owa/
+  when: manual
+
+deploy-sonarqube:
+  stage: deploy
+  only:
+    refs:
+    - main
+    changes:
+    - sonarqube/**/*
+  except:
+    changes:
+    - sonarqube/**/*.md
+  variables:
+    SONARQUBE_DATABASE_DIR: "/mnt/data/sonarqube/db"
+    SONARQUBE_DATABASE_DATA_DIR: "/mnt/data/sonarqube/db-data.d"
+  script:
+  - docker run --interactive --rm --env SONARQUBE_DATABASE_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $SONARQUBE_DATABASE_DIR"
+  - docker run --interactive --rm --env SONARQUBE_DATABASE_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $SONARQUBE_DATABASE_DATA_DIR"
+  - kubectl apply -f sonarqube/
+  when: manual
+
+deploy-zaproxy:
+  stage: deploy
+  only:
+    refs:
+    - main
+    changes:
+    - zaproxy/**/*
+  except:
+    changes:
+    - zaproxy/**/*.md
+  variables:
+    ZAPROXY_DATA_DIR: "/mnt/data/file/zap-report"
+  script:
+  - docker run --interactive --rm --env ZAPROXY_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $ZAPROXY_DATA_DIR"
+  - kubectl apply -f zaproxy/
+  when: manual
+
+deploy-filebrowser:
+  stage: deploy
+  only:
+    refs:
+    - main
+    changes:
+    - filebrowser/**/*
+  except:
+    changes:
+    - filebrowser/**/*.md
+  variables:
+    FILEBROWSER_DATA_DIR: "/mnt/data/file"
+  script:
+  - docker run --interactive --rm --env FILEBROWSER_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $FILEBROWSER_DATA_DIR"
+  - kubectl apply -f filebrowser/
+  when: manual
+
+deploy-n8n:
+  stage: deploy
+  only:
+    refs:
+    - main
+    changes:
+    - n8n/**/*
+  except:
+    changes:
+    - n8n/**/*.md
+  script:
+  - kubectl apply -f n8n/
+  when: manual
+
+deploy-document:
+  stage: deploy
+  only:
+    variables:
+    - $TRIGGER_REPOSITORY == "document"
+  script:
+  - kubectl apply -f document/
+
+deploy-infisical:
+  stage: deploy
+  only:
+    refs:
+    - main
+    changes:
+    - infisical/**/*
+  except:
+    changes:
+    - infisical/**/*.md
+  variables:
+    INFISICAL_DATA_DIR: "/mnt/data/infisical/db-data.d"
+    INFISICAL_REDIS_DATA_DIR: "/mnt/data/infisical/redis-data.d"
+  script:
+  - docker run --interactive --rm --env INFISICAL_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $INFISICAL_DATA_DIR"
+  - docker run --interactive --rm --env INFISICAL_REDIS_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $INFISICAL_REDIS_DATA_DIR"
+  - kubectl delete configmap dotenv-infisical || echo "there is no dotenv-infisical"
+  - kubectl create configmap dotenv-infisical --from-env-file=infisical/config/infisical.env
+  - kubectl apply -f infisical/
+  when: manual

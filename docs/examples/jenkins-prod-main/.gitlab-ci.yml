@@ -1,0 +1,47 @@
+stages:
+  - deploy
+
+variables:
+  RUNNER_DOCKER_HOST_PWD: "/home/gitlab-runner/builds/$CI_RUNNER_SHORT_TOKEN/0/$CI_PROJECT_PATH"
+
+# fundamental service
+deploy-edge:
+  stage: deploy
+  only:
+    refs:
+      - main
+    changes:
+      - edge/**/*
+  except:
+    changes:
+      - edge/**/*.md
+  variables:
+    TRAEFIK_LOG_DIR: "/mnt/data/edge/logs2.d"
+  script:
+    - docker run --interactive --rm --env TRAEFIK_LOG_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $TRAEFIK_LOG_DIR"
+    - kubectl delete secret auth-secret || echo "there is no auth-secret"
+    - kubectl delete secret tls-secret || echo "there is no tls-secret"
+    - kubectl create secret tls tls-secret --cert=edge/ssl/cert.pem --key=edge/ssl/cert.key
+    - sed -i "s|\$BASE_ENDPOINT_URL|${BASE_ENDPOINT_URL}|g" edge/edge-0-traefik.yml
+    - kubectl apply -f kubernetescrd/kubernetes-crd-definition-v1.yml
+    - kubectl apply -f kubernetescrd/kubernetes-crd-rbac.yml
+    - kubectl apply -f edge/edge-0-traefik.yml
+  when: manual
+
+deploy-jenkins:
+  stage: deploy
+  only:
+    refs:
+      - main
+    changes:
+      - jenkins/**/*
+  except:
+    changes:
+      - jenkins/**/*.md
+  variables:
+    JENKINS_DATA_DIR: "/mnt/data/jenkins/db-data2.d"
+  script:
+    - docker run --interactive --rm --env JENKINS_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $JENKINS_DATA_DIR && chown -R 1000:1000 $JENKINS_DATA_DIR && chmod -R 755 $JENKINS_DATA_DIR"
+    - sed -i "s|\$BASE_ENDPOINT_URL|${BASE_ENDPOINT_URL}|g" jenkins/jenkins-0-jenkins.yml
+    - kubectl apply -f jenkins/jenkins-0-jenkins.yml
+  when: manual

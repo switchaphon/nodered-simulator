@@ -1,0 +1,116 @@
+# Node-RED Simulator CI/CD Pipeline
+# Generated: 2026-01-30
+# Architecture: Mono-repo (all-in-one)
+
+stages:
+  - build
+  - deploy
+
+variables:
+  REGISTRY_IMAGE_NAME: "registry.rpro.digitalsmart.city/simulator"
+  RUNNER_DOCKER_HOST_PWD: "/home/gitlab-runner/builds/$CI_RUNNER_SHORT_TOKEN/0/$CI_PROJECT_PATH"
+
+default:
+  tags:
+    - internal-server
+
+# ============================================
+# BUILD STAGE
+# ============================================
+
+# Build Node-RED image
+build-nodered:
+  stage: build
+  only:
+    refs:
+      - main
+    changes:
+      - docker/nodered/**/*
+      - functions/**/*
+      - flows/**/*
+      - config/**/*
+  except:
+    changes:
+      - "**/*.md"
+  variables:
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  script:
+    - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin registry.rpro.digitalsmart.city
+    - docker buildx build -t $REGISTRY_IMAGE_NAME/nodered:$REGISTRY_IMAGE_TAG --push -f docker/nodered/Dockerfile .
+  when: manual
+
+# Build Web UI image
+build-webui:
+  stage: build
+  only:
+    refs:
+      - main
+    changes:
+      - docker/web-ui/**/*
+      - web-ui/**/*
+  except:
+    changes:
+      - "**/*.md"
+  variables:
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  script:
+    - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin registry.rpro.digitalsmart.city
+    - docker buildx build -t $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG --push -f docker/web-ui/Dockerfile .
+  when: manual
+
+# ============================================
+# DEPLOY STAGE
+# ============================================
+
+# Deploy Traefik (Edge/Ingress Controller)
+deploy-edge:
+  stage: deploy
+  only:
+    refs:
+      - main
+    changes:
+      - edge/**/*
+      - kubernetescrd/**/*
+  except:
+    changes:
+      - edge/**/*.md
+  variables:
+    TRAEFIK_LOG_DIR: "/mnt/data/edge/logs.d"
+  script:
+    # 1. Prepare log directory
+    - docker run --interactive --rm --env TRAEFIK_LOG_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $TRAEFIK_LOG_DIR"
+    # 2. Recreate TLS secret (optional - comment out if managing manually)
+    # - kubectl delete secret tls-secret || echo "no existing tls-secret"
+    # - kubectl create secret tls tls-secret --cert=edge/ssl/cert.pem --key=edge/ssl/cert.key
+    # 3. Variable substitution
+    - sed -i "s|\$BASE_ENDPOINT_URL|${BASE_ENDPOINT_URL}|g" edge/edge-0-traefik.yml
+    # 4. Apply manifests
+    - kubectl apply -f kubernetescrd/kubernetes-crd-definition-v1.yml
+    - kubectl apply -f kubernetescrd/kubernetes-crd-rbac.yml
+    - kubectl apply -f edge/edge-0-traefik.yml
+  when: manual
+
+# Deploy Node-RED Simulator
+deploy-nodered-simulator:
+  stage: deploy
+  only:
+    refs:
+      - main
+    changes:
+      - nodered-simulator/**/*
+  except:
+    changes:
+      - nodered-simulator/**/*.md
+  variables:
+    NODERED_DATA_DIR: "/mnt/data/nodered-simulator/shared-data"
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  script:
+    # 1. Prepare Host Directory
+    - docker run --interactive --rm --env NODERED_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $NODERED_DATA_DIR && chown -R 1000:1000 $NODERED_DATA_DIR"
+    # 2. Variable substitution
+    - sed -i "s|\$BASE_ENDPOINT_URL|${BASE_ENDPOINT_URL}|g" nodered-simulator/nodered-simulator-0-app.yml
+    - sed -i "s|\$REGISTRY_IMAGE_NAME|${REGISTRY_IMAGE_NAME}|g" nodered-simulator/nodered-simulator-0-app.yml
+    - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" nodered-simulator/nodered-simulator-0-app.yml
+    # 3. Apply Manifests
+    - kubectl apply -f nodered-simulator/
+  when: manual

@@ -1,0 +1,211 @@
+stages:
+- test
+- build
+- deploy
+
+# Global variable
+variables:
+  IMAGE_NAME: "map-dashboard"
+  REGISTRY_REPOSITORY: "grandline/rpro/rpro-enterprise/frontend"
+  REGISTRY_IMAGE_NAME: "$GITLAB_REGISTRY_HOST/$REGISTRY_REPOSITORY/$IMAGE_NAME"
+  DOWNSTREAM: "grandline/rpro/rpro-enterprise/deployment"
+
+# Before script
+before_script:
+- echo "$GITLAB_PROXY_PASSWORD" | docker login --username $GITLAB_PROXY_USER --password-stdin $GITLAB_PROXY_HOST
+- echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin $GITLAB_REGISTRY_HOST
+- chmod +x ./sonarqube.sh
+- chmod +x ./unittest.sh
+- chmod +x ./entrypoint.sh
+
+# Test stage
+test-dev:
+  stage: test
+  tags:
+  - build-artifact
+  rules:
+  - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+-p[0-9]+$/'
+    changes:
+    - package.json
+  variables:
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  script:
+  - ./sonarqube.sh
+  - ./unittest.sh
+
+test-release:
+  stage: test
+  tags:
+  - build-artifact
+  rules:
+  - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$/'
+    changes:
+    - package.json
+  variables:
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_TAG"
+  script:
+  - ./unittest.sh
+
+# Build stage
+build-dev:
+  stage: build
+  tags:
+  - build-artifact
+  needs:
+  - test-dev
+  rules:
+  - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+-p[0-9]+$/'
+    changes:
+    - package.json
+  variables:
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_TAG"
+  script:
+  - docker buildx build --cache-from "type=local,src=/cache" --cache-to "type=local,dest=/cache" -t $REGISTRY_IMAGE_NAME:$REGISTRY_IMAGE_TAG --push .
+
+build-release:
+  stage: build
+  tags:
+  - build-artifact
+  needs:
+  - test-release
+  rules:
+  - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$/'
+    changes:
+    - package.json
+  variables:
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_TAG"
+  script:
+  - docker buildx build --cache-from "type=local,src=/cache" --cache-to "type=local,dest=/cache" -t $REGISTRY_IMAGE_NAME:$REGISTRY_IMAGE_TAG --push .
+
+build-prod:
+  stage: build
+  tags:
+  - build-artifact
+  only:
+  - staging
+  - production
+  variables:
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  script:
+  - docker buildx build --cache-from "type=local,src=/cache" --cache-to "type=local,dest=/cache" -t $REGISTRY_IMAGE_NAME:$REGISTRY_IMAGE_TAG --push .
+
+# Deploy Stage
+deploy-dev:
+  stage: deploy
+  needs:
+  - build-dev
+  rules:
+  - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+-p[0-9]+$/'
+    changes:
+    - package.json
+  variables:
+    TRIGGER_REPOSITORY: "map-dashboard"
+    REGISTRY_HOST: $DS_REGISTRY_HOST
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_TAG"
+  trigger: $DOWNSTREAM/dev-cluster
+
+deploy-test:
+  stage: deploy
+  needs:
+  - build-release
+  rules:
+  - if: '$CI_COMMIT_TAG =~ /^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9]+)?$/'
+    changes:
+    - package.json
+  variables:
+    TRIGGER_REPOSITORY: "map-dashboard"
+    REGISTRY_HOST: $DS_REGISTRY_HOST
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_TAG"
+  trigger: $DOWNSTREAM/test-cluster
+  when: manual
+
+deploy-staging:
+  stage: deploy
+  needs:
+  - build-prod
+  only:
+  - staging
+  variables:
+    TRIGGER_REPOSITORY: "map-dashboard"
+    REGISTRY_HOST: $DS_REGISTRY_HOST
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  trigger: $DOWNSTREAM/staging-cluster
+  when: manual
+
+deploy-demo:
+  stage: deploy
+  needs:
+  - build-prod
+  only:
+  - production
+  variables:
+    TRIGGER_REPOSITORY: "map-dashboard"
+    REGISTRY_HOST: $DS_REGISTRY_HOST
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  trigger: $DOWNSTREAM/demo-cluster
+  when: manual
+
+deploy-dds:
+  stage: deploy
+  needs:
+  - build-prod
+  only:
+  - production
+  variables:
+    TRIGGER_REPOSITORY: "map-dashboard"
+    REGISTRY_HOST: $DS_REGISTRY_HOST
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  trigger: $DOWNSTREAM/dds-cluster
+  when: manual
+
+deploy-hdy:
+  stage: deploy
+  needs:
+  - build-prod
+  only:
+  - production
+  variables:
+    TRIGGER_REPOSITORY: "map-dashboard"
+    REGISTRY_HOST: $DS_REGISTRY_HOST
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  trigger: $DOWNSTREAM/hdy-cluster
+  when: manual
+
+deploy-rid:
+  stage: deploy
+  needs:
+  - build-prod
+  only:
+  - production
+  variables:
+    TRIGGER_REPOSITORY: "map-dashboard"
+    REGISTRY_HOST: $DS_REGISTRY_HOST
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  trigger: $DOWNSTREAM/rid-cluster
+  when: manual
+
+deploy-swoc:
+  stage: deploy
+  needs:
+  - build-prod
+  only:
+  - production
+  variables:
+    TRIGGER_REPOSITORY: "map-dashboard"
+    REGISTRY_HOST: $DS_REGISTRY_HOST
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  trigger: $DOWNSTREAM/swoc-cluster
+  when: manual
+
+deploy-homeless:
+  stage: deploy
+  needs:
+  - build-prod
+  only:
+  - production
+  variables:
+    TRIGGER_REPOSITORY: "map-dashboard"
+    REGISTRY_HOST: $DS_REGISTRY_HOST
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  trigger: $DOWNSTREAM/homeless-cluster
+  when: manual
