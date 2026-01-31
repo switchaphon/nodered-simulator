@@ -26,7 +26,7 @@ yarn.lock
 # ==========================================
 # Exclude actual config, keep example
 config/managed_config.json
-flows/flows.json
+# flows/flows.json  # Needed for Docker build - now tracked in git
 flows.json
 organized_flow.json
 # ==========================================
