@@ -7,7 +7,8 @@ stages:
   - deploy
 
 variables:
-  REGISTRY_IMAGE_NAME: "registry.rpro.digitalsmart.city/simulator"
+  # GitLab Container Registry path must match project path
+  REGISTRY_IMAGE_NAME: "registry.rpro.digitalsmart.city/grandline/rpro/simulator/nodered-simulator"
   RUNNER_DOCKER_HOST_PWD: "/home/gitlab-runner/builds/$CI_RUNNER_SHORT_TOKEN/0/$CI_PROJECT_PATH"
 
 default:
