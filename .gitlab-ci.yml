@@ -7,8 +7,9 @@ stages:
   - deploy
 
 variables:
-  # GitLab Container Registry path must match project path
-  REGISTRY_IMAGE_NAME: "registry.rpro.digitalsmart.city/grandline/rpro/simulator/nodered-simulator"
+  # GitLab Container Registry - uses CI/CD variables for host
+  REGISTRY_REPOSITORY: "grandline/rpro/simulator/nodered-simulator"
+  REGISTRY_IMAGE_NAME: "$GITLAB_REGISTRY_HOST/$REGISTRY_REPOSITORY"
   RUNNER_DOCKER_HOST_PWD: "/home/gitlab-runner/builds/$CI_RUNNER_SHORT_TOKEN/0/$CI_PROJECT_PATH"
 
 default:
@@ -37,7 +38,7 @@ build-nodered:
   variables:
     REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
   script:
-    - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin registry.rpro.digitalsmart.city
+    - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin $GITLAB_REGISTRY_HOST
     - docker build -t $REGISTRY_IMAGE_NAME/nodered:$REGISTRY_IMAGE_TAG -f docker/nodered/Dockerfile .
     - docker push $REGISTRY_IMAGE_NAME/nodered:$REGISTRY_IMAGE_TAG
 
@@ -57,7 +58,7 @@ build-webui:
   variables:
     REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
   script:
-    - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin registry.rpro.digitalsmart.city
+    - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin $GITLAB_REGISTRY_HOST
     - docker build -t $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG -f docker/web-ui/Dockerfile .
     - docker push $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG
 
