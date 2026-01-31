@@ -21,42 +21,42 @@ default:
 # Build Node-RED image
 build-nodered:
   stage: build
-  only:
-    refs:
-      - main
-    changes:
-      - docker/nodered/**/*
-      - functions/**/*
-      - flows/**/*
-      - config/**/*
-  except:
-    changes:
-      - "**/*.md"
+  rules:
+    # Auto-trigger on changes (but still manual)
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - docker/nodered/**/*
+        - functions/**/*
+        - flows/**/*
+        - config/**/*
+      when: manual
+    # Always allow manual trigger on main
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
   variables:
     REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
   script:
     - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin registry.rpro.digitalsmart.city
     - docker buildx build -t $REGISTRY_IMAGE_NAME/nodered:$REGISTRY_IMAGE_TAG --push -f docker/nodered/Dockerfile .
-  when: manual
 
 # Build Web UI image
 build-webui:
   stage: build
-  only:
-    refs:
-      - main
-    changes:
-      - docker/web-ui/**/*
-      - web-ui/**/*
-  except:
-    changes:
-      - "**/*.md"
+  rules:
+    # Auto-trigger on changes (but still manual)
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - docker/web-ui/**/*
+        - web-ui/**/*
+      when: manual
+    # Always allow manual trigger on main
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
   variables:
     REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
   script:
     - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin registry.rpro.digitalsmart.city
     - docker buildx build -t $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG --push -f docker/web-ui/Dockerfile .
-  when: manual
 
 # ============================================
 # DEPLOY STAGE
@@ -65,15 +65,14 @@ build-webui:
 # Deploy Traefik (Edge/Ingress Controller)
 deploy-edge:
   stage: deploy
-  only:
-    refs:
-      - main
-    changes:
-      - edge/**/*
-      - kubernetescrd/**/*
-  except:
-    changes:
-      - edge/**/*.md
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - edge/**/*
+        - kubernetescrd/**/*
+      when: manual
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
   variables:
     TRAEFIK_LOG_DIR: "/mnt/data/edge/logs.d"
   script:
@@ -88,19 +87,17 @@ deploy-edge:
     - kubectl apply -f kubernetescrd/kubernetes-crd-definition-v1.yml
     - kubectl apply -f kubernetescrd/kubernetes-crd-rbac.yml
     - kubectl apply -f edge/edge-0-traefik.yml
-  when: manual
 
 # Deploy Node-RED Simulator
 deploy-nodered-simulator:
   stage: deploy
-  only:
-    refs:
-      - main
-    changes:
-      - nodered-simulator/**/*
-  except:
-    changes:
-      - nodered-simulator/**/*.md
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - nodered-simulator/**/*
+      when: manual
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
   variables:
     NODERED_DATA_DIR: "/mnt/data/nodered-simulator/shared-data"
     REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
@@ -113,4 +110,3 @@ deploy-nodered-simulator:
     - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" nodered-simulator/nodered-simulator-0-app.yml
     # 3. Apply Manifests
     - kubectl apply -f nodered-simulator/
-  when: manual
