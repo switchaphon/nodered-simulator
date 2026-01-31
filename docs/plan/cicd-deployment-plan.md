@@ -422,15 +422,19 @@ kubectl get secret tls-secret            # OK
 
 ---
 
-### Phase 5: Initial Deployment
+### Phase 5: Initial Deployment ✅
 *Goal: Build images and deploy to Kubernetes*
 
 | # | Task | Method | Status |
 |---|------|--------|--------|
-| 5.1 | Push code to `main` branch | Git | ☐ |
-| 5.2 | Manually trigger `build-nodered` job | GitLab CI | ☐ |
-| 5.3 | Manually trigger `build-webui` job | GitLab CI | ☐ |
-| 5.4 | Manually trigger `deploy-nodered-simulator` job | GitLab CI | ☐ |
+| 5.1 | Push code to `main` branch | Git | ✅ |
+| 5.2 | Manually trigger `build-nodered` job | GitLab CI | ✅ |
+| 5.3 | Manually trigger `build-webui` job | GitLab CI | ✅ |
+| 5.4 | Manually trigger `deploy-nodered-simulator` job | GitLab CI | ✅ |
+
+**Deployed:** 2026-01-31
+- Image tag: `0ecebb38`
+- Both containers running on node `intranet`
 
 ---
 
@@ -456,11 +460,11 @@ kubectl get secret tls-secret            # OK
 | **Phase 2** | 5 tasks | Kubernetes manifests | ✅ Complete |
 | **Phase 3** | 6 tasks | CI/CD pipeline | ✅ Complete |
 | **Phase 4** | 5 tasks | Host preparation | ✅ Complete |
-| **Phase 5** | 4 tasks | Initial deployment | 🔄 Ready |
-| **Phase 6** | 6 tasks | Verification | ☐ Pending |
-| **Total** | **30 tasks** | | **~80% Code Complete** |
+| **Phase 5** | 4 tasks | Initial deployment | ✅ Complete |
+| **Phase 6** | 6 tasks | Verification | 🔄 In Progress |
+| **Total** | **30 tasks** | | **~95% Complete** |
 
-> **Note:** Phase 4 (host prep) can be done in parallel with Phases 1-3. Phase 5 requires Phases 1-4 complete. Phase 6 follows Phase 5.
+> **Deployed:** 2026-01-31 | **Image Tag:** `0ecebb38` | **Node:** `intranet`
 
 ---
 
@@ -476,3 +480,154 @@ After deployment, verify:
 - [ ] No "Bad Gateway" errors from Traefik
 - [ ] Variable substitution working (`$BASE_ENDPOINT_URL` replaced)
 - [ ] Manual deployment trigger works in GitLab CI
+
+---
+
+## 8. Implementation Notes & Lessons Learned
+
+*Documented during implementation on 2026-01-31*
+
+### 8.1 GitLab Runner Configuration
+
+**Issue:** Runner registration with `glrt-` tokens doesn't support `--tag-list` flag.
+```bash
+# This fails:
+gitlab-runner register --tag-list "internal-server" ...
+# Error: "Runner configuration other than name and executor configuration is reserved"
+```
+
+**Solution:** Tags must be configured in GitLab UI after registration:
+- Go to **Settings > CI/CD > Runners**
+- Edit the runner and add tags manually
+
+### 8.2 Files Required for Docker Build
+
+**Issue:** Docker builds failed with "file not found" errors.
+
+**Root Cause:** These files were in `.gitignore` but are required during build:
+- `flows/flows.json` (for nodered image)
+- `web-ui/package-lock.json` (for webui image)
+
+**Solution:** Add exceptions to `.gitignore`:
+```gitignore
+# flows/flows.json  # Needed for Docker build - now tracked in git
+package-lock.json
+!web-ui/package-lock.json
+```
+
+Then force-add the files:
+```bash
+git add -f flows/flows.json
+git add -f web-ui/package-lock.json
+```
+
+### 8.3 Docker Build & Push Strategy
+
+**Issue:** `docker buildx build --push` failed with authentication errors.
+
+**Root Cause:** BuildKit uses a separate builder container that doesn't inherit host Docker credentials.
+
+**Solution:** Use separate `docker build` + `docker push`:
+```yaml
+script:
+  - docker build -t $IMAGE:$TAG -f Dockerfile .
+  - docker push $IMAGE:$TAG
+```
+
+### 8.4 Registry Path Naming
+
+**Issue:** Push denied with "repository does not exist or may require authorization".
+
+**Root Cause:** Registry path must exactly match GitLab project namespace.
+
+**Solution:** Use full project path:
+```yaml
+# Wrong:
+REGISTRY_IMAGE_NAME: "registry.example.com/simulator"
+
+# Correct:
+REGISTRY_REPOSITORY: "grandline/rpro/simulator/nodered-simulator"
+REGISTRY_IMAGE_NAME: "$GITLAB_REGISTRY_HOST/$REGISTRY_REPOSITORY"
+```
+
+### 8.5 Inherited CI/CD Variables
+
+**Issue:** Network errors when pushing to registry with hardcoded hostname.
+
+**Solution:** Use inherited variables from parent group:
+- `GITLAB_REGISTRY_HOST` - Registry hostname
+- `GITLAB_REGISTRY_USER` - Registry username
+- `GITLAB_REGISTRY_PASSWORD` - Registry password (token)
+
+These are configured at the GitLab group level and inherited by all projects.
+
+### 8.6 CI/CD Rules Syntax
+
+**Issue:** Jobs using `only: changes:` don't appear if no files matched.
+
+**Solution:** Use `rules:` syntax with fallback for manual trigger:
+```yaml
+rules:
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    changes:
+      - docker/nodered/**/*
+    when: manual
+  # Fallback: always allow manual trigger on main
+  - if: '$CI_COMMIT_BRANCH == "main"'
+    when: manual
+```
+
+### 8.7 Docker Hub Timeout
+
+**Issue:** Build stuck at "load metadata for docker.io/library/php" for >1 hour.
+
+**Root Cause:** Slow or blocked network access to Docker Hub.
+
+**Solution:** Pre-pull base images manually on the build server:
+```bash
+docker pull php:8.2-fpm-alpine
+docker pull composer:latest
+docker pull nginx:alpine
+docker pull alpine:latest
+```
+
+### 8.8 Kubernetes Image Pull Authentication
+
+**Issue:** Pods stuck in `ImagePullBackOff` with 403 Forbidden.
+
+**Root Cause:** Kubernetes needs credentials to pull from private GitLab registry.
+
+**Solution:**
+1. Create a docker-registry secret:
+```bash
+kubectl create secret docker-registry gitlab-registry-secret \
+  --docker-server=registry.rpro.digitalsmart.city \
+  --docker-username="ghost" \
+  --docker-password="<TOKEN>" \
+  --docker-email=admin@example.com
+```
+
+2. Add `imagePullSecrets` to deployment:
+```yaml
+spec:
+  imagePullSecrets:
+    - name: gitlab-registry-secret
+  containers:
+    ...
+```
+
+> **Note:** The secret persists in the cluster. Only recreate if token expires or changes.
+
+### 8.9 Image Tagging Strategy
+
+**Current:** Images tagged with `$CI_COMMIT_SHORT_SHA`.
+
+**Limitation:** Manifest-only changes (like adding imagePullSecrets) create new commit SHA, requiring image rebuild.
+
+**Workaround:** Re-tag existing images instead of rebuilding:
+```bash
+docker tag image:old-sha image:new-sha
+docker push image:new-sha
+```
+
+**Future Improvement:** Consider using `latest` tag or semantic versioning for images when only manifests change.
