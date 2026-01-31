@@ -34,6 +34,8 @@ spec:
     spec:
       nodeSelector:
         kubernetes.io/hostname: intranet    # Pin to specific node for hostPath
+      imagePullSecrets:
+        - name: gitlab-registry-secret
       containers:
         # Node-RED Container
         - name: nodered
