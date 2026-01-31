@@ -37,7 +37,8 @@ build-nodered:
     REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
   script:
     - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin registry.rpro.digitalsmart.city
-    - docker buildx build -t $REGISTRY_IMAGE_NAME/nodered:$REGISTRY_IMAGE_TAG --push -f docker/nodered/Dockerfile .
+    - docker build -t $REGISTRY_IMAGE_NAME/nodered:$REGISTRY_IMAGE_TAG -f docker/nodered/Dockerfile .
+    - docker push $REGISTRY_IMAGE_NAME/nodered:$REGISTRY_IMAGE_TAG
 
 # Build Web UI image
 build-webui:
@@ -56,7 +57,8 @@ build-webui:
     REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
   script:
     - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin registry.rpro.digitalsmart.city
-    - docker buildx build -t $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG --push -f docker/web-ui/Dockerfile .
+    - docker build -t $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG -f docker/web-ui/Dockerfile .
+    - docker push $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG
 
 # ============================================
 # DEPLOY STAGE
