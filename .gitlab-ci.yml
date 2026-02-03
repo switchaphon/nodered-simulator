@@ -14,7 +14,7 @@ variables:
 
 default:
   tags:
-    - internal-server
+    - intranet-runner
 
 # ============================================
 # BUILD STAGE
@@ -95,31 +95,8 @@ deploy-edge:
     - kubectl apply -f edge/web-ui-ingressroute.yml
     - kubectl apply -f edge/nodered-ingressroute.yml
 
-# Deploy Node-RED Simulator (Combined Pod - Legacy)
-deploy-nodered-simulator:
-  stage: deploy
-  rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      changes:
-        - nodered-simulator/**/*
-      when: manual
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      when: manual
-  variables:
-    NODERED_DATA_DIR: "/mnt/data/nodered-simulator/shared-data"
-    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
-  script:
-    # 1. Prepare Host Directory
-    - docker run --interactive --rm --env NODERED_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $NODERED_DATA_DIR && chown -R 1000:1000 $NODERED_DATA_DIR"
-    # 2. Variable substitution
-    - sed -i "s|\$BASE_ENDPOINT_URL|${BASE_ENDPOINT_URL}|g" nodered-simulator/nodered-simulator-0-app.yml
-    - sed -i "s|\$REGISTRY_IMAGE_NAME|${REGISTRY_IMAGE_NAME}|g" nodered-simulator/nodered-simulator-0-app.yml
-    - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" nodered-simulator/nodered-simulator-0-app.yml
-    # 3. Apply Manifests
-    - kubectl apply -f nodered-simulator/
-
 # ============================================
-# SPLIT DEPLOYMENT JOBS (NEW - Recommended)
+# SPLIT DEPLOYMENT JOBS
 # ============================================
 
 # Deploy Web UI (Separate Pod)
@@ -163,5 +140,16 @@ deploy-nodered:
     # 2. Variable substitution
     - sed -i "s|\$REGISTRY_IMAGE_NAME|${REGISTRY_IMAGE_NAME}|g" nodered/nodered-0-app.yml
     - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" nodered/nodered-0-app.yml
-    # 3. Apply Manifests
+    # 3. Initialize host volume with base files from image (if flows-base.json missing)
+    - |
+      if [ ! -f "$NODERED_DATA_DIR/flows-base.json" ]; then
+        echo "Initializing host volume with base files from image..."
+        docker run --rm --entrypoint /bin/sh --user root \
+          -v $NODERED_DATA_DIR:/target \
+          $REGISTRY_IMAGE_NAME/nodered:$REGISTRY_IMAGE_TAG \
+          -c "cp -rv /data/* /target/ && chown -R 1000:1000 /target/"
+      else
+        echo "Host volume already initialized, skipping..."
+      fi
+    # 4. Apply Manifests
     - kubectl apply -f nodered/nodered-0-app.yml
