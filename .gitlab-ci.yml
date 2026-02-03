@@ -85,14 +85,17 @@ deploy-edge:
     # 2. Recreate TLS secret (optional - comment out if managing manually)
     # - kubectl delete secret tls-secret || echo "no existing tls-secret"
     # - kubectl create secret tls tls-secret --cert=edge/ssl/cert.pem --key=edge/ssl/cert.key
-    # 3. Variable substitution
-    - sed -i "s|\$BASE_ENDPOINT_URL|${BASE_ENDPOINT_URL}|g" edge/edge-0-traefik.yml
-    # 4. Apply manifests
+    # 3. Variable substitution for all edge files
+    - sed -i "s|\$BASE_ENDPOINT_URL|${BASE_ENDPOINT_URL}|g" edge/*.yml
+    # 4. Apply CRDs
     - kubectl apply -f kubernetescrd/kubernetes-crd-definition-v1.yml
     - kubectl apply -f kubernetescrd/kubernetes-crd-rbac.yml
+    # 5. Apply Traefik and IngressRoutes
     - kubectl apply -f edge/edge-0-traefik.yml
+    - kubectl apply -f edge/web-ui-ingressroute.yml
+    - kubectl apply -f edge/nodered-ingressroute.yml
 
-# Deploy Node-RED Simulator
+# Deploy Node-RED Simulator (Combined Pod - Legacy)
 deploy-nodered-simulator:
   stage: deploy
   rules:
@@ -114,3 +117,51 @@ deploy-nodered-simulator:
     - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" nodered-simulator/nodered-simulator-0-app.yml
     # 3. Apply Manifests
     - kubectl apply -f nodered-simulator/
+
+# ============================================
+# SPLIT DEPLOYMENT JOBS (NEW - Recommended)
+# ============================================
+
+# Deploy Web UI (Separate Pod)
+deploy-webui:
+  stage: deploy
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - web-ui/**/*
+      when: manual
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+  variables:
+    WEBUI_DATA_DIR: "/mnt/data/web-ui/storage"
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  script:
+    # 1. Prepare Host Directory
+    - docker run --interactive --rm --env WEBUI_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $WEBUI_DATA_DIR"
+    # 2. Variable substitution
+    - sed -i "s|\$REGISTRY_IMAGE_NAME|${REGISTRY_IMAGE_NAME}|g" web-ui/web-ui-0-app.yml
+    - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" web-ui/web-ui-0-app.yml
+    # 3. Apply Manifests
+    - kubectl apply -f web-ui/web-ui-0-app.yml
+
+# Deploy Node-RED (Separate Pod)
+deploy-nodered:
+  stage: deploy
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - nodered/**/*
+      when: manual
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+  variables:
+    NODERED_DATA_DIR: "/mnt/data/nodered/data"
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  script:
+    # 1. Prepare Host Directory
+    - docker run --interactive --rm --env NODERED_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $NODERED_DATA_DIR && chown -R 1000:1000 $NODERED_DATA_DIR"
+    # 2. Variable substitution
+    - sed -i "s|\$REGISTRY_IMAGE_NAME|${REGISTRY_IMAGE_NAME}|g" nodered/nodered-0-app.yml
+    - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" nodered/nodered-0-app.yml
+    # 3. Apply Manifests
+    - kubectl apply -f nodered/nodered-0-app.yml

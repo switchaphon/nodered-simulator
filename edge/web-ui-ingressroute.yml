@@ -1,0 +1,53 @@
+# Web UI IngressRoutes
+# Routes admin-${BASE_ENDPOINT_URL} to Web UI container
+# Generated: 2026-02-02
+---
+# 1. ServersTransport for self-signed SSL backend
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: webui-insecure-transport
+  namespace: default
+spec:
+  insecureSkipVerify: true
+
+---
+# 2. HTTPS IngressRoute (Port 443 → Web UI)
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: web-ui-websecure-ingressroute
+  namespace: default
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`admin-$BASE_ENDPOINT_URL`)
+      kind: Rule
+      services:
+        - name: web-ui-0-app
+          port: 443
+          serversTransport: webui-insecure-transport
+      middlewares:
+        - name: basic-auth
+  tls:
+    secretName: tls-secret
+
+---
+# 3. HTTP IngressRoute (Port 80 → Redirect to HTTPS)
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: web-ui-web-ingressroute
+  namespace: default
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`admin-$BASE_ENDPOINT_URL`)
+      kind: Rule
+      services:
+        - name: web-ui-0-app
+          port: 80
+      middlewares:
+        - name: redirect-to-https

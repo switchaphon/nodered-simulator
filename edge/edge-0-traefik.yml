@@ -38,6 +38,7 @@ spec:
             - --accesslog
             - --entrypoints.web.Address=:80
             - --entrypoints.websecure.Address=:443
+            - --entrypoints.nodered.Address=:1880      # Node-RED UI
             - --providers.kubernetescrd
           ports:
             - name: web
@@ -46,6 +47,8 @@ spec:
               containerPort: 443
             - name: admin
               containerPort: 8080
+            - name: nodered
+              containerPort: 1880
           resources:
             requests:
               memory: "128Mi"
@@ -78,12 +81,17 @@ spec:
       port: 80
       nodePort: 30001
     - protocol: TCP
-      name: admin
-      port: 8080
-    - protocol: TCP
       name: websecure
       port: 443
       nodePort: 30002
+    - protocol: TCP
+      name: nodered
+      port: 1880
+      nodePort: 30003
+    - protocol: TCP
+      name: admin
+      port: 8080
+      # No NodePort - internal access only
   selector:
     app: edge-0-traefik
 
@@ -115,3 +123,27 @@ spec:
   redirectScheme:
     scheme: https
     permanent: true
+
+---
+# Basic Auth Middleware for UI protection
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: basic-auth
+  namespace: default
+spec:
+  basicAuth:
+    secret: auth-secret
+
+---
+# Auth Secret (htpasswd format)
+# Default: admin / admin (change in production!)
+# Generate new: htpasswd -nb admin yourpassword | base64
+apiVersion: v1
+kind: Secret
+metadata:
+  name: auth-secret
+  namespace: default
+data:
+  users: |
+    YWRtaW46JGFwcjEkOGNzci8zYWMkb3BMOHA4THo4R2k5bXhTc3lIckxLLgoK

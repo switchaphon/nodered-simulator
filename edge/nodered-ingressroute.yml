@@ -1,0 +1,21 @@
+# Node-RED IngressRoute
+# Routes mqtt-${BASE_ENDPOINT_URL}:1880 to Node-RED container
+# Generated: 2026-02-02
+---
+# IngressRoute for Node-RED UI (Port 1880)
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: nodered-ui-ingressroute
+  namespace: default
+spec:
+  entryPoints:
+    - nodered
+  routes:
+    - match: Host(`mqtt-$BASE_ENDPOINT_URL`)
+      kind: Rule
+      services:
+        - name: nodered-0-app
+          port: 1880
+      middlewares:
+        - name: basic-auth

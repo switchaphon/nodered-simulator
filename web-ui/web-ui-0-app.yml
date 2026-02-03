@@ -1,0 +1,117 @@
+# Web UI (Laravel) Kubernetes Manifest
+# Split from: nodered-simulator-0-app.yml
+# Generated: 2026-02-02
+# Architecture: Separate Pod for independent scaling and maintenance
+---
+# 1. ServersTransport (for self-signed SSL)
+# Required for Traefik to accept self-signed certificates from the backend
+apiVersion: traefik.io/v1alpha1
+kind: ServersTransport
+metadata:
+  name: webui-insecure-transport
+  namespace: default
+spec:
+  insecureSkipVerify: true
+---
+# 2. Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-ui-0-app
+  namespace: default
+  labels:
+    app: web-ui-0-app
+    component: webui
+    tier: frontend
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: web-ui-0-app
+  template:
+    metadata:
+      labels:
+        app: web-ui-0-app
+        component: webui
+        tier: frontend
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: intranet    # Pin to specific node for hostPath
+      imagePullSecrets:
+        - name: gitlab-registry-secret
+      containers:
+        - name: webui
+          image: $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 80
+              name: http
+            - containerPort: 443
+              name: https
+          resources:
+            requests:
+              memory: "128Mi"
+              cpu: "100m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 443
+              scheme: HTTPS
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 443
+              scheme: HTTPS
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: webui-data
+              mountPath: /app/storage
+            - name: localtime
+              mountPath: /etc/localtime
+              readOnly: true
+      volumes:
+        - name: webui-data
+          hostPath:
+            path: /mnt/data/web-ui/storage
+            type: DirectoryOrCreate
+        - name: localtime
+          hostPath:
+            path: /etc/localtime
+            type: File
+---
+# 3. Service (ClusterIP - Traefik routes to it)
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-ui-0-app
+  namespace: default
+  labels:
+    app: web-ui-0-app
+spec:
+  type: ClusterIP
+  selector:
+    app: web-ui-0-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80
+      protocol: TCP
+    - name: https
+      port: 443
+      targetPort: 443
+      protocol: TCP

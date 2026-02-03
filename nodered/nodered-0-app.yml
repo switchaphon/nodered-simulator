@@ -1,0 +1,101 @@
+# Node-RED Simulator Kubernetes Manifest
+# Split from: nodered-simulator-0-app.yml
+# Generated: 2026-02-02
+# Architecture: Separate Pod for independent scaling and maintenance
+---
+# 1. Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nodered-0-app
+  namespace: default
+  labels:
+    app: nodered-0-app
+    component: nodered
+    tier: backend
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate    # CRITICAL: Ensures SQLite file lock is released before restart
+  selector:
+    matchLabels:
+      app: nodered-0-app
+  template:
+    metadata:
+      labels:
+        app: nodered-0-app
+        component: nodered
+        tier: backend
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: intranet    # Pin to specific node for hostPath
+      imagePullSecrets:
+        - name: gitlab-registry-secret
+      containers:
+        - name: nodered
+          image: $REGISTRY_IMAGE_NAME/nodered:$REGISTRY_IMAGE_TAG
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 1880
+              name: nodered
+          env:
+            - name: TZ
+              value: "Asia/Bangkok"
+            - name: NODE_RED_ENABLE_PROJECTS
+              value: "false"
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "100m"
+            limits:
+              memory: "512Mi"
+              cpu: "1000m"
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 1880
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 1880
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 3
+          volumeMounts:
+            - name: nodered-data
+              mountPath: /data
+            - name: localtime
+              mountPath: /etc/localtime
+              readOnly: true
+      volumes:
+        - name: nodered-data
+          hostPath:
+            path: /mnt/data/nodered/data
+            type: DirectoryOrCreate
+        - name: localtime
+          hostPath:
+            path: /etc/localtime
+            type: File
+---
+# 2. Service (ClusterIP - Traefik routes to it)
+apiVersion: v1
+kind: Service
+metadata:
+  name: nodered-0-app
+  namespace: default
+  labels:
+    app: nodered-0-app
+spec:
+  type: ClusterIP
+  selector:
+    app: nodered-0-app
+  ports:
+    - name: nodered
+      port: 1880
+      targetPort: 1880
+      protocol: TCP
