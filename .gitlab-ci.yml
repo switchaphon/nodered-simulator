@@ -110,11 +110,12 @@ deploy-webui:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
   variables:
-    WEBUI_DATA_DIR: "/mnt/data/web-ui/storage"
+    WEBUI_DATA_DIR: "/mnt/data/web-ui/data"
+    SHARED_DATA_DIR: "/mnt/data/nodered/shared"
     REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
   script:
-    # 1. Prepare Host Directory
-    - docker run --interactive --rm --env WEBUI_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $WEBUI_DATA_DIR"
+    # 1. Prepare Host Directories (data + shared volume)
+    - docker run --interactive --rm --env WEBUI_DATA_DIR --env SHARED_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $WEBUI_DATA_DIR $SHARED_DATA_DIR && chmod 777 $SHARED_DATA_DIR"
     # 2. Variable substitution
     - sed -i "s|\$REGISTRY_IMAGE_NAME|${REGISTRY_IMAGE_NAME}|g" web-ui/web-ui-0-app.yml
     - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" web-ui/web-ui-0-app.yml
@@ -133,10 +134,11 @@ deploy-nodered:
       when: manual
   variables:
     NODERED_DATA_DIR: "/mnt/data/nodered/data"
+    SHARED_DATA_DIR: "/mnt/data/nodered/shared"
     REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
   script:
-    # 1. Prepare Host Directory
-    - docker run --interactive --rm --env NODERED_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $NODERED_DATA_DIR && chown -R 1000:1000 $NODERED_DATA_DIR"
+    # 1. Prepare Host Directories (data + shared volume)
+    - docker run --interactive --rm --env NODERED_DATA_DIR --env SHARED_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $NODERED_DATA_DIR $SHARED_DATA_DIR && chown -R 1000:1000 $NODERED_DATA_DIR && chmod 777 $SHARED_DATA_DIR"
     # 2. Variable substitution
     - sed -i "s|\$REGISTRY_IMAGE_NAME|${REGISTRY_IMAGE_NAME}|g" nodered/nodered-0-app.yml
     - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" nodered/nodered-0-app.yml

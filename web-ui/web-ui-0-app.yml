@@ -48,6 +48,11 @@ spec:
         - name: webui
           image: $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG
           imagePullPolicy: Always
+          env:
+            - name: TZ
+              value: "Asia/Bangkok"
+            - name: NODERED_API_URL
+              value: "http://nodered-0-app:1880"
           ports:
             - containerPort: 80
               name: http
@@ -81,13 +86,19 @@ spec:
           volumeMounts:
             - name: webui-data
               mountPath: /app/storage
+            - name: shared-data
+              mountPath: /shared-data
             - name: localtime
               mountPath: /etc/localtime
               readOnly: true
       volumes:
         - name: webui-data
           hostPath:
-            path: /mnt/data/web-ui/storage
+            path: /mnt/data/web-ui/data
+            type: DirectoryOrCreate
+        - name: shared-data
+          hostPath:
+            path: /mnt/data/nodered/shared
             type: DirectoryOrCreate
         - name: localtime
           hostPath:

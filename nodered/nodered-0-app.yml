@@ -69,6 +69,8 @@ spec:
           volumeMounts:
             - name: nodered-data
               mountPath: /data
+            - name: shared-data
+              mountPath: /shared-data
             - name: localtime
               mountPath: /etc/localtime
               readOnly: true
@@ -76,6 +78,10 @@ spec:
         - name: nodered-data
           hostPath:
             path: /mnt/data/nodered/data
+            type: DirectoryOrCreate
+        - name: shared-data
+          hostPath:
+            path: /mnt/data/nodered/shared
             type: DirectoryOrCreate
         - name: localtime
           hostPath:
