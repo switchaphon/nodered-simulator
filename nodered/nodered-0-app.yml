@@ -31,6 +31,16 @@ spec:
         kubernetes.io/hostname: intranet    # Pin to specific node for hostPath
       imagePullSecrets:
         - name: gitlab-registry-secret
+      # Init container to set shared volume permissions (runs as root)
+      initContainers:
+        - name: fix-permissions
+          image: alpine:latest
+          command: ["sh", "-c", "chmod 777 /shared-data && chown -R 1000:1000 /data"]
+          volumeMounts:
+            - name: nodered-data
+              mountPath: /data
+            - name: shared-data
+              mountPath: /shared-data
       containers:
         - name: nodered
           image: $REGISTRY_IMAGE_NAME/nodered:$REGISTRY_IMAGE_TAG
