@@ -24,7 +24,7 @@
                 <a href="<?php echo e(route('stations.index')); ?>" class="flex items-center gap-2 font-mono">
                     <span class="text-accent-green">●</span>
                     <span class="text-muted-foreground text-sm">ready</span>
-                    <span class="font-bold">~/simulator</span>
+                    <span class="font-bold">~/NodeRED Simulator</span>
                     <span class="animate-pulse text-muted-foreground">▊</span>
                 </a>
                 <nav class="hidden md:flex items-center gap-2 ml-8">

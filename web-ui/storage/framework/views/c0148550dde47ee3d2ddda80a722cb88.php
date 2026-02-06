@@ -50,17 +50,31 @@
                 </div>
             </div>
             <div class="flex flex-wrap gap-2">
-                <select name="simulate_mode" id="simulate_mode" class="rounded-lg border border-terminal-border bg-background px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-accent-orange/50 transition-colors">
-                    <option value="">--all</option>
-                    <option value="1" <?php echo e(request('simulate_mode') === '1' ? 'selected' : ''); ?>>--simulate</option>
-                    <option value="0" <?php echo e(request('simulate_mode') === '0' ? 'selected' : ''); ?>>--testing</option>
-                </select>
-                <select name="per_page" class="rounded-lg border border-terminal-border bg-background px-4 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-accent-orange/50 transition-colors">
-                    <option value="10" <?php echo e(request('per_page', 10) == 10 ? 'selected' : ''); ?>>-n 10</option>
-                    <option value="25" <?php echo e(request('per_page') == 25 ? 'selected' : ''); ?>>-n 25</option>
-                    <option value="50" <?php echo e(request('per_page') == 50 ? 'selected' : ''); ?>>-n 50</option>
-                    <option value="100" <?php echo e(request('per_page') == 100 ? 'selected' : ''); ?>>-n 100</option>
-                </select>
+                <div class="relative">
+                    <select name="simulate_mode" id="simulate_mode" class="appearance-none rounded-lg border border-terminal-border bg-background pl-4 pr-10 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-accent-orange/50 transition-colors cursor-pointer hover:border-muted-foreground/50">
+                        <option value="">--all</option>
+                        <option value="1" <?php echo e(request('simulate_mode') === '1' ? 'selected' : ''); ?>>--simulate</option>
+                        <option value="0" <?php echo e(request('simulate_mode') === '0' ? 'selected' : ''); ?>>--testing</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                        <svg class="h-4 w-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="relative">
+                    <select name="per_page" class="appearance-none rounded-lg border border-terminal-border bg-background pl-4 pr-10 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-accent-orange/50 transition-colors cursor-pointer hover:border-muted-foreground/50">
+                        <option value="10" <?php echo e(request('per_page', 10) == 10 ? 'selected' : ''); ?>>-n 10</option>
+                        <option value="25" <?php echo e(request('per_page') == 25 ? 'selected' : ''); ?>>-n 25</option>
+                        <option value="50" <?php echo e(request('per_page') == 50 ? 'selected' : ''); ?>>-n 50</option>
+                        <option value="100" <?php echo e(request('per_page') == 100 ? 'selected' : ''); ?>>-n 100</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
+                        <svg class="h-4 w-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                </div>
                 <button type="submit" class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono bg-accent-orange text-white hover:bg-accent-orange/90 h-10 px-5 transition-all">
                     <span class="mr-2">$</span> search
                 </button>
