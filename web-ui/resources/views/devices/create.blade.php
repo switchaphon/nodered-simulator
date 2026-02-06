@@ -32,26 +32,17 @@
                         {{ $station->station_name }} ({{ $station->station_id }})
                     </div>
                 @else
-                    <div class="relative">
-                        <select
-                            id="station_id"
-                            name="station_id"
-                            class="appearance-none flex h-10 w-full rounded-lg border border-terminal-border bg-background pl-3 pr-10 py-2 text-sm font-mono ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 cursor-pointer hover:border-muted-foreground/50 @error('station_id') border-destructive @enderror"
-                            required
-                        >
-                            <option value="">Select a station...</option>
-                            @foreach($stations as $s)
-                                <option value="{{ $s->id }}" {{ old('station_id') == $s->id ? 'selected' : '' }}>
-                                    {{ $s->station_name }} ({{ $s->station_id }})
-                                </option>
-                            @endforeach
-                        </select>
-                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                            <svg class="h-4 w-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                                <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                            </svg>
-                        </div>
-                    </div>
+                    <x-dropdown
+                        name="station_id"
+                        :selected="(string) old('station_id', '')"
+                        :options="collect([['value' => '', 'label' => 'Select a station...']])->merge(
+                            $stations->map(fn($s) => [
+                                'value' => (string) $s->id,
+                                'label' => $s->station_name . ' (' . $s->station_id . ')'
+                            ])
+                        )->toArray()"
+                        placeholder="Select a station..."
+                    />
                 @endif
                 @error('station_id')
                     <p class="text-sm text-destructive font-mono">{{ $message }}</p>
@@ -63,26 +54,17 @@
                 <label for="device_template_id" class="text-sm font-medium leading-none font-mono">
                     device_template_id <span class="text-destructive">*</span>
                 </label>
-                <div class="relative">
-                    <select
-                        id="device_template_id"
-                        name="device_template_id"
-                        class="appearance-none flex h-10 w-full rounded-lg border border-terminal-border bg-background pl-3 pr-10 py-2 text-sm font-mono ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 cursor-pointer hover:border-muted-foreground/50 @error('device_template_id') border-destructive @enderror"
-                        required
-                    >
-                        <option value="">Select a template...</option>
-                        @foreach($templates as $template)
-                            <option value="{{ $template->id }}" {{ old('device_template_id') == $template->id ? 'selected' : '' }}>
-                                {{ $template->template_name }} ({{ $template->template_id }})
-                            </option>
-                        @endforeach
-                    </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                        <svg class="h-4 w-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                </div>
+                <x-dropdown
+                    name="device_template_id"
+                    :selected="(string) old('device_template_id', '')"
+                    :options="collect([['value' => '', 'label' => 'Select a template...']])->merge(
+                        $templates->map(fn($template) => [
+                            'value' => (string) $template->id,
+                            'label' => $template->template_name . ' (' . $template->template_id . ')'
+                        ])
+                    )->toArray()"
+                    placeholder="Select a template..."
+                />
                 @error('device_template_id')
                     <p class="text-sm text-destructive font-mono">{{ $message }}</p>
                 @enderror

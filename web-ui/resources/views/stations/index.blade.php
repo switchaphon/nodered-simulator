@@ -16,7 +16,7 @@
                 <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
                 </svg>
-                deploy
+                deploy new config
             </button>
             <a href="{{ route('stations.create') }}" class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono transition-all bg-accent-orange text-white hover:bg-accent-orange/90 h-10 px-5 py-2">
                 <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -43,31 +43,27 @@
                 </div>
             </div>
             <div class="flex flex-wrap gap-2">
-                <div class="relative">
-                    <select name="simulate_mode" id="simulate_mode" class="appearance-none rounded-lg border border-terminal-border bg-background pl-4 pr-10 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-accent-orange/50 transition-colors cursor-pointer hover:border-muted-foreground/50">
-                        <option value="">--all</option>
-                        <option value="1" {{ request('simulate_mode') === '1' ? 'selected' : '' }}>--simulate</option>
-                        <option value="0" {{ request('simulate_mode') === '0' ? 'selected' : '' }}>--testing</option>
-                    </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                        <svg class="h-4 w-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                </div>
-                <div class="relative">
-                    <select name="per_page" class="appearance-none rounded-lg border border-terminal-border bg-background pl-4 pr-10 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-accent-orange/50 transition-colors cursor-pointer hover:border-muted-foreground/50">
-                        <option value="10" {{ request('per_page', 10) == 10 ? 'selected' : '' }}>-n 10</option>
-                        <option value="25" {{ request('per_page') == 25 ? 'selected' : '' }}>-n 25</option>
-                        <option value="50" {{ request('per_page') == 50 ? 'selected' : '' }}>-n 50</option>
-                        <option value="100" {{ request('per_page') == 100 ? 'selected' : '' }}>-n 100</option>
-                    </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                        <svg class="h-4 w-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                </div>
+                <x-dropdown
+                    name="simulate_mode"
+                    :selected="request('simulate_mode', '')"
+                    :options="[
+                        ['value' => '', 'label' => '--all'],
+                        ['value' => '1', 'label' => '--simulate'],
+                        ['value' => '0', 'label' => '--testing'],
+                    ]"
+                    placeholder="--all"
+                />
+                <x-dropdown
+                    name="per_page"
+                    :selected="(string) request('per_page', 10)"
+                    :options="[
+                        ['value' => '10', 'label' => '-n 10'],
+                        ['value' => '25', 'label' => '-n 25'],
+                        ['value' => '50', 'label' => '-n 50'],
+                        ['value' => '100', 'label' => '-n 100'],
+                    ]"
+                    placeholder="-n 10"
+                />
                 <button type="submit" class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono bg-accent-orange text-white hover:bg-accent-orange/90 h-10 px-5 transition-all">
                     <span class="mr-2">$</span> search
                 </button>

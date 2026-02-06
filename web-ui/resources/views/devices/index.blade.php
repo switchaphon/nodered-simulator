@@ -29,31 +29,24 @@
                 </div>
             </div>
             <div class="flex flex-wrap gap-2">
-                <div class="relative">
-                    <select name="template" class="appearance-none rounded-lg border border-terminal-border bg-background pl-4 pr-10 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-accent-orange/50 transition-colors cursor-pointer hover:border-muted-foreground/50">
-                        <option value="">--all-templates</option>
-                        @foreach($templates as $tmpl)
-                            <option value="{{ $tmpl->id }}" {{ request('template') == $tmpl->id ? 'selected' : '' }}>{{ $tmpl->template_name }}</option>
-                        @endforeach
-                    </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                        <svg class="h-4 w-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                </div>
-                <div class="relative">
-                    <select name="status" class="appearance-none rounded-lg border border-terminal-border bg-background pl-4 pr-10 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-accent-orange/50 transition-colors cursor-pointer hover:border-muted-foreground/50">
-                        <option value="">--all-status</option>
-                        <option value="online" {{ request('status') === 'online' ? 'selected' : '' }}>--online</option>
-                        <option value="offline" {{ request('status') === 'offline' ? 'selected' : '' }}>--offline</option>
-                    </select>
-                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3">
-                        <svg class="h-4 w-4 text-muted-foreground" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
-                        </svg>
-                    </div>
-                </div>
+                <x-dropdown
+                    name="template"
+                    :selected="(string) request('template', '')"
+                    :options="collect([['value' => '', 'label' => '--all-templates']])->merge(
+                        $templates->map(fn($tmpl) => ['value' => (string) $tmpl->id, 'label' => $tmpl->template_name])
+                    )->toArray()"
+                    placeholder="--all-templates"
+                />
+                <x-dropdown
+                    name="status"
+                    :selected="request('status', '')"
+                    :options="[
+                        ['value' => '', 'label' => '--all-status'],
+                        ['value' => 'online', 'label' => '--online'],
+                        ['value' => 'offline', 'label' => '--offline'],
+                    ]"
+                    placeholder="--all-status"
+                />
                 <button type="submit" class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono bg-accent-orange text-white hover:bg-accent-orange/90 h-10 px-5 transition-all">
                     <span class="mr-2">$</span> run
                 </button>
