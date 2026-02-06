@@ -1,8 +1,8 @@
 # Command TRASH_CONVEYOR - Logic & Scenarios Documentation
 
-**Version:** v1.0-TRASH-CONVEYOR-2025-11-01
+**Version:** v1.4-TIMESTAMP-FIX-2025-11-28
 **Node ID:** ebbd8d8984aeccf8
-**File:** [functions/command-trash-conveyor.js](functions/command-trash-conveyor.js)
+**File:** [../../functions/command-trash-conveyor.js](../../functions/command-trash-conveyor.js)
 
 ---
 
@@ -63,7 +63,35 @@ Trash conveyors are belt-driven systems used in water management facilities to t
 
 ### Pre-Processing Validations
 
-#### 1. **Station Filtering** (Lines 159-169)
+#### 1. **Duplicate Detection** (Lines 182-189)
+```javascript
+const isCommandProcessed = global.get("cmd_isCommandProcessed");
+if (isCommandProcessed && isCommandProcessed(flow, node, msg.payload.id, msg.payload.serial)) {
+    return null; // Silent ignore - no ack sent
+}
+```
+- **Purpose:** Prevent duplicate command processing (v4.5.0)
+- **Behavior:** Silently ignores already-processed commands (concurrent duplicates, MQTT retained messages)
+- **Registry:** Uses `_command_registry` flow variable with 7-day TTL
+
+#### 2. **Device Busy Check - FIFO Queue** (Lines 191-224)
+```javascript
+const registry = flow.get('_command_registry') || {};
+const serialCommands = registry[msg.payload.serial] || {};
+
+for (const cmdId in serialCommands) {
+    if (!entry.completedTime) {
+        // Device busy - send ERROR ACK
+        return null;
+    }
+}
+```
+- **Purpose:** Prevent concurrent commands to same device (v4.6.0)
+- **Behavior:** First In, First Serve (FIFO) - first command wins, subsequent rejected with ERROR
+- **Response:** `ERROR` with message "Device is busy with command {cmdId}"
+- **Critical:** Only ONE in-progress command per device serial at a time
+
+#### 3. **Station Filtering** (Lines 236-246, commented out)
 ```javascript
 // Currently commented out - can be enabled for testing
 // const ALLOWED_STATIONS = ["STATION999"];
@@ -72,7 +100,7 @@ Trash conveyors are belt-driven systems used in water management facilities to t
 - **Behavior:** Commands from non-allowed stations are silently ignored (no ACK)
 - **Status:** Currently disabled (commented out)
 
-#### 2. **Status Validation** (Lines 176-181)
+#### 4. **Status Validation** (Lines 253-257, commented out)
 ```javascript
 // Currently commented out
 // if (msg.payload.status !== 'CREATED') {
@@ -84,17 +112,17 @@ Trash conveyors are belt-driven systems used in water management facilities to t
 - **Status:** Currently disabled
 - **Note:** Can be enabled for strict validation
 
-#### 3. **Station Configuration Validation** (Lines 185-192)
+#### 5. **Station Configuration Validation** (Lines 262-269)
 ```javascript
 if (!stationConfig) {
-    sendAck('MACHINE_NOT_FOUND', 0, executionId);
+    sendAck('STATION_NOT_FOUND', 0, executionId);
     return null;
 }
 ```
-- **Response:** `MACHINE_NOT_FOUND` (immediate)
+- **Response:** `STATION_NOT_FOUND` (immediate)
 - **Checks:** Station exists in `_stations` flow variable
 
-#### 4. **Device/Machine Validation** (Lines 194-211)
+#### 6. **Device/Machine Validation** (Lines 271-288)
 ```javascript
 if (!deviceExists) {
     sendAck('MACHINE_NOT_FOUND', 0, executionId);
@@ -108,25 +136,28 @@ if (!deviceExists) {
 
 ## Execution Phases
 
-### **Phase 1: Initial KEEPALIVEs** (Lines 236-245)
-- **Duration:** Random 1-3 KEEPALIVEs × 3 seconds = 3-9 seconds
+### **Phase 1: Initial KEEPALIVEs** (Lines 305-318)
+- **Duration:** Random 1-3 KEEPALIVEs × 3 seconds = 3-9 seconds (ENABLED)
 - **Messages:** `KEEPALIVE` sent every 3 seconds
 - **Purpose:** Simulate command processing startup
 - **End Time:** `phase1End = phase1Count * 3000`
+- **Note:** Lines 306-307 show `Math.floor(Math.random() * 3) + 1` - actively generates random counts
 
-### **Phase 2: Post-INITIATED KEEPALIVEs** (Lines 285-294)
-- **Duration:** Random 1-3 KEEPALIVEs × 3 seconds = 3-9 seconds
+### **Phase 2: Post-INITIATED KEEPALIVEs** (Lines 365-368)
+- **Duration:** Random 1-3 KEEPALIVEs × 3 seconds = 3-9 seconds (ENABLED)
 - **Messages:** `KEEPALIVE` sent every 3 seconds
 - **Preceded by:** `INITIATED` message
 - **Purpose:** Simulate conveyor belt motor operation in progress
 - **End Time:** `phase2End = phase1End + 3000 + (phase2Count * 3000)`
 
-### **Phase 3: Final Status** (Lines 297-355)
+### **Phase 3: Final Status** (Lines 377-449)
 - **Timing:** `phase2End + 3000` milliseconds
 - **Actions:**
-  1. Trigger `data_stream` publish (1s delay)
-  2. Send final ACK (2s delay, 1s after data_stream)
+  1. **Registry Completion:** Mark command complete IMMEDIATELY (v4.5.1 critical fix)
+  2. Trigger `data_stream` publish (1s delay)
+  3. Send final ACK (2s delay, 1s after data_stream)
 - **Purpose:** Report final conveyor state and command result
+- **Critical:** Registry completion must happen BEFORE setTimeout to prevent race conditions
 
 ---
 
@@ -224,7 +255,24 @@ Complex modes that proceed to Phase 2 and may update conveyor motor state.
 - **data_stream:** Triggered with **current** conveyor values
 - **Use Case:** Command times out after initiation (motor not responding, VFD timeout)
 
-#### Mode: **NORMAL** + **ERROR** Flag (ERROR2)
+#### Mode: **ERROR2** (Explicit)
+- **When:** MODE = 'ERROR2'
+- **Timeline:**
+  ```
+  t=0s      → Command received
+  t=3-9s    → KEEPALIVEs (Phase 1)
+  t=6-12s   → INITIATED
+  t=9-21s   → KEEPALIVEs (Phase 2)
+  t=13-25s  → data_stream (current state)
+  t=14-26s  → ERROR (final)
+  ```
+- **Response:** `ERROR`
+- **State Changes:** None (conveyor motor state **NOT** updated)
+- **data_stream:** Triggered with **current** conveyor values
+- **Use Case:** Testing error scenarios after INITIATED phase
+- **Note:** Explicit mode for easier testing
+
+#### Mode: **NORMAL** + **ERROR** Flag (Implicit ERROR2)
 - **When:** MODE = 'NORMAL' AND `{ctxPrefix}_ERROR` = 1
 - **Timeline:**
   ```
@@ -238,7 +286,12 @@ Complex modes that proceed to Phase 2 and may update conveyor motor state.
 - **Response:** `ERROR`
 - **State Changes:** None (conveyor motor state **NOT** updated)
 - **data_stream:** Triggered with **current** conveyor values
-- **Use Case:** Error detected during conveyor operation (belt slip, motor overload, material jam, bearing failure, etc.)
+- **Use Case:** Real error condition detected during conveyor operation (belt slip, motor overload, material jam, bearing failure, etc.)
+- **Note:** Implicit ERROR2 behavior - same result as explicit ERROR2 mode
+
+**Important:** ERROR2 can be triggered in two ways:
+1. **Explicit (for testing):** Set `MODE = 'ERROR2'` - easier for testers to simulate error scenarios
+2. **Implicit (real errors):** Set `MODE = 'NORMAL'` + `ERROR = 1` - represents actual device errors
 
 #### Mode: **NORMAL** + **No ERROR** (SUCCESS)
 - **When:** MODE = 'NORMAL' AND `{ctxPrefix}_ERROR` = 0
@@ -293,7 +346,7 @@ sendAck('ERROR|TIMEOUT|INTERRUPT', 2000, executionId);
 
 ## Helper Functions
 
-### **sendAck(status, delayMs, execId)** (Lines 31-57)
+### **sendAck(status, delayMs, execId)** (Lines 31-84)
 Sends acknowledgment messages to `data_ack/{stationCode}/{measurement}` topic.
 
 **Parameters:**
@@ -302,10 +355,32 @@ Sends acknowledgment messages to `data_ack/{stationCode}/{measurement}` topic.
 - `execId` - Execution ID for tracking
 
 **Behavior:**
+- Uses **factory function** `createAck()` to generate timestamp at send time (v1.4 TIMESTAMP-FIX)
 - Constructs ACK payload with command details
-- Uses `setTimeout` if delay specified
+- **Registry Completion:** Marks command as complete IMMEDIATELY if final status (v4.5.1 critical fix)
+- Uses `setTimeout` if delay specified (only for ACK sending, NOT for registry completion)
 - Includes `trash_conveyor_on` value (lowercase in command/ACK, uppercase in flow context) from original command
 - Sends via output port 1 (data_ack)
+
+**Critical v4.5.1 Fix:**
+```javascript
+// Mark as complete IMMEDIATELY (before setTimeout)
+if (isFinal) {
+    completeCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
+}
+
+// Only ACK sending is delayed
+setTimeout(() => {
+    const ack = createAck();  // Timestamp captured at send time
+    node.send([ackMsg, null]);
+}, delayMs);
+```
+
+**Final Statuses:**
+- SUCCESS, ERROR, ERROR1, ERROR2
+- TIMEOUT, TIMEOUT1, TIMEOUT2
+- INTERRUPT, INTERRUPT1, INTERRUPT2
+- DISCARDED, STATION_NOT_FOUND, MACHINE_NOT_FOUND
 
 **Payload Structure:**
 ```javascript
@@ -402,6 +477,173 @@ t=6000ms  → KEEPALIVE #2
 t=9000ms  → data_stream (current state: motor stopped due to jam)
 t=10000ms → ERROR
 Total: ~10 seconds
+```
+
+---
+
+## Registry Features (v4.5.0 - v4.6.0)
+
+### Duplicate Command Detection (v4.5.0)
+
+**Purpose:** Prevent processing the same command twice (concurrent duplicates, MQTT retained messages)
+
+**How It Works:**
+```javascript
+const isCommandProcessed = global.get("cmd_isCommandProcessed");
+if (isCommandProcessed && isCommandProcessed(flow, node, msg.payload.id, msg.payload.serial)) {
+    return null; // Silent ignore - no ack sent
+}
+```
+
+**Registry Architecture:**
+```javascript
+// Flow context: _command_registry
+{
+  "STATION999-004-TRASHCONVEYOR": {
+    "cmd123": {
+      "executionId": "cmd123_1699012345678",
+      "startTime": 1699012345678,
+      "completedTime": 1699012365678,  // null if in-progress
+      "finalStatus": "SUCCESS"          // null if in-progress
+    }
+  }
+}
+```
+
+**Behavior:**
+- Silently ignores already-processed commands (no ACK sent)
+- Uses 7-day TTL for completed commands
+- Indefinite TTL for in-progress commands
+
+**Test Scenario - Duplicate Suppression:**
+```javascript
+// Send same command twice within 1 second
+const cmd = {
+    "id": "cmd-dup-001",
+    "status": "CREATED",
+    "serial": "STATION999-004-TRASHCONVEYOR",
+    "stationCode": "STATION999",
+    "measurement": "TRASH_CONVEYOR",
+    "trash_conveyor_on": 1
+};
+
+// First send - processed normally
+// Second send (duplicate) - silently ignored, no ACK
+
+// Expected Result:
+// - Only ONE SUCCESS ACK received
+// - Registry shows command processed once
+// - No phantom messages or duplicate state changes
+```
+
+### FIFO Queue Processing (v4.6.0)
+
+**Purpose:** Prevent concurrent commands to the same device (First In, First Serve)
+
+**Device Busy Check:**
+```javascript
+const registry = flow.get('_command_registry') || {};
+const serialCommands = registry[msg.payload.serial] || {};
+
+for (const cmdId in serialCommands) {
+    if (!serialCommands[cmdId].completedTime) {
+        // Device busy - send ERROR ACK
+        sendErrorAck(`Device is busy with command ${cmdId}`);
+        return null;
+    }
+}
+```
+
+**Behavior:**
+- Only ONE in-progress command per device serial at a time
+- First command to arrive wins
+- Subsequent commands rejected with ERROR status
+- Error message includes blocking command ID
+
+**Test Scenario - FIFO Queue Rejection:**
+```javascript
+// Command 1 - Starts operation
+{
+  "id": "cmd-fifo-001",
+  "status": "CREATED",
+  "serial": "STATION999-004-TRASHCONVEYOR",
+  "stationCode": "STATION999",
+  "measurement": "TRASH_CONVEYOR",
+  "trash_conveyor_on": 1
+}
+// Result: Processing starts, KEEPALIVE messages begin
+
+// Command 2 (sent immediately after Cmd1)
+{
+  "id": "cmd-fifo-002",
+  "status": "CREATED",
+  "serial": "STATION999-004-TRASHCONVEYOR",  // Same device!
+  "stationCode": "STATION999",
+  "measurement": "TRASH_CONVEYOR",
+  "trash_conveyor_on": 0
+}
+
+// Expected Result:
+// - Cmd1: Continues normally, receives SUCCESS
+// - Cmd2: Receives ERROR immediately (before Phase 1)
+// - Error message: "Device is busy with command cmd-fifo-001"
+// - Cmd2 does NOT update conveyor state
+// - Cmd2 does NOT trigger data_stream
+```
+
+### Registry Completion Timing (v4.5.1 Critical Fix)
+
+**Purpose:** Mark commands complete IMMEDIATELY when final status determined, not after delay
+
+**Critical Pattern:**
+```javascript
+// Mark as complete IMMEDIATELY (before setTimeout)
+if (isFinal) {
+    completeCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
+}
+
+// Only ACK sending is delayed
+setTimeout(() => {
+    const ack = createAck();  // Timestamp captured at send time
+    node.send([ackMsg, null]);
+}, delayMs);
+```
+
+**Why This Matters:**
+- Prevents race conditions with rapid-fire commands
+- Ensures FIFO queue sees command as complete
+- Allows next command to start immediately after registry completion
+- NOT waiting for ACK sending delay
+
+**Test Scenario - Registry Timing:**
+```javascript
+// Command 1 - Slow success path
+const cmd1 = {
+  "id": "cmd-timing-001",
+  "status": "CREATED",
+  "serial": "STATION999-004-TRASHCONVEYOR",
+  "stationCode": "STATION999",
+  "measurement": "TRASH_CONVEYOR",
+  "trash_conveyor_on": 1
+};
+// Cmd1 processing: t=0s, will complete at t=12s with 2s delay for ACK
+
+// At t=8s (before Cmd1 ACK sent, but registry marked complete):
+const cmd2 = {
+  "id": "cmd-timing-002",
+  "status": "CREATED",
+  "serial": "STATION999-004-TRASHCONVEYOR",
+  "stationCode": "STATION999",
+  "measurement": "TRASH_CONVEYOR",
+  "trash_conveyor_on": 0
+};
+
+// Expected Result:
+// - Cmd1: Registry marked complete at t=10s (immediately when status determined)
+// - Cmd1: ACK sent at t=12s (2s delay for final ACK)
+// - Cmd2: Accepted at t=8s (because registry already shows Cmd1 complete)
+// - Cmd2: Processes normally (does NOT get "device busy" error)
+// - Both commands execute successfully in sequence
 ```
 
 ---
@@ -720,13 +962,18 @@ flow.set('prev_STATION999-004-TRASHCONVEYOR_STATUS_CONVEYOR_ON', 1);  // Current
 The Command TRASH_CONVEYOR function provides realistic simulation of trash conveyor belt control with three-state bidirectional operation (STOP/FORWARD/REVERSE), comprehensive error handling, and robust timing patterns. The two-checkpoint design allows fine-grained control over failure scenarios, making it suitable for testing automated waste handling systems in water treatment facilities.
 
 **Key Characteristics:**
-- ✅ Realistic timing with random KEEPALIVE counts
+- ✅ Realistic timing with random KEEPALIVE counts (1-3 per phase, ENABLED)
 - ✅ Three-state bidirectional control (STOP/FORWARD/REVERSE)
-- ✅ Comprehensive error handling (6 failure modes)
+- ✅ Comprehensive error handling (8 failure modes including STATION_NOT_FOUND, MACHINE_NOT_FOUND)
+- ✅ **Dual ERROR2 triggering**: Explicit mode for testing + Implicit via ERROR flag for real errors
 - ✅ State isolation per device via context prefix
 - ✅ data_stream synchronization
 - ✅ Debug tracking with execution IDs
 - ✅ Device validation before processing
+- ✅ **Duplicate command prevention** (v4.5.0) - 7-day TTL registry with silent rejection
+- ✅ **FIFO queue protection** (v4.6.0) - Only one in-progress command per device with error rejection
+- ✅ **Registry completion timing fix** (v4.5.1) - Immediate completion, delayed ACK sending (prevents race conditions)
+- ✅ **Timestamp fix** (v1.4) - Factory function captures timestamp at send time
 - ⚠️ No speed control (VFD)
 - ⚠️ No belt position tracking
 - ⚠️ No load/weight monitoring

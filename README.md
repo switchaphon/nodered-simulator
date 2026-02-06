@@ -1,7 +1,7 @@
-# Node-RED Water Management Simulator
+# Node-RED Simulator
 
-**Version:** 4.13
-**Last Updated:** January 30, 2026
+**Version:** 4.16
+**Last Updated:** February 6, 2026 (Evening Update)
 **Maintainer:** Development Team
 **Timezone:** GMT+7 (Asia/Bangkok)
 
@@ -12,7 +12,7 @@ A sophisticated water management system simulator that models real-world water i
 ## Table of Contents
 
 - [Overview](#overview)
-- [What's New in v4.10](#whats-new-in-v410)
+- [What's New in v4.15](#whats-new-in-v415)
 - [Quick Start](#quick-start)
 - [Project Structure](#project-structure)
 - [Core Features](#core-features)
@@ -48,9 +48,54 @@ A sophisticated water management system simulator that models real-world water i
 
 ---
 
-## What's New in v4.13
+## What's New in v4.16
 
-### Latest Version: v4.13 (2026-01-30)
+### Latest Version: v4.16 (2026-02-06 Evening Update)
+
+**Device Management UX + CommuID Format Update**
+
+- CommuID format changed from `NNN-MEASUREMENT` to `STATIONID-NNN-MEASUREMENT` (e.g., `TESTSTATION001-001-WATERLEVEL`)
+- Device Detail screen: moved device_id to subtitle, 2-column layout optimized (2fr/3fr)
+- Device Edit screen: complete rewrite with Alpine.js, serial number locked by default with toggle to unlock
+- Serial editing: only running number editable via segmented input (`PREFIX-[input]-SUFFIX`)
+- Position field for WATERLEVEL devices: "inside" (default) / "outside" checkbox
+- Device model `serial` accessor for backward compatibility with old short-format commu_ids
+- All 17 CommuIdGenerator tests updated for new format
+- Total: 94 PHPUnit tests + 12 Playwright tests = 106 tests GREEN
+- Browser-verified: position save/load, serial toggle edit work end-to-end
+
+### Previous Version: v4.15 (2026-02-06)
+
+**Web UI Terminal Aesthetic + TDD Suite**
+
+- Terminal-inspired UI redesign across all 11 views (skillsmp.com-inspired)
+- Alpine.js 3.x + @alpinejs/focus for interactive components (replaced 221 lines vanilla JS)
+- JetBrains Mono font (self-hosted, 400 + 600 weights, woff2)
+- 5 reusable Blade components: terminal-card, traffic-lights, command-button, filter-pill, terminal-alert
+- HSL-based semantic design tokens via Tailwind CSS v4
+- Dark mode with FOUC prevention (inline script before @vite)
+- TDD foundation: 94 PHPUnit tests (182 assertions) covering Station CRUD, Device CRUD, Sensor API, Deploy
+- 12 Playwright browser tests covering navigation, theme toggle, station/device flows
+- 3 model factories (Station, Device, DeviceTemplate) with 6 states
+- CommuIdGenerator service for automatic device communication ID generation
+- Card hover dark glow, custom scrollbar styling, focus-visible accessibility rings
+- Build output: CSS 40.9KB (7.5KB gzip), JS 97.5KB (35.6KB gzip), fonts 182KB woff2
+
+### Previous Version: v4.14 (2026-02-05)
+
+**Kubernetes Deployment Fixes**
+
+- Fixed "Could not resolve host: nodered" error by adding `NODERED_API_URL` environment variable to web-ui
+- Added shared-data volume mount to both Node-RED and Web-UI pods (`/mnt/data/nodered/shared`)
+- Added initContainer to Node-RED deployment for setting shared volume permissions
+- Updated CI/CD pipeline to create shared directory structure on first deploy
+- Changed web-ui data path from `/mnt/data/web-ui/storage` to `/mnt/data/web-ui/data` for consistency
+
+**Production URLs:**
+- Node-RED: http://mqtt-simulator.rpro.digitalsmart.city:1880
+- Web-UI: https://admin-simulator.rpro.digitalsmart.city
+
+### Previous Version: v4.13 (2026-01-30)
 
 **Local Environment Station Configuration**
 
@@ -134,6 +179,7 @@ All command handlers include latest features:
 - **Global Utilities**: v1.0-SIMULATION-HELPERS-2025-11-18
 - **Simulate TRASH_SCREEN**: data_stream support (2025-11-01)
 - **Simulate TRASH_CONVEYOR**: data_stream support (2025-11-01)
+- **Web UI**: v4.16-DEVICE-MGMT-UX-2026-02-06 (94 PHPUnit + 12 Playwright tests)
 
 ---
 
@@ -175,6 +221,72 @@ docker compose up --build -d
 ```bash
 docker compose down --rmi all -v
 ```
+
+### Kubernetes Deployment (Production)
+
+#### Prerequisites
+
+- Kubernetes cluster with kubectl configured
+- LVM volume mounted at `/mnt/data` on the target node
+- GitLab CI/CD runner with access to the cluster
+
+#### First-Time Host Setup
+
+```bash
+# On the Kubernetes node (e.g., 'intranet')
+
+# 1. Mount LVM volume (if using LVM)
+mount /dev/intranet/store /mnt/data
+
+# 2. Create directory structure
+mkdir -p /mnt/data/nodered/{data,shared}
+mkdir -p /mnt/data/web-ui/data
+
+# 3. Set permissions for shared volume
+chmod 777 /mnt/data/nodered/shared
+
+# 4. Add to /etc/fstab for persistence
+echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
+```
+
+#### Deploy via GitLab CI/CD
+
+1. Push changes to `main` branch
+2. In GitLab CI/CD, manually trigger:
+   - `build-nodered` → `build-webui` (build stage)
+   - `deploy-nodered` → `deploy-webui` (deploy stage)
+
+#### Volume Structure
+
+```
+/mnt/data/
+├── nodered/
+│   ├── data/          → Node-RED /data (flows.json, settings)
+│   └── shared/        → Shared volume (managed_config.json)
+└── web-ui/
+    └── data/          → Web-UI /app/storage (Laravel storage)
+```
+
+#### Access Services
+
+- **Node-RED**: http://mqtt-simulator.rpro.digitalsmart.city:1880
+- **Web-UI**: https://admin-simulator.rpro.digitalsmart.city
+
+#### Troubleshooting
+
+**"Could not resolve host: nodered"**
+- Ensure `NODERED_API_URL=http://nodered-0-app:1880` is set in web-ui deployment
+
+**"Permission denied" on deploy**
+```bash
+# On host, fix shared volume permissions
+chmod 777 /mnt/data/nodered/shared
+chmod 666 /mnt/data/nodered/shared/managed_config.json
+```
+
+**Empty flows in Node-RED**
+- Check that `/mnt/data/nodered/shared` is mounted in the pod
+- Verify initContainer ran successfully: `kubectl logs <pod> -c fix-permissions`
 
 ### Local Development (Legacy)
 
@@ -1281,14 +1393,15 @@ If needed to remove this feature:
 
 See [CHANGELOG.md](CHANGELOG.md) for detailed version history and release notes.
 
-**Current Version:** v4.2.0 (2025-10-31)
+**Current Version:** v4.16 (2026-02-06 Evening Update)
 
 **Recent Changes:**
 
-- v4.2.0: Complete ERROR mode suite and auto-trigger feature for WATER_GATE
-- v4.1.0: ACKNOWLEDGE loop and multi-checkpoint validation for WATER_GATE
-- v4.0.0: Enhanced ERROR1/ERROR2 and TIMEOUT1/TIMEOUT2 modes for WATER_PUMP
-- v3.0.0: Comprehensive documentation and simulator functions
+- v4.16: Device management UX + CommuID format update (STATIONID-NNN-MEASUREMENT), position field for WATERLEVEL
+- v4.15: Web UI terminal aesthetic + TDD suite (94 PHPUnit + 12 Playwright tests)
+- v4.14: Kubernetes deployment fixes (shared volume, service DNS, permissions)
+- v4.13: Local environment station configuration fix
+- v4.12: Docker containerization, deployment infrastructure
 
 ---
 
@@ -1317,4 +1430,4 @@ For issues, questions, or contributions:
 
 **Repository:** https://git.rpro.digitalsmart.city/grandline/rpro/simulator/nodered-simulator
 
-**Last Updated:** 2025-10-31
+**Last Updated:** 2026-02-06

@@ -1,8 +1,8 @@
 # CLAUDE.md - Project Blueprint
 
-**Project:** Node-RED Water Management Simulator
-**Version:** 4.13
-**Last Updated:** January 30, 2026
+**Project:** Node-RED Simulator
+**Version:** 4.16
+**Last Updated:** February 6, 2026 (Evening Update)
 **Status:** Stable / Maintenance
 
 ---
@@ -11,7 +11,7 @@
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.13 (Local Station Config Support)
+**Latest Release:** v4.16 (Device Management UX + CommuID Format Update)
 
 ---
 
@@ -67,6 +67,14 @@ nodered-simulator/
 │   ├── watch.js                  # Auto-sync on file changes
 │   └── test-abort-feature.sh     # Abort feature test suite
 └── web-ui/                       # Laravel configuration manager
+    ├── app/Services/             # CommuIdGenerator service
+    ├── database/factories/       # Station, Device, DeviceTemplate factories
+    ├── database/seeders/         # DeviceTemplateSeeder
+    ├── resources/views/components/ # 5 Blade components (terminal-card, etc.)
+    ├── tests/Feature/            # Station, Device, Sensor, Deploy tests
+    ├── tests/Unit/               # Model + Service unit tests
+    ├── tests/Browser/            # Playwright browser tests (3 spec files)
+    └── playwright.config.js      # Playwright config (port 8001)
 ```
 
 ---
@@ -501,6 +509,78 @@ try {
 
 ---
 
+## Kubernetes Deployment (v4.14)
+
+**Volume Structure:**
+
+```
+/mnt/data/
+├── nodered/
+│   ├── data/          → Node-RED /data (flows.json, settings)
+│   └── shared/        → Shared /shared-data (managed_config.json)
+└── web-ui/
+    └── data/          → Web-UI /app/storage (Laravel storage)
+```
+
+**Service DNS:**
+
+| Service | Internal URL | External URL |
+|---------|--------------|--------------|
+| Node-RED | `http://nodered-0-app:1880` | `http://mqtt-simulator.rpro.digitalsmart.city:1880` |
+| Web-UI | `http://web-ui-0-app:443` | `https://admin-simulator.rpro.digitalsmart.city` |
+
+**Critical Configuration (web-ui-0-app.yml):**
+
+```yaml
+env:
+  - name: NODERED_API_URL
+    value: "http://nodered-0-app:1880"  # Must match K8s service name
+```
+
+**Shared Volume (both pods mount same hostPath):**
+
+```yaml
+volumes:
+  - name: shared-data
+    hostPath:
+      path: /mnt/data/nodered/shared
+      type: DirectoryOrCreate
+```
+
+**InitContainer (nodered-0-app.yml) - Sets permissions:**
+
+```yaml
+initContainers:
+  - name: fix-permissions
+    image: alpine:latest
+    command: ["sh", "-c", "chmod 777 /shared-data && chown -R 1000:1000 /data"]
+```
+
+**First-Time Host Setup:**
+
+```bash
+# Mount LVM volume (if using LVM)
+mount /dev/intranet/store /mnt/data
+
+# Create directory structure
+mkdir -p /mnt/data/nodered/{data,shared}
+mkdir -p /mnt/data/web-ui/data
+
+# Set permissions
+chmod 777 /mnt/data/nodered/shared
+
+# Add to /etc/fstab for persistence
+echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
+```
+
+**Deployment Order:**
+
+1. `build-nodered` → `build-webui` (CI/CD build stage)
+2. `deploy-nodered` (creates shared directory)
+3. `deploy-webui` (connects to nodered-0-app service)
+
+---
+
 ## Key Concepts
 
 **Flow Context Variables:**
@@ -538,15 +618,17 @@ try {
 
 ## Component Versions
 
-**Current (v4.13):**
+**Current (v4.16):**
 
 - Command WATER_PUMP: v4.8-TIMESTAMP-FIX-2025-11-28
-- Command WATER_GATE: v4.10-TIMESTAMP-FIX-2025-11-28 (NEW: Timestamp accuracy fixes)
+- Command WATER_GATE: v4.10-TIMESTAMP-FIX-2025-11-28
 - Command TRASH_SCREEN: v1.4-TIMESTAMP-FIX-2025-11-28
 - Command TRASH_CONVEYOR: v1.4-TIMESTAMP-FIX-2025-11-28
 - Command Registry Helper: v1.1-TTL-PERSISTENT-2025-11-13
 - Command Registry Cleanup: v1.0-TTL-CLEANUP-2025-11-13
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
+- K8s Manifests: v1.0-SHARED-VOLUME-2026-02-05
+- Web UI: v4.16-DEVICE-MGMT-UX-2026-02-06 (94 PHPUnit + 12 Playwright tests)
 
 ---
 
@@ -602,6 +684,22 @@ flow.set("prev_STATION999-001-WATERPUMP_ERROR", 0);
 ```bash
 cd scripts
 ./test-abort-feature.sh
+```
+
+**Run Web UI Tests (PHPUnit):**
+
+```bash
+cd web-ui
+php artisan test
+# 94 tests, 181 assertions
+```
+
+**Run Web UI Tests (Playwright):**
+
+```bash
+cd web-ui
+npx playwright test
+# 12 browser tests (station CRUD, device, navigation, theme)
 ```
 
 ---
@@ -671,7 +769,57 @@ git push origin vX.Y.Z
 **Maintainers:** Development Team @ Digital Smart City
 **Assisted by:** Claude (Anthropic)
 
-**Last Updated:** November 22, 2025
+**Last Updated:** February 6, 2026 (Evening Update)
+
+---
+
+## Recent Changes (v4.16)
+
+### Device Management UX Improvements (2026-02-06 Evening)
+
+**CommuID Format Update:**
+
+- Changed from `NNN-MEASUREMENT` to `STATIONID-NNN-MEASUREMENT` format
+- Updated `CommuIdGenerator::generate()` to include station prefix
+- Added `Device::getSerialAttribute()` accessor for backward compatibility with old short-format IDs
+- All 17 unit tests updated and passing (CommuIdGeneratorTest)
+
+**Device Detail Screen:**
+
+- Moved `device_id` from JSON card to subtitle
+- Subtitle format: `{device_id} / {serial}` (UUID / STATIONID-NNN-MEASUREMENT)
+- Removed `device_id` and `commu_id` from Device Configuration JSON card
+- Changed grid layout from `lg:grid-cols-2` to `lg:grid-cols-[2fr_3fr]` (narrower device.json, wider sensors.json)
+- Extended Min/Max input field width to `min-w-[70px]`
+- Added `"position"` field display for WATERLEVEL devices in JSON card
+
+**Device Edit Screen:**
+
+- Breadcrumb: `cd ../StationName/DeviceName` with both parts as clickable links
+- Title/subtitle same style as Device Detail screen
+- Hidden inputs for `station_id`, `device_id`, `commu_id` (not user-editable)
+- Serial number locked by default with toggle to unlock
+- When editing serial, only `running_no` editable: `STATIONID-[textfield]-MEASUREMENT`
+- Alpine.js computed property for `commuId` calculation
+- Added position checkbox for WATERLEVEL devices: `position: outside // default: inside`
+- Position stored in `overrides_json['position']`
+
+**Testing:**
+
+- All 94 PHPUnit tests pass (182 assertions)
+- Browser-verified: position checkbox works end-to-end (save, reload, persist)
+- Serial number toggle edit works (lock/unlock, segmented input)
+
+**Files Modified:**
+
+- `web-ui/app/Services/CommuIdGenerator.php` - Include station prefix in generated IDs
+- `web-ui/app/Models/Device.php` - Added `serial` accessor for backward compatibility
+- `web-ui/app/Http/Controllers/DeviceController.php` - Added position handling in `update()`
+- `web-ui/resources/views/devices/show.blade.php` - Layout changes, position display
+- `web-ui/resources/views/devices/edit.blade.php` - Complete rewrite with Alpine.js, position checkbox
+- `web-ui/tests/Unit/Services/CommuIdGeneratorTest.php` - All 17 tests updated for new format
+- `web-ui/tests/Feature/Sensor/SensorDisplayTest.php` - Column header assertion updated
+- `docs/specs/WEB-UI-REQUIREMENTS.md` - Updated REQ-CID-001, REQ-CID-007, added REQ-DEV-021
 
 ---
 

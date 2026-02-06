@@ -29,6 +29,9 @@ fi
 mkdir -p "$SHARED_DATA"
 # Make shared-data writable by all containers (www-data, node-red, etc.)
 chmod 777 "$SHARED_DATA" 2>/dev/null || true
+chown www-data:www-data "$SHARED_DATA" 2>/dev/null || true
+# Also fix permissions on any existing files in shared-data
+find "$SHARED_DATA" -type f -name '*.json' -exec chmod 666 {} \; 2>/dev/null || true
 
 # Handle database location
 if [ -d "$SHARED_DATA" ]; then

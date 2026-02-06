@@ -1,8 +1,8 @@
 # Command WATER_PUMP - Logic & Scenarios Documentation
 
-**Version:** v4.5-EXPLICIT-ERROR2-MODE-2025-11-05
+**Version:** v4.8-TIMESTAMP-FIX-2025-11-28
 **Node ID:** 1f42d26df5a01e57
-**File:** [functions/command-water-pump.js](functions/command-water-pump.js)
+**File:** [functions/command-water-pump.js](../../functions/command-water-pump.js)
 
 ---
 
@@ -61,35 +61,63 @@ The Command WATER_PUMP function simulates a realistic water pump control system 
 
 ### Pre-Processing Validations
 
-#### 1. **Station Filtering** (Lines 154-164)
+#### 1. **Duplicate Detection** (Lines 181-188)
 ```javascript
-const ALLOWED_STATIONS = ["STATION888"];
+const isCommandProcessed = global.get("cmd_isCommandProcessed");
+if (isCommandProcessed && isCommandProcessed(flow, node, msg.payload.id, msg.payload.serial)) {
+    return null; // Silent ignore - no ack sent
+}
+```
+- **Purpose:** Prevent duplicate command processing (v4.5.0)
+- **Behavior:** Silently ignores already-processed commands (concurrent duplicates, MQTT retained messages)
+- **Registry:** Uses `_command_registry` flow variable with 7-day TTL
+
+#### 2. **Device Busy Check - FIFO Queue** (Lines 190-223)
+```javascript
+const registry = flow.get('_command_registry') || {};
+const serialCommands = registry[msg.payload.serial] || {};
+
+for (const cmdId in serialCommands) {
+    if (!entry.completedTime) {
+        // Device busy - send ERROR ACK
+        return null;
+    }
+}
+```
+- **Purpose:** Prevent concurrent commands to same device (v4.6.0)
+- **Behavior:** First In, First Serve (FIFO) - first command wins, subsequent rejected with ERROR
+- **Response:** `ERROR` with message "Device is busy with command {cmdId}"
+- **Critical:** Only ONE in-progress command per device serial at a time
+
+#### 3. **Station Filtering** (Lines 231-241, commented out)
+```javascript
+// const ALLOWED_STATIONS = ["STATION888"];
 ```
 - **Purpose:** Testing filter to limit which stations respond
-- **Behavior:** Commands from non-allowed stations are silently ignored (no ACK)
+- **Status:** Currently disabled (commented out)
 - **TODO:** Remove or update before production deployment
 
-#### 2. **Status Validation** (Lines 171-176)
+#### 4. **Status Validation** (Lines 248-252, commented out)
 ```javascript
-if (msg.payload.status !== 'CREATED') {
-    sendAck('WRONG_COMMAND', 0, executionId);
-    return null;
-}
+// if (msg.payload.status !== 'CREATED') {
+//     sendAck('WRONG_COMMAND', 0, executionId);
+//     return null;
+// }
 ```
 - **Response:** `WRONG_COMMAND` (immediate)
-- **No state changes**
+- **Status:** Currently disabled
 
-#### 3. **Station Configuration Validation** (Lines 180-187)
+#### 5. **Station Configuration Validation** (Lines 257-264)
 ```javascript
 if (!stationConfig) {
-    sendAck('MACHINE_NOT_FOUND', 0, executionId);
+    sendAck('STATION_NOT_FOUND', 0, executionId);
     return null;
 }
 ```
-- **Response:** `MACHINE_NOT_FOUND` (immediate)
+- **Response:** `STATION_NOT_FOUND` (immediate)
 - **Checks:** Station exists in `_stations` flow variable
 
-#### 4. **Device/Machine Validation** (Lines 189-206)
+#### 6. **Device/Machine Validation** (Lines 266-283)
 ```javascript
 if (!deviceExists) {
     sendAck('MACHINE_NOT_FOUND', 0, executionId);
@@ -103,25 +131,30 @@ if (!deviceExists) {
 
 ## Execution Phases
 
-### **Phase 1: Initial KEEPALIVEs** (Lines 231-240)
-- **Duration:** Random 1-3 KEEPALIVEs × 3 seconds = 3-9 seconds
+### **Phase 1: Initial KEEPALIVEs** (Lines 303-316)
+- **Duration:** Currently **DISABLED** (phase1Count = 0)
+- **Original Design:** Random 1-3 KEEPALIVEs × 3 seconds = 3-9 seconds
 - **Messages:** `KEEPALIVE` sent every 3 seconds
 - **Purpose:** Simulate command processing startup
 - **End Time:** `phase1End = phase1Count * 3000`
+- **Note:** Lines 303-304 show hardcoded `phase1Count = 0` and `phase2Count = 0` for faster testing
 
-### **Phase 2: Post-INITIATED KEEPALIVEs** (Lines 277-289)
-- **Duration:** Random 1-3 KEEPALIVEs × 3 seconds = 3-9 seconds
+### **Phase 2: Post-INITIATED KEEPALIVEs** (Lines 363-368)
+- **Duration:** Currently **DISABLED** (phase2Count = 0)
+- **Original Design:** Random 1-3 KEEPALIVEs × 3 seconds = 3-9 seconds
 - **Messages:** `KEEPALIVE` sent every 3 seconds
 - **Preceded by:** `INITIATED` message
 - **Purpose:** Simulate pump operation in progress
 - **End Time:** `phase2End = phase1End + 3000 + (phase2Count * 3000)`
 
-### **Phase 3: Final Status** (Lines 292-350)
+### **Phase 3: Final Status** (Lines 374-446)
 - **Timing:** `phase2End + 3000` milliseconds
 - **Actions:**
-  1. Trigger `data_stream` publish (1s delay)
-  2. Send final ACK (2s delay, 1s after data_stream)
+  1. **Registry Completion:** Mark command complete IMMEDIATELY (v4.5.1 critical fix)
+  2. Trigger `data_stream` publish (1s delay)
+  3. Send final ACK (2s delay, 1s after data_stream)
 - **Purpose:** Report final pump state and command result
+- **Critical:** Registry completion must happen BEFORE setTimeout to prevent race conditions with abort/subsequent commands
 
 ---
 
@@ -221,14 +254,12 @@ Complex modes that proceed to Phase 2 and may update pump state.
 
 #### Mode: **ERROR2** (Explicit)
 - **When:** MODE = 'ERROR2'
-- **Timeline:**
+- **Timeline:** (with Phase 1/2 disabled: phase1Count=0, phase2Count=0)
   ```
   t=0s      → Command received
-  t=3-9s    → KEEPALIVEs (Phase 1)
-  t=6-12s   → INITIATED
-  t=9-21s   → KEEPALIVEs (Phase 2)
-  t=13-25s  → data_stream (current state)
-  t=14-26s  → ERROR (final)
+  t=0s      → INITIATED (no Phase 1 KEEPALIVEs)
+  t=3s      → data_stream (current state)
+  t=4s      → ERROR (final)
   ```
 - **Response:** `ERROR`
 - **State Changes:** None (pump state **NOT** updated)
@@ -238,14 +269,12 @@ Complex modes that proceed to Phase 2 and may update pump state.
 
 #### Mode: **NORMAL** + **ERROR** Flag (Implicit ERROR2)
 - **When:** MODE = 'NORMAL' AND `{ctxPrefix}_ERROR` = 1
-- **Timeline:**
+- **Timeline:** (with Phase 1/2 disabled: phase1Count=0, phase2Count=0)
   ```
   t=0s      → Command received
-  t=3-9s    → KEEPALIVEs (Phase 1)
-  t=6-12s   → INITIATED
-  t=9-21s   → KEEPALIVEs (Phase 2)
-  t=13-25s  → data_stream (current state)
-  t=14-26s  → ERROR (final)
+  t=0s      → INITIATED (no Phase 1 KEEPALIVEs)
+  t=3s      → data_stream (current state)
+  t=4s      → ERROR (final)
   ```
 - **Response:** `ERROR`
 - **State Changes:** None (pump state **NOT** updated)
@@ -305,7 +334,7 @@ sendAck('ERROR|TIMEOUT|INTERRUPT', 2000, executionId);
 
 ## Helper Functions
 
-### **sendAck(status, delayMs, execId)** (Lines 26-52)
+### **sendAck(status, delayMs, execId)** (Lines 26-79)
 Sends acknowledgment messages to `data_ack/{stationCode}/{measurement}` topic.
 
 **Parameters:**
@@ -314,10 +343,32 @@ Sends acknowledgment messages to `data_ack/{stationCode}/{measurement}` topic.
 - `execId` - Execution ID for tracking
 
 **Behavior:**
+- Uses **factory function** `createAck()` to generate timestamp at send time (v4.8 TIMESTAMP-FIX)
 - Constructs ACK payload with command details
-- Uses `setTimeout` if delay specified
+- **Registry Completion:** Marks command as complete IMMEDIATELY if final status (v4.5.1 critical fix)
+- Uses `setTimeout` if delay specified (only for ACK sending, NOT for registry completion)
 - Includes `switch_on` value from original command
 - Sends via output port 1 (data_ack)
+
+**Critical v4.5.1 Fix:**
+```javascript
+// Mark as complete IMMEDIATELY (before setTimeout)
+if (isFinal) {
+    completeCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, status);
+}
+
+// Only ACK sending is delayed
+setTimeout(() => {
+    const ack = createAck();  // Timestamp captured at send time
+    node.send([ackMsg, null]);
+}, delayMs);
+```
+
+**Final Statuses:**
+- SUCCESS, ERROR, ERROR1, ERROR2
+- TIMEOUT, TIMEOUT1, TIMEOUT2
+- INTERRUPT, INTERRUPT1, INTERRUPT2
+- DISCARDED, STATION_NOT_FOUND, MACHINE_NOT_FOUND
 
 ### **triggerDataStreamPublish(...)** (Lines 57-136)
 Triggers data_stream publish by sending message to simulation nodes.
@@ -340,19 +391,17 @@ Triggers data_stream publish by sending message to simulation nodes.
 
 ## Timing Examples
 
-### Example 1: NORMAL Success (Minimum Duration)
+### Example 1: NORMAL Success (Current Implementation - Phase 1/2 Disabled)
 ```
 t=0ms    → Command received
-t=0ms    → KEEPALIVE #1
-t=3000ms → INITIATED
-t=3000ms → KEEPALIVE #1
-t=6000ms → Update pump state
-t=7000ms → data_stream trigger
-t=8000ms → SUCCESS
-Total: ~8 seconds
+t=0ms    → INITIATED (no Phase 1 KEEPALIVEs)
+t=3000ms → Update pump state
+t=4000ms → data_stream trigger
+t=5000ms → SUCCESS
+Total: ~5 seconds
 ```
 
-### Example 2: NORMAL Success (Maximum Duration)
+### Example 2: NORMAL Success (Original Design with Random KEEPALIVEs - Currently Disabled)
 ```
 t=0ms     → Command received
 t=0ms     → KEEPALIVE #1
@@ -366,6 +415,9 @@ t=18000ms → Update pump state
 t=19000ms → data_stream trigger
 t=20000ms → SUCCESS
 Total: ~20 seconds
+NOTE: To enable, change lines 303-304 to:
+  const phase1Count = Math.floor(Math.random() * 3) + 1;
+  const phase2Count = Math.floor(Math.random() * 3) + 1;
 ```
 
 ### Example 3: ERROR1 (Early Termination)
@@ -554,11 +606,14 @@ flow.set('prev_STATION888-001-WATERPUMP_STATUS_PUMP_ON', 0);
   - Execution time tracking
 
 ### 6. **Command Queuing**
-- **Current:** Commands are processed independently
-- **Improvement:**
-  - Queue multiple commands per device
-  - Prevent conflicting commands
+- **Current:** ✅ **IMPLEMENTED (v4.6.0)** - FIFO queue with device busy check
+  - Only ONE in-progress command per device serial
+  - First command wins, subsequent commands rejected with ERROR
+  - Prevents concurrent command collisions
+- **Future Improvement:**
+  - Queue multiple commands (not just reject)
   - Command priority system
+  - Configurable queue depth
 
 ### 7. **Mode Transition Logic**
 - **Current:** MODE must be set before command received
@@ -627,12 +682,16 @@ flow.set('prev_STATION888-001-WATERPUMP_STATUS_PUMP_ON', 0);
 The Command WATER_PUMP function provides a comprehensive simulation of real-world pump control with realistic timing, multiple operating modes, and robust error handling. The two-checkpoint design (before/after INITIATED) allows fine-grained control over failure scenarios, making it suitable for both testing and production use cases.
 
 **Key Characteristics:**
-- ✅ Realistic timing with random KEEPALIVE counts
-- ✅ Comprehensive error handling (6 failure modes)
+- ✅ Realistic timing (currently fast mode with Phase 1/2 disabled)
+- ✅ Comprehensive error handling (8 failure modes including STATION_NOT_FOUND, MACHINE_NOT_FOUND)
 - ✅ **Dual ERROR2 triggering**: Explicit mode for testing + Implicit via ERROR flag for real errors
 - ✅ State isolation per device via context prefix
 - ✅ data_stream synchronization
 - ✅ Debug tracking with execution IDs
-- ⚠️ Station filtering requires production update
+- ✅ **Duplicate command prevention** (v4.5.0) - 7-day TTL registry
+- ✅ **FIFO queue protection** (v4.6.0) - Only one in-progress command per device
+- ✅ **Registry completion timing fix** (v4.5.1) - Immediate completion, delayed ACK sending
+- ✅ **Timestamp fix** (v4.8) - Factory function captures timestamp at send time
+- ⚠️ Station filtering currently disabled (commented out)
 - ⚠️ Limited error recovery mechanisms
-- ⚠️ No command queuing/conflict prevention
+- ⚠️ Phase 1/2 KEEPALIVEs disabled for testing (change lines 303-304 to re-enable)

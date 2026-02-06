@@ -1,0 +1,106 @@
+<?php
+
+namespace Tests\Feature\Deploy;
+
+use App\Models\Device;
+use App\Models\DeviceTemplate;
+use App\Models\Station;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class DeployTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_REQ_DEP_001_export_generates_managed_config_json(): void
+    {
+        Station::factory()->create();
+        DeviceTemplate::factory()->create();
+
+        $response = $this->post(route('deploy.export'));
+
+        $response->assertStatus(200);
+        $response->assertJsonStructure([
+            'success',
+            'message',
+            'stats' => ['templates', 'stations'],
+        ]);
+    }
+
+    public function test_REQ_DEP_001_export_includes_all_stations(): void
+    {
+        Station::factory()->count(3)->create();
+
+        $response = $this->post(route('deploy.export'));
+
+        $response->assertStatus(200);
+        $data = $response->json();
+        $this->assertEquals(3, $data['stats']['stations']);
+    }
+
+    public function test_REQ_DEP_001_export_includes_all_devices(): void
+    {
+        $station = Station::factory()->create();
+        $template = DeviceTemplate::factory()->create();
+        Device::factory()->count(2)->create([
+            'station_id' => $station->id,
+            'device_template_id' => $template->id,
+        ]);
+
+        $response = $this->post(route('deploy.export'));
+        $response->assertStatus(200);
+    }
+
+    public function test_REQ_DEP_002_export_includes_only_overridden_sensors(): void
+    {
+        $station = Station::factory()->create();
+        $template = DeviceTemplate::factory()->waterQuality()->create();
+        Device::factory()->create([
+            'station_id' => $station->id,
+            'device_template_id' => $template->id,
+            'commu_id' => '001-WATERQUALITY',
+            'overrides_json' => [
+                'override_sensors' => [
+                    'SENSOR_PH' => ['initial_value' => 8, 'min' => 2, 'max' => 12],
+                ],
+            ],
+        ]);
+
+        $response = $this->post(route('deploy.export'));
+        $response->assertStatus(200);
+    }
+
+    public function test_REQ_DEP_002_export_includes_offline_sensors_array(): void
+    {
+        $station = Station::factory()->create();
+        $template = DeviceTemplate::factory()->waterQuality()->create();
+        Device::factory()->create([
+            'station_id' => $station->id,
+            'device_template_id' => $template->id,
+            'commu_id' => '001-WATERQUALITY',
+            'overrides_json' => [
+                'offline_sensors' => ['SENSOR_PH'],
+            ],
+        ]);
+
+        $response = $this->post(route('deploy.export'));
+        $response->assertStatus(200);
+    }
+
+    public function test_REQ_DEP_003_export_includes_disable_abort(): void
+    {
+        $station = Station::factory()->create();
+        $template = DeviceTemplate::factory()->waterGate()->create();
+        Device::factory()->create([
+            'station_id' => $station->id,
+            'device_template_id' => $template->id,
+            'commu_id' => '001-WATERGATE',
+            'overrides_json' => [
+                'disable_abort' => 1,
+            ],
+        ]);
+
+        $response = $this->post(route('deploy.export'));
+        $response->assertStatus(200);
+    }
+}

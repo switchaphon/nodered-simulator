@@ -24,7 +24,7 @@ The Command WATER_GATE function simulates a realistic water gate control system 
 
 | Variable | Type | Purpose |
 |----------|------|---------|
-| `{ctxPrefix}_MODE` | String | Operating mode (NORMAL, ERROR1-3, TIMEOUT1-3, INTERRUPT1-3, DISCARDED) |
+| `{ctxPrefix}_MODE` | String | Operating mode (NORMAL, ERROR1-3, TIMEOUT1-3, INTERRUPT1-3, ABORTED, DISCARDED) |
 | `{ctxPrefix}_ERROR` | Number | Error flag (0 = no error, 1 = error present) |
 | `{ctxPrefix}_SENSOR_DOOR_LEVEL` | Number | Current gate position in cm |
 | `{ctxPrefix}_SENSOR_TARGET_DOOR_LEVEL` | Number | Target gate position in cm |
@@ -410,6 +410,38 @@ Dynamic checks that occur during the ACKNOWLEDGE loop (gate movement).
 - **data_stream:** Triggered with gate at **partial** position (previous confirmed position)
 - **Gate Position:** Stopped at last confirmed position
 - **Use Case:** Movement timeout (gate too slow, mechanical resistance)
+
+#### Mode: **ABORTED** ⭐ NEW v4.9
+- **When:** MODE changes to 'ABORTED' during movement (triggered by abort command)
+- **Check Timing:** Random time (0-3000ms) during each iteration
+- **Timeline:**
+  ```
+  t=0s         → Original command received (Cmd1)
+  t=3-9s       → KEEPALIVEs (Phase 1)
+  t=6-12s      → INITIATED
+  t=9-21s      → KEEPALIVEs (Phase 2)
+  t=12s        → ACKNOWLEDGE #1 sent (gate at 15cm, moving)
+  t=14.5s      → Abort command received (Cmd2, is_abort: 1)
+  t=14.5s      → MODE set to 'ABORTED'
+  t=15s        → ACKNOWLEDGE #2 sent (gate at 30cm)
+  t=16.2s      → Random check #3 (at 1200ms into iteration)
+                  → ABORTED mode detected!
+                  → Gate stops at 30cm (previous position)
+  t=17.2s      → data_stream (gate at 30cm)
+  t=18.2s      → INTERRUPT (final)
+  ```
+- **Response:** `INTERRUPT` (not a new status, reuses existing INTERRUPT)
+- **Triggered By:** Abort command with `is_abort: 1` flag
+- **State Changes:**
+  - Gate stops at **previous** position (last confirmed position)
+  - `STATUS_GATE_ON` = 0 (stopped)
+  - `SENSOR_TARGET_DOOR_LEVEL` = previous position
+  - Fully_open/fully_close updated based on stopped position
+- **data_stream:** Triggered with gate at **partial** position (previous confirmed position)
+- **Gate Position:** Stopped at last confirmed position
+- **Abort Command Result:** Separate abort command (Cmd2) receives SUCCESS/ERROR based on validation
+- **Use Case:** User issues abort command to stop gate mid-movement, emergency stop via abort command
+- **Disable Abort:** Can be disabled per device/template with `disable_abort: 1` configuration
 
 #### Mode: **NORMAL** (Successful Movement)
 - **When:** MODE = 'NORMAL' AND no errors/interrupts
@@ -832,7 +864,126 @@ flow.set('prev_STATION888-001-WATERGATE_GATE_HEIGHT', 100);
 // - Total time: ~12-18 seconds
 ```
 
-### Scenario 6: Already at Target (50cm → 50cm)
+### Scenario 6: Abort Command During Movement ⭐ NEW v4.9
+```javascript
+// Setup - Start gate movement
+flow.set('prev_STATION888-001-WATERGATE_MODE', 'NORMAL');
+flow.set('prev_STATION888-001-WATERGATE_ERROR', 0);
+flow.set('prev_STATION888-001-WATERGATE_SENSOR_DOOR_LEVEL', 0);
+flow.set('prev_STATION888-001-WATERGATE_GATE_HEIGHT', 100);
+
+// Command 1 (Cmd1) - Original movement command
+{
+  "id": "cmd-001",
+  "status": "CREATED",
+  "serial": "STATION888-001-WATERGATE",
+  "stationCode": "STATION888",
+  "measurement": "WATER_GATE",
+  "target_door_level": 100
+}
+
+// Wait 5 seconds (gate at ~30cm)
+
+// Command 2 (Cmd2) - Abort command
+{
+  "id": "cmd-abort-001",
+  "status": "CREATED",
+  "serial": "STATION888-001-WATERGATE",
+  "stationCode": "STATION888",
+  "measurement": "WATER_GATE",
+  "is_abort": 1
+}
+
+// Expected Result
+// Cmd2 (Abort):
+// - Phase 1: 1-3 KEEPALIVEs
+// - INITIATED sent
+// - Phase 2: 1-3 KEEPALIVEs
+// - SUCCESS sent (abort signal accepted)
+// Cmd1 (Original):
+// - Gate stops at ~30cm (previous position, not 100cm)
+// - MODE changed to 'ABORTED'
+// - STATUS_GATE_ON = 0 (stopped)
+// - SENSOR_TARGET_DOOR_LEVEL = 30 (updated to stop simulation)
+// - data_stream triggered at 30cm (partial position)
+// - INTERRUPT sent (final status)
+```
+
+### Scenario 7: Abort Command - Gate Idle
+```javascript
+// Setup - Gate not moving
+flow.set('prev_STATION888-001-WATERGATE_MODE', 'NORMAL');
+flow.set('prev_STATION888-001-WATERGATE_ERROR', 0);
+flow.set('prev_STATION888-001-WATERGATE_SENSOR_DOOR_LEVEL', 50);
+flow.set('prev_STATION888-001-WATERGATE_STATUS_GATE_ON', 0);  // Stopped
+flow.set('prev_STATION888-001-WATERGATE_GATE_HEIGHT', 100);
+
+// Abort Command
+{
+  "id": "cmd-abort-002",
+  "status": "CREATED",
+  "serial": "STATION888-001-WATERGATE",
+  "stationCode": "STATION888",
+  "measurement": "WATER_GATE",
+  "is_abort": 1
+}
+
+// Expected Result
+// - ERROR sent immediately (before Phase 1)
+// - error_message: "No active command to abort"
+// - NO state changes
+// - Gate position unchanged at 50cm
+```
+
+### Scenario 8: Abort Disabled Configuration ⭐ NEW v4.9
+```javascript
+// Setup - Device has abort disabled
+// In managed_config.json:
+{
+  "device_templates": {
+    "water_gate_v1": {
+      "disable_abort": 1
+    }
+  }
+}
+
+flow.set('prev_STATION888-001-WATERGATE_MODE', 'NORMAL');
+flow.set('prev_STATION888-001-WATERGATE_ERROR', 0);
+flow.set('prev_STATION888-001-WATERGATE_SENSOR_DOOR_LEVEL', 0);
+
+// Command 1 - Start gate movement
+{
+  "id": "cmd-001",
+  "status": "CREATED",
+  "serial": "STATION888-001-WATERGATE",
+  "stationCode": "STATION888",
+  "measurement": "WATER_GATE",
+  "target_door_level": 100
+}
+
+// Wait 5 seconds
+
+// Command 2 - Attempt abort
+{
+  "id": "cmd-abort-003",
+  "status": "CREATED",
+  "serial": "STATION888-001-WATERGATE",
+  "stationCode": "STATION888",
+  "measurement": "WATER_GATE",
+  "is_abort": 1
+}
+
+// Expected Result
+// Cmd2 (Abort):
+// - ERROR sent (before Phase 1)
+// - error_message: "Abort is disabled for this device"
+// Cmd1 (Original):
+// - Continues normally
+// - Gate completes movement to 100cm
+// - SUCCESS sent at target
+```
+
+### Scenario 9: Already at Target (50cm → 50cm)
 ```javascript
 // Setup
 flow.set('prev_STATION888-001-WATERGATE_MODE', 'NORMAL');
@@ -1094,6 +1245,187 @@ When testing v4.1 features:
 2. **Check step variation:** Monitor debug logs to see varying step sizes (10-20cm)
 3. **Validate position accuracy:** Ensure gate stops at previous position when interrupted
 4. **Confirm ACKNOWLEDGE timing:** Verify ACKs still sent at exactly 3s intervals
+
+---
+
+## Version 4.9 Features: Abort Command Enhancement
+
+### Overview
+Version 4.9 introduces comprehensive abort command functionality, allowing a new command with `is_abort: 1` flag to override and stop any currently running command for the same device (same serial).
+
+### Abort Command Concept (Dual Command Flow)
+
+**Two Command Interaction:**
+- **Command 1 (Cmd1):** The original command that started gate movement (long-running process)
+- **Command 2 (Cmd2):** The new command with `is_abort: 1` flag
+
+**Desired Behavior:**
+
+1. **Cmd2 Arrives:** System checks if Cmd1 is currently processing/moving the gate via Command Registry
+2. **Signal:** If Cmd1 is running (still "In progress" in Command Registry), Cmd2 sets MODE to "ABORTED" to signal Cmd1 to stop
+3. **Cmd2 Result:**
+   - If valid and signal sent: Cmd2 returns SUCCESS immediately
+   - If invalid (gate idle, wrong payload): Cmd2 returns ERROR with appropriate message
+4. **Cmd1 Reaction:**
+   - Cmd1 (in its async loop) detects the ABORTED signal
+   - Cmd1 stops gate movement at the previous position
+   - Cmd1 sends final ACK with status 'INTERRUPT' (note: uses INTERRUPT, not a new ABORT status)
+
+### Abort Command Payload Structure
+
+**Input Payload (Cmd2):**
+```json
+{
+  "id": "cmd-abort-001",
+  "status": "CREATED",
+  "serial": "STATION-001-WATERGATE",
+  "stationCode": "STATION",
+  "measurement": "WATER_GATE",
+  "is_abort": 1
+}
+```
+
+**Note:** No `target_door_level` required for abort commands
+
+### Abort Implementation Details
+
+#### 1. **Abort Command Entry Point**
+When `msg.payload.is_abort === 1` is detected (before Phase 1):
+
+**Check In-Progress Commands:**
+```javascript
+// Search Command Registry for in-progress commands
+const registry = flow.get("_command_registry") || {};
+const serialCommands = registry[msg.payload.serial] || {};
+let hasInProgressCommand = false;
+
+for (const cmdId in serialCommands) {
+    if (!serialCommands[cmdId].completedTime && cmdId !== msg.payload.id) {
+        hasInProgressCommand = true;
+        break;
+    }
+}
+```
+
+**Action Based on Gate State:**
+
+| Gate Status | Action | Cmd2 Response |
+|-------------|--------|---------------|
+| **Idle** (no in-progress command) | None | ERROR: "No active command to abort" |
+| **Abort Disabled** (disable_abort=1) | None | ERROR: "Abort is disabled for this device" |
+| **Moving** (in-progress command exists) | Set MODE to 'ABORTED' | SUCCESS (after phases) |
+
+**Abort Disabled Configuration:**
+```json
+{
+  "device_templates": {
+    "WATER_GATE_v1": {
+      "disable_abort": 0  // 0=allow (default), 1=disable
+    }
+  }
+}
+```
+
+#### 2. **Running Command Detection (Cmd1)**
+The in-progress command checks for ABORTED mode at random intervals during ACKNOWLEDGE loop:
+
+**Check Pattern:**
+```javascript
+// During each iteration (random time 0-3000ms)
+setTimeout(() => {
+    const currentMode = flow.get(ctxPrefix + "_MODE") || "NORMAL";
+
+    if (currentMode === 'ABORTED') {
+        // Stop at previous position
+        flow.set(ctxPrefix + "_SENSOR_DOOR_LEVEL", previousDoorLevel);
+        flow.set(ctxPrefix + "_STATUS_GATE_ON", 0);
+        flow.set(ctxPrefix + "_SENSOR_TARGET_DOOR_LEVEL", previousDoorLevel);
+
+        // Trigger data_stream
+        triggerDataStreamPublish(stationId, serial, 'WATER_GATE', 1000, executionId);
+
+        // Send INTERRUPT status
+        sendAck('INTERRUPT', 2000, executionId);
+
+        wasInterrupted = true;
+        return;
+    }
+}, delayForThisIteration + randomCheckDelay);
+```
+
+### Abort Status Transitions (v4.9.0 Simplified)
+
+**Key Characteristics:**
+- ✅ No Phase 1/Phase 2 KEEPALIVEs for abort commands
+- ✅ No ACKNOWLEDGE loop - pure interrupt trigger
+- ✅ Three possible outcomes: SUCCESS, ERROR, DISCARDED
+
+**Abort Command Flow:**
+```
+t=0ms     → Abort command received (is_abort: 1)
+t=0ms     → Check Command Registry for in-progress command
+t=0ms     → If found: Set MODE to 'ABORTED'
+t=0-9s    → KEEPALIVEs (Phase 1, if MODE=NORMAL at start)
+t=3-12s   → INITIATED (if MODE=NORMAL)
+t=6-21s   → KEEPALIVEs (Phase 2, if MODE=NORMAL)
+t=9-24s   → SUCCESS/ERROR/DISCARDED sent
+```
+
+**Three Possible Outcomes:**
+
+| Outcome | Condition | Message |
+|---------|-----------|---------|
+| **SUCCESS** | Abort successfully stopped in-progress command | "Abort signal sent successfully" |
+| **ERROR** | No in-progress command OR disable_abort=1 | "No active command to abort" / "Abort is disabled" |
+| **DISCARDED** | In-progress command already in DISCARDED mode | Standard DISCARDED handling |
+
+### Abort Acceptance Criteria
+
+#### Scenario A: Successful Abort
+```
+1. Send Cmd1 (target: 100cm) → Gate starts moving
+2. Wait 5 seconds → Gate at ~30cm
+3. Send Cmd2 (is_abort: 1)
+4. Verify Cmd2: Receives SUCCESS after phases
+5. Verify Cmd1: Stops moving, receives INTERRUPT shortly after
+6. Verify State: Gate position remains at ~30cm (not 100cm)
+```
+
+#### Scenario B: Abort Failed (Gate Idle)
+```
+1. Ensure Gate is stopped (STATUS_GATE_ON = 0)
+2. Send Cmd2 (is_abort: 1)
+3. Verify Cmd2: Receives ERROR
+4. Verify Message: "No active command to abort"
+5. Verify State: No status change, no phantom messages
+```
+
+#### Scenario C: Abort Failed (Cmd1 Already Completed)
+```
+1. Send Cmd1 (target: 50cm) → Gate completes movement
+2. Wait for Cmd1 SUCCESS
+3. Send Cmd2 (is_abort: 1)
+4. Verify Cmd2: Receives ERROR
+5. Verify Cmd1: Already received SUCCESS (unaffected)
+6. Verify State: No status change, no phantom messages
+```
+
+#### Scenario D: Abort Disabled
+```
+1. Set device template disable_abort: 1
+2. Send Cmd1 (target: 100cm) → Gate starts moving
+3. Send Cmd2 (is_abort: 1)
+4. Verify Cmd2: Receives ERROR
+5. Verify Message: "Abort is disabled for this device"
+6. Verify Cmd1: Continues normally, receives SUCCESS at target
+```
+
+### Backward Compatibility
+
+**Existing abort commands continue to work unchanged:**
+- Registry-based in-progress detection (FIFO v4.6.0)
+- ABORTED mode still signals original command to stop
+- INTERRUPT status for aborted commands (maintains consistency)
 
 ---
 
@@ -1421,6 +1753,8 @@ Tester                          System
 | **Error Modes** | ERROR1, ERROR2, ERROR3 (v4.2) | ERROR1, ERROR2 |
 | **Timeout Modes** | TIMEOUT1, TIMEOUT2, TIMEOUT3 | TIMEOUT1, TIMEOUT2 |
 | **Interrupt Modes** | INTERRUPT1, INTERRUPT2, INTERRUPT3 | INTERRUPT1, INTERRUPT2 |
+| **Abort Support** | Yes (ABORTED mode, v4.9) ⭐ | No |
+| **Abort Configuration** | Configurable (disable_abort) ⭐ | N/A |
 | **State Variables** | 5 (position, target, on/off, fully_open, fully_close) | 1 (on/off) |
 | **ACK Types** | 7 (KEEPALIVE, INITIATED, ACKNOWLEDGE, SUCCESS, ERROR, TIMEOUT, INTERRUPT) | 6 (no ACKNOWLEDGE) |
 | **data_stream Timing** | After movement completion/interruption | After Phase 2 or on error |
@@ -1463,6 +1797,9 @@ The Command WATER_GATE function provides the most sophisticated simulation in th
 - ✅ Complete ERROR mode suite (ERROR1/ERROR2/ERROR3) ⭐ v4.2
 - ✅ Automatic mode triggering (no setTimeout needed) ⭐ v4.2
 - ✅ Distance-aware random iteration selection ⭐ v4.2
+- ✅ Abort command support (ABORTED mode) ⭐ v4.9
+- ✅ Configurable abort disable per device/template ⭐ v4.9
+- ✅ Command Registry integration for in-progress detection ⭐ v4.9
+- ✅ Dual command flow (original + abort commands) ⭐ v4.9
 - ⚠️ No movement validation/feedback
 - ⚠️ No obstacle detection
-- ⚠️ No concurrent command handling

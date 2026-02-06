@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Device extends Model
 {
+    use HasFactory;
     /**
      * The table associated with the model.
      *
@@ -80,6 +82,20 @@ class Device extends Model
         }
 
         return $config;
+    }
+
+    /**
+     * Get the full serial number (STATIONID-NNN-MEASUREMENT).
+     * Prepends station prefix if commu_id uses the old short format.
+     */
+    public function getSerialAttribute(): string
+    {
+        $stationPrefix = strtoupper($this->station->station_id);
+        if (str_starts_with($this->commu_id, $stationPrefix . '-')) {
+            return $this->commu_id;
+        }
+
+        return $stationPrefix . '-' . $this->commu_id;
     }
 
     /**

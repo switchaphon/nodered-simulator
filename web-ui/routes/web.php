@@ -24,12 +24,31 @@ Route::put('/stations/{id}', [StationController::class, 'update'])->name('statio
 Route::delete('/stations/{id}', [StationController::class, 'destroy'])->name('stations.destroy');
 
 // Device routes (RESTful resource)
+Route::get('/devices', [DeviceController::class, 'index'])->name('devices.index');
 Route::get('/devices/create', [DeviceController::class, 'create'])->name('devices.create');
 Route::post('/devices', [DeviceController::class, 'store'])->name('devices.store');
 Route::get('/devices/{id}', [DeviceController::class, 'show'])->name('devices.show');
 Route::get('/devices/{id}/edit', [DeviceController::class, 'edit'])->name('devices.edit');
 Route::put('/devices/{id}', [DeviceController::class, 'update'])->name('devices.update');
 Route::delete('/devices/{id}', [DeviceController::class, 'destroy'])->name('devices.destroy');
+
+// Sensor Override routes
+Route::put('/devices/{device}/sensors/{sensorKey}', [DeviceController::class, 'updateSensor'])
+    ->name('devices.sensors.update');
+Route::delete('/devices/{device}/sensors/{sensorKey}', [DeviceController::class, 'resetSensor'])
+    ->name('devices.sensors.reset');
+
+// Sensor Offline Toggle
+Route::patch('/devices/{device}/sensors/{sensorKey}/toggle-offline', [DeviceController::class, 'toggleSensorOffline'])
+    ->name('devices.sensors.toggle-offline');
+
+// Situation Management
+Route::post('/devices/{device}/sensors/{sensorKey}/situations', [DeviceController::class, 'addSituation'])
+    ->name('devices.sensors.situations.store');
+Route::put('/devices/{device}/sensors/{sensorKey}/situations/{index}', [DeviceController::class, 'updateSituation'])
+    ->name('devices.sensors.situations.update');
+Route::delete('/devices/{device}/sensors/{sensorKey}/situations/{index}', [DeviceController::class, 'deleteSituation'])
+    ->name('devices.sensors.situations.destroy');
 
 // Template routes
 Route::get('/templates', [DeviceTemplateController::class, 'index'])->name('templates.index');

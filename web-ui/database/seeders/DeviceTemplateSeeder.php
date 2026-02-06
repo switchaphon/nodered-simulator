@@ -1,0 +1,93 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\DeviceTemplate;
+use Illuminate\Database\Seeder;
+
+class DeviceTemplateSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $templates = [
+            [
+                'template_id' => 'WATER_PUMP_v1',
+                'template_name' => 'Water Pump v1',
+                'config_json' => [
+                    'measurement' => 'WATER_PUMP',
+                    'version' => '1.0',
+                    'sensors' => [
+                        'STATUS_PUMP_ON' => ['initial_value' => 0, 'min' => 0, 'max' => 1],
+                    ],
+                ],
+            ],
+            [
+                'template_id' => 'WATER_GATE_v1',
+                'template_name' => 'Water Gate v1',
+                'config_json' => [
+                    'measurement' => 'WATER_GATE',
+                    'version' => '1.0',
+                    'disable_abort' => 0,
+                    'sensors' => [
+                        'SENSOR_DOOR_LEVEL' => ['initial_value' => 0, 'min' => 0, 'max' => 500],
+                    ],
+                ],
+            ],
+            [
+                'template_id' => 'MOBILE_PUMP_v1',
+                'template_name' => 'Mobile Pump v1',
+                'config_json' => [
+                    'measurement' => 'MOBILE_PUMP',
+                    'version' => '1.0',
+                    'sensors' => [
+                        'STATUS_PUMP_ON' => ['initial_value' => 0, 'min' => 0, 'max' => 1],
+                    ],
+                ],
+            ],
+            [
+                'template_id' => 'WATER_LEVEL_SENSOR_v1',
+                'template_name' => 'Water Level Sensor v1',
+                'config_json' => [
+                    'measurement' => 'MEASUREMENT_DEVICE',
+                    'type' => 'WATER_LEVEL',
+                    'version' => '1.0',
+                    'sensors' => [
+                        'SENSOR_WATER_LEVEL' => ['initial_value' => 0, 'min' => 0, 'max' => 500],
+                    ],
+                ],
+            ],
+            [
+                'template_id' => 'RAINFALL_SENSOR_v1',
+                'template_name' => 'Rainfall Sensor v1',
+                'config_json' => [
+                    'measurement' => 'MEASUREMENT_DEVICE',
+                    'type' => 'RAINFALL',
+                    'version' => '1.0',
+                    'sensors' => [
+                        'SENSOR_RAINFALL' => ['initial_value' => 0, 'min' => 0, 'max' => 100],
+                    ],
+                ],
+            ],
+            [
+                'template_id' => 'WATER_QUALITY_SENSOR_v1',
+                'template_name' => 'Water Quality Sensor v1',
+                'config_json' => [
+                    'measurement' => 'MEASUREMENT_DEVICE',
+                    'type' => 'WATER_QUALITY',
+                    'version' => '1.0',
+                    'sensors' => [
+                        'SENSOR_PH' => ['initial_value' => 7, 'min' => 0, 'max' => 14],
+                        'SENSOR_DO' => ['initial_value' => 6, 'min' => 0, 'max' => 20],
+                    ],
+                ],
+            ],
+        ];
+
+        foreach ($templates as $template) {
+            DeviceTemplate::updateOrCreate(
+                ['template_id' => $template['template_id']],
+                $template
+            );
+        }
+    }
+}

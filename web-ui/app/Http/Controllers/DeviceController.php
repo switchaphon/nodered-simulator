@@ -5,11 +5,45 @@ namespace App\Http\Controllers;
 use App\Models\Device;
 use App\Models\DeviceTemplate;
 use App\Models\Station;
+use App\Services\CommuIdGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class DeviceController extends Controller
 {
+    /**
+     * Display a listing of all devices.
+     */
+    public function index(Request $request)
+    {
+        $query = Device::with(['station', 'deviceTemplate']);
+
+        if ($search = $request->input('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('device_name', 'LIKE', "%{$search}%")
+                  ->orWhere('commu_id', 'LIKE', "%{$search}%")
+                  ->orWhereHas('station', function ($sq) use ($search) {
+                      $sq->where('station_name', 'LIKE', "%{$search}%");
+                  });
+            });
+        }
+
+        if ($templateId = $request->input('template')) {
+            $query->where('device_template_id', $templateId);
+        }
+
+        if ($request->input('status') === 'online') {
+            $query->where('is_offline', false);
+        } elseif ($request->input('status') === 'offline') {
+            $query->where('is_offline', true);
+        }
+
+        $devices = $query->orderBy('updated_at', 'desc')->paginate($request->input('per_page', 12));
+        $templates = DeviceTemplate::all();
+
+        return view('devices.index', compact('devices', 'templates'));
+    }
+
     /**
      * Show the form for creating a new device.
      */
@@ -32,19 +66,22 @@ class DeviceController extends Controller
             'station_id' => 'required|exists:stations,id',
             'device_template_id' => 'required|exists:device_templates,id',
             'device_id' => 'required|string|max:255|unique:devices,device_id',
-            'commu_id' => 'required|string|max:255',
             'device_name' => 'required|string|max:255',
             'is_offline' => 'boolean',
         ]);
+
+        // Auto-generate commu_id from station + template
+        $generator = new CommuIdGenerator();
+        $commuId = $generator->generate($validated['station_id'], $validated['device_template_id']);
 
         $device = Device::create([
             'station_id' => $validated['station_id'],
             'device_template_id' => $validated['device_template_id'],
             'device_id' => $validated['device_id'],
-            'commu_id' => $validated['commu_id'],
+            'commu_id' => $commuId,
             'device_name' => $validated['device_name'],
             'is_offline' => $validated['is_offline'] ?? false,
-            'overrides_json' => [], // Start with empty overrides
+            'overrides_json' => [],
         ]);
 
         return redirect()
@@ -90,6 +127,15 @@ class DeviceController extends Controller
             'is_offline' => 'boolean',
         ]);
 
+        $overrides = $device->overrides_json ?? [];
+
+        // Handle position for water level devices
+        if ($request->has('position')) {
+            $overrides['position'] = $request->input('position');
+        } else {
+            unset($overrides['position']);
+        }
+
         $device->update([
             'station_id' => $validated['station_id'],
             'device_template_id' => $validated['device_template_id'],
@@ -97,6 +143,7 @@ class DeviceController extends Controller
             'commu_id' => $validated['commu_id'],
             'device_name' => $validated['device_name'],
             'is_offline' => $validated['is_offline'] ?? false,
+            'overrides_json' => $overrides,
         ]);
 
         return redirect()
@@ -117,5 +164,164 @@ class DeviceController extends Controller
         return redirect()
             ->route('stations.show', $stationId)
             ->with('success', 'Device deleted successfully.');
+    }
+
+    /**
+     * Update a sensor override for a device.
+     * REQ-SEN-011: Save override into overrides_json.override_sensors.{KEY}
+     */
+    public function updateSensor(Request $request, $device, $sensorKey)
+    {
+        $device = Device::findOrFail($device);
+
+        $validated = $request->validate([
+            'initial_value' => 'required|numeric',
+            'min' => 'required|numeric|lte:initial_value',
+            'max' => 'required|numeric|gte:initial_value',
+        ]);
+
+        $overrides = $device->overrides_json ?? [];
+        $overrides['override_sensors'] = $overrides['override_sensors'] ?? [];
+        $overrides['override_sensors'][$sensorKey] = [
+            'initial_value' => $validated['initial_value'],
+            'min' => $validated['min'],
+            'max' => $validated['max'],
+        ];
+
+        $device->update(['overrides_json' => $overrides]);
+
+        return redirect()
+            ->route('devices.show', $device->id)
+            ->with('success', "Sensor {$sensorKey} override saved.");
+    }
+
+    /**
+     * Reset a sensor override back to template defaults.
+     * REQ-SEN-012: Remove override entry from overrides_json
+     */
+    public function resetSensor($device, $sensorKey)
+    {
+        $device = Device::findOrFail($device);
+
+        $overrides = $device->overrides_json ?? [];
+        if (isset($overrides['override_sensors'][$sensorKey])) {
+            unset($overrides['override_sensors'][$sensorKey]);
+        }
+
+        $device->update(['overrides_json' => $overrides]);
+
+        return redirect()
+            ->route('devices.show', $device->id)
+            ->with('success', "Sensor {$sensorKey} reset to default value as template.");
+    }
+
+    /**
+     * Toggle a sensor's offline status.
+     * REQ-SEN-020/021: Add/remove from overrides_json.offline_sensors
+     */
+    public function toggleSensorOffline($device, $sensorKey)
+    {
+        $device = Device::findOrFail($device);
+
+        $overrides = $device->overrides_json ?? [];
+        $offlineSensors = $overrides['offline_sensors'] ?? [];
+
+        if (in_array($sensorKey, $offlineSensors)) {
+            $offlineSensors = array_values(array_diff($offlineSensors, [$sensorKey]));
+        } else {
+            $offlineSensors[] = $sensorKey;
+        }
+
+        $overrides['offline_sensors'] = $offlineSensors;
+        $device->update(['overrides_json' => $overrides]);
+
+        return redirect()
+            ->route('devices.show', $device->id)
+            ->with('success', "Sensor {$sensorKey} offline status toggled.");
+    }
+
+    /**
+     * Add a situation row to a sensor.
+     * REQ-SEN-032: Add entry to overrides_json.override_sensors.{KEY}.situation
+     */
+    public function addSituation(Request $request, $device, $sensorKey)
+    {
+        $device = Device::findOrFail($device);
+
+        $validated = $request->validate([
+            'from' => 'required|date_format:H:i',
+            'to' => 'required|date_format:H:i|after:from',
+            'case' => 'required|string',
+            'rate_per_hour' => 'nullable|numeric',
+        ]);
+
+        $overrides = $device->overrides_json ?? [];
+        $overrides['override_sensors'] = $overrides['override_sensors'] ?? [];
+        $overrides['override_sensors'][$sensorKey] = $overrides['override_sensors'][$sensorKey] ?? [];
+        $overrides['override_sensors'][$sensorKey]['situation'] = $overrides['override_sensors'][$sensorKey]['situation'] ?? [];
+
+        $overrides['override_sensors'][$sensorKey]['situation'][] = [
+            'from' => $validated['from'],
+            'to' => $validated['to'],
+            'case' => $validated['case'],
+            'rate_per_hour' => $validated['rate_per_hour'] ?? 0,
+        ];
+
+        $device->update(['overrides_json' => $overrides]);
+
+        return redirect()
+            ->route('devices.show', $device->id)
+            ->with('success', 'Situation added.');
+    }
+
+    /**
+     * Update a situation row for a sensor.
+     */
+    public function updateSituation(Request $request, $device, $sensorKey, $index)
+    {
+        $device = Device::findOrFail($device);
+
+        $validated = $request->validate([
+            'from' => 'required|date_format:H:i',
+            'to' => 'required|date_format:H:i|after:from',
+            'case' => 'required|string',
+            'rate_per_hour' => 'nullable|numeric',
+        ]);
+
+        $overrides = $device->overrides_json ?? [];
+        if (isset($overrides['override_sensors'][$sensorKey]['situation'][$index])) {
+            $overrides['override_sensors'][$sensorKey]['situation'][$index] = [
+                'from' => $validated['from'],
+                'to' => $validated['to'],
+                'case' => $validated['case'],
+                'rate_per_hour' => $validated['rate_per_hour'] ?? 0,
+            ];
+        }
+
+        $device->update(['overrides_json' => $overrides]);
+
+        return redirect()
+            ->route('devices.show', $device->id)
+            ->with('success', 'Situation updated.');
+    }
+
+    /**
+     * Delete a situation row from a sensor.
+     * REQ-SEN-034: Remove entry from situation array
+     */
+    public function deleteSituation($device, $sensorKey, $index)
+    {
+        $device = Device::findOrFail($device);
+
+        $overrides = $device->overrides_json ?? [];
+        if (isset($overrides['override_sensors'][$sensorKey]['situation'][$index])) {
+            array_splice($overrides['override_sensors'][$sensorKey]['situation'], $index, 1);
+        }
+
+        $device->update(['overrides_json' => $overrides]);
+
+        return redirect()
+            ->route('devices.show', $device->id)
+            ->with('success', 'Situation deleted.');
     }
 }

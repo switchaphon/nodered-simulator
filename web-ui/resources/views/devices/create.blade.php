@@ -5,54 +5,61 @@
 @section('content')
 <div class="space-y-6">
     <div class="space-y-3">
-        <a href="{{ $station ? route('stations.show', $station->id) : route('stations.index') }}" class="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors">
+        <a href="{{ $station ? route('stations.show', $station->id) : route('stations.index') }}" class="inline-flex items-center text-sm text-muted-foreground hover:text-accent-orange transition-colors font-mono">
             <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
             </svg>
-            Back
+            cd ..
         </a>
-        <h1>Create New Device</h1>
+        <h1 class="font-mono"><span class="text-accent-green">$</span> touch device.json</h1>
         @if($station)
-            <p class="text-sm text-muted-foreground">Adding device to <span class="font-mono">{{ $station->station_name }}</span></p>
+            <p class="text-sm text-muted-foreground">Adding device to <span class="font-mono text-accent-orange">{{ $station->station_name }}</span></p>
         @endif
     </div>
 
-    <div class="card p-6 max-w-2xl">
+    <x-terminal-card title="new-device.json" status="editing" class="max-w-2xl">
         <form method="POST" action="{{ route('devices.store') }}" class="space-y-6">
             @csrf
 
             <!-- Station Selection -->
             <div class="space-y-2">
-                <label for="station_id" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Station <span class="text-destructive">*</span>
+                <label for="station_id" class="text-sm font-medium leading-none font-mono">
+                    station_id <span class="text-destructive">*</span>
                 </label>
-                <select
-                    id="station_id"
-                    name="station_id"
-                    class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 @error('station_id') border-destructive @enderror"
-                    required
-                >
-                    <option value="">Select a station...</option>
-                    @foreach($stations as $s)
-                        <option value="{{ $s->id }}" {{ old('station_id', $station?->id) == $s->id ? 'selected' : '' }}>
-                            {{ $s->station_name }} ({{ $s->station_id }})
-                        </option>
-                    @endforeach
-                </select>
+                @if($station)
+                    <input type="hidden" name="station_id" value="{{ $station->id }}">
+                    <div class="flex h-10 w-full items-center rounded-lg border border-terminal-border bg-muted px-3 py-2 text-sm font-mono text-muted-foreground">
+                        {{ $station->station_name }} ({{ $station->station_id }})
+                    </div>
+                @else
+                    <select
+                        id="station_id"
+                        name="station_id"
+                        class="flex h-10 w-full rounded-lg border border-terminal-border bg-background px-3 py-2 text-sm font-mono ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 @error('station_id') border-destructive @enderror"
+                        required
+                    >
+                        <option value="">Select a station...</option>
+                        @foreach($stations as $s)
+                            <option value="{{ $s->id }}" {{ old('station_id') == $s->id ? 'selected' : '' }}>
+                                {{ $s->station_name }} ({{ $s->station_id }})
+                            </option>
+                        @endforeach
+                    </select>
+                @endif
                 @error('station_id')
-                    <p class="text-sm text-destructive">{{ $message }}</p>
+                    <p class="text-sm text-destructive font-mono">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- Device Template -->
             <div class="space-y-2">
-                <label for="device_template_id" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Device Template <span class="text-destructive">*</span>
+                <label for="device_template_id" class="text-sm font-medium leading-none font-mono">
+                    device_template_id <span class="text-destructive">*</span>
                 </label>
                 <select
                     id="device_template_id"
                     name="device_template_id"
-                    class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 @error('device_template_id') border-destructive @enderror"
+                    class="flex h-10 w-full rounded-lg border border-terminal-border bg-background px-3 py-2 text-sm font-mono ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 @error('device_template_id') border-destructive @enderror"
                     required
                 >
                     <option value="">Select a template...</option>
@@ -63,66 +70,56 @@
                     @endforeach
                 </select>
                 @error('device_template_id')
-                    <p class="text-sm text-destructive">{{ $message }}</p>
+                    <p class="text-sm text-destructive font-mono">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- Device Name -->
             <div class="space-y-2">
-                <label for="device_name" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Device Name <span class="text-destructive">*</span>
+                <label for="device_name" class="text-sm font-medium leading-none font-mono">
+                    device_name <span class="text-destructive">*</span>
                 </label>
                 <input
                     type="text"
                     id="device_name"
                     name="device_name"
                     value="{{ old('device_name') }}"
-                    class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 @error('device_name') border-destructive @enderror"
+                    class="flex h-10 w-full rounded-lg border border-terminal-border bg-background px-3 py-2 text-sm font-mono ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 @error('device_name') border-destructive @enderror"
                     placeholder="e.g., Main Water Gate"
                     required
                 >
                 @error('device_name')
-                    <p class="text-sm text-destructive">{{ $message }}</p>
+                    <p class="text-sm text-destructive font-mono">{{ $message }}</p>
                 @enderror
             </div>
 
             <!-- Device ID (UUID) -->
             <div class="space-y-2">
-                <label for="device_id" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Device ID (UUID) <span class="text-destructive">*</span>
+                <label for="device_id" class="text-sm font-medium leading-none font-mono">
+                    device_id <span class="text-destructive">*</span>
                 </label>
                 <input
                     type="text"
                     id="device_id"
                     name="device_id"
                     value="{{ old('device_id', \Illuminate\Support\Str::uuid()) }}"
-                    class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 @error('device_id') border-destructive @enderror"
+                    class="flex h-10 w-full rounded-lg border border-terminal-border bg-background px-3 py-2 text-sm font-mono ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 @error('device_id') border-destructive @enderror"
                     required
                 >
-                <p class="text-xs text-muted-foreground">Unique identifier (auto-generated UUID)</p>
+                <p class="text-xs text-muted-foreground font-mono">// UUID auto-generated</p>
                 @error('device_id')
-                    <p class="text-sm text-destructive">{{ $message }}</p>
+                    <p class="text-sm text-destructive font-mono">{{ $message }}</p>
                 @enderror
             </div>
 
-            <!-- Communication ID -->
+            <!-- Communication ID (auto-generated) -->
             <div class="space-y-2">
-                <label for="commu_id" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Communication ID <span class="text-destructive">*</span>
+                <label class="text-sm font-medium leading-none font-mono">
+                    commu_id
                 </label>
-                <input
-                    type="text"
-                    id="commu_id"
-                    name="commu_id"
-                    value="{{ old('commu_id') }}"
-                    class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 @error('commu_id') border-destructive @enderror"
-                    placeholder="e.g., 001-WATERGATE"
-                    required
-                >
-                <p class="text-xs text-muted-foreground">Device communication identifier (format: XXX-DEVICETYPE)</p>
-                @error('commu_id')
-                    <p class="text-sm text-destructive">{{ $message }}</p>
-                @enderror
+                <div class="flex h-10 w-full items-center rounded-lg border border-terminal-border bg-muted px-3 py-2 text-sm font-mono text-muted-foreground">
+                    // auto-generated on save
+                </div>
             </div>
 
             <!-- Offline Status -->
@@ -133,29 +130,29 @@
                     name="is_offline"
                     value="1"
                     {{ old('is_offline') ? 'checked' : '' }}
-                    class="h-4 w-4 rounded border-input text-primary focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                    class="h-4 w-4 rounded border-terminal-border text-accent-orange focus:ring-2 focus:ring-accent-orange focus:ring-offset-2"
                 >
-                <label for="is_offline" class="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    Mark device as offline
+                <label for="is_offline" class="text-sm font-medium leading-none font-mono">
+                    is_offline: true
                 </label>
             </div>
 
             <!-- Form Actions -->
-            <div class="flex items-center gap-3 pt-4">
-                <button
-                    type="submit"
-                    class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 bg-primary text-primary-foreground hover:bg-primary/90 h-10 px-4 py-2"
-                >
-                    Create Device
-                </button>
+            <div class="flex items-center gap-3 pt-4 border-t border-terminal-border">
                 <a
                     href="{{ $station ? route('stations.show', $station->id) : route('stations.index') }}"
-                    class="inline-flex items-center justify-center rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2"
+                    class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono transition-colors border border-terminal-border bg-terminal-card hover:bg-muted h-10 px-4 py-2"
                 >
-                    Cancel
+                    cancel
                 </a>
+                <button
+                    type="submit"
+                    class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono transition-colors bg-accent-orange text-white hover:bg-accent-orange/90 h-10 px-4 py-2"
+                >
+                    <span class="text-white/70 mr-2">$</span> create
+                </button>
             </div>
         </form>
-    </div>
+    </x-terminal-card>
 </div>
 @endsection

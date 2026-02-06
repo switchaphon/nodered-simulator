@@ -33,10 +33,15 @@ class DeployController extends Controller
             $sharedPath = '/shared-data/managed_config.json';
             $localPath = $basePath . '/config/managed_config.json';
 
-            // Use shared volume if available, otherwise use local path
-            if (is_dir('/shared-data')) {
+            // Use shared volume if available and writable, otherwise use local path
+            if (is_dir('/shared-data') && is_writable('/shared-data')) {
                 $outputPath = $sharedPath;
             } else {
+                // Ensure local config directory exists
+                $configDir = dirname($localPath);
+                if (!is_dir($configDir)) {
+                    mkdir($configDir, 0755, true);
+                }
                 $outputPath = $localPath;
             }
 
@@ -79,7 +84,15 @@ class DeployController extends Controller
             // Determine output path (shared volume for Docker, local for dev)
             $sharedPath = '/shared-data/managed_config.json';
             $localPath = $basePath . '/config/managed_config.json';
-            $outputPath = is_dir('/shared-data') ? $sharedPath : $localPath;
+            if (is_dir('/shared-data') && is_writable('/shared-data')) {
+                $outputPath = $sharedPath;
+            } else {
+                $configDir = dirname($localPath);
+                if (!is_dir($configDir)) {
+                    mkdir($configDir, 0755, true);
+                }
+                $outputPath = $localPath;
+            }
 
             File::put($outputPath, json_encode($config, JSON_PRETTY_PRINT));
             $logs[] = '✓ Exported ' . count($config['stations']) . ' stations, ' . count($config['device_templates']) . ' templates';

@@ -1,7 +1,7 @@
 {
   "name": "nodered-simulator",
   "version": "4.2.0",
-  "description": "Node-RED Water Management Simulator - IoT device simulation system",
+  "description": "Node-RED Simulator - IoT device simulation platform",
   "main": "scripts/sync-functions.js",
   "scripts": {
     "sync": "node scripts/sync-functions.js",
