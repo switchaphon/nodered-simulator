@@ -94,11 +94,12 @@ nodered-simulator/
 │
 ├── scripts/                  # Utility scripts
 │
+├── USER_MANUAL.md            # End-user guide
+├── NODERED_GUIDE.md          # Node-RED technical guide
+│
 ├── web-ui/                   # Laravel Web UI (see web-ui/README.md)
 │
 └── docs/                     # Documentation
-    ├── USER_MANUAL.md        # End-user guide
-    ├── NODERED_GUIDE.md      # Node-RED technical guide
     ├── DEPLOYMENT_CHECKLIST.md
     └── specs/                # Technical specifications
 ```
@@ -109,8 +110,8 @@ nodered-simulator/
 
 | Document                                                 | Description                                                            |
 | -------------------------------------------------------- | ---------------------------------------------------------------------- |
-| **[User Manual](docs/USER_MANUAL.md)**                   | Step-by-step guide for creating stations, devices, and deploying       |
-| **[Node-RED Guide](docs/NODERED_GUIDE.md)**              | Technical guide for Node-RED simulator architecture and business logic |
+| **[User Manual](USER_MANUAL.md)**                        | Step-by-step guide for creating stations, devices, and deploying       |
+| **[Node-RED Guide](NODERED_GUIDE.md)**                   | Technical guide for Node-RED simulator architecture and business logic |
 | **[Web UI README](web-ui/README.md)**                    | Web UI technical documentation, API endpoints, testing                 |
 | **[Deployment Checklist](docs/DEPLOYMENT_CHECKLIST.md)** | Production deployment steps                                            |
 | **[Changelog](CHANGELOG.md)**                            | Version history                                                        |

@@ -16,8 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Comprehensive Documentation**
-  - `docs/USER_MANUAL.md` - End-user guide for CRUD operations with step-by-step instructions (~200 lines)
-  - `docs/NODERED_GUIDE.md` - Node-RED technical architecture, business logic, command processing (~450 lines)
+  - `USER_MANUAL.md` - End-user guide for CRUD operations with step-by-step instructions (~200 lines)
+  - `NODERED_GUIDE.md` - Node-RED technical architecture, business logic, command processing (~450 lines)
   - `docs/DEPLOYMENT_CHECKLIST.md` - Production deployment steps with pre/post verification (~120 lines)
   - `docs/specs/WEB-UI-REQUIREMENTS.md` - Added Section 6: UI Design & Styling with design tokens, component patterns, layout specifications (+140 lines)
 

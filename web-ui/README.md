@@ -231,6 +231,6 @@ npx playwright test
 
 ## Related Documentation
 
-- [User Manual](../docs/USER_MANUAL.md) - End-user guide for CRUD operations
+- [User Manual](../USER_MANUAL.md) - End-user guide for CRUD operations
 - [Deployment Checklist](../docs/DEPLOYMENT_CHECKLIST.md) - Production deployment
 - [WEB-UI-REQUIREMENTS.md](../docs/specs/WEB-UI-REQUIREMENTS.md) - Requirements specification

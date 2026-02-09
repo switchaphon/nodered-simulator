@@ -49,8 +49,8 @@
 
 **Documentation:**
 
-- [docs/USER_MANUAL.md](./docs/USER_MANUAL.md) - End-user guide for CRUD operations
-- [docs/NODERED_GUIDE.md](./docs/NODERED_GUIDE.md) - Node-RED technical architecture
+- [USER_MANUAL.md](./USER_MANUAL.md) - End-user guide for CRUD operations
+- [NODERED_GUIDE.md](./NODERED_GUIDE.md) - Node-RED technical architecture
 - [docs/DEPLOYMENT_CHECKLIST.md](./docs/DEPLOYMENT_CHECKLIST.md) - Production deployment steps
 - [web-ui/README.md](./web-ui/README.md) - Web UI technical documentation
 
@@ -786,8 +786,8 @@ git push origin vX.Y.Z
 
 **New Documentation Files:**
 
-- `docs/USER_MANUAL.md` - End-user guide for CRUD operations (~200 lines)
-- `docs/NODERED_GUIDE.md` - Node-RED technical architecture and business logic (~450 lines)
+- `USER_MANUAL.md` - End-user guide for CRUD operations (~200 lines)
+- `NODERED_GUIDE.md` - Node-RED technical architecture and business logic (~450 lines)
 - `docs/DEPLOYMENT_CHECKLIST.md` - Production deployment steps (~120 lines)
 - `docs/specs/WEB-UI-REQUIREMENTS.md` - Added Section 6: UI Design & Styling (+140 lines)
 
