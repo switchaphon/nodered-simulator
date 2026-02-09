@@ -24,6 +24,8 @@ class DeviceTemplate extends Model
     protected $fillable = [
         'template_id',
         'template_name',
+        'measurement',
+        'type',
         'config_json',
     ];
 

@@ -11,6 +11,48 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.17] - 2026-02-09
+
+### Added
+
+- **Comprehensive Documentation**
+  - `docs/USER_MANUAL.md` - End-user guide for CRUD operations with step-by-step instructions (~200 lines)
+  - `docs/NODERED_GUIDE.md` - Node-RED technical architecture, business logic, command processing (~450 lines)
+  - `docs/DEPLOYMENT_CHECKLIST.md` - Production deployment steps with pre/post verification (~120 lines)
+  - `docs/specs/WEB-UI-REQUIREMENTS.md` - Added Section 6: UI Design & Styling with design tokens, component patterns, layout specifications (+140 lines)
+
+### Changed
+
+- **README.md Overhaul**
+  - Streamlined main README from ~1400 lines to ~170 lines
+  - Added documentation reference table linking to USER_MANUAL, NODERED_GUIDE, web-ui/README
+  - Removed duplicated content now in dedicated docs
+- **web-ui/README.md Complete Rewrite**
+  - Replaced default Laravel boilerplate with project-specific documentation (~220 lines)
+  - Added: tech stack, project structure, features, API endpoints, environment variables
+  - Added: testing guide for PHPUnit (94 tests) and Playwright (12 tests)
+  - Added: design system documentation for terminal aesthetic
+
+- **CLAUDE.md Updates**
+  - Added documentation reference section
+  - Updated version to 4.17
+
+### Verified
+
+- **Phase 4 Integration Testing Complete**
+  - All 12 Playwright browser tests passing
+  - Station screens verified (index, detail, hover effects, MQTT chips)
+  - Device screens verified (card layout, detail 2-column, sensors table)
+  - Template screens verified (grid layout, filter dropdowns, search)
+  - Global navigation verified (search modal ⌘K, deploy button, theme toggle)
+
+### Documentation
+
+- Updated `CLAUDE.md` to version 4.17
+- Updated `CHANGELOG.md` with v4.17 release notes
+
+---
+
 ## [4.16] - 2026-02-06 (Evening Update)
 
 ### Changed
@@ -152,11 +194,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Technical Details
 
 **Test Suite:**
+
 - 94 PHPUnit tests (181 assertions) - SQLite in-memory
 - 12 Playwright browser tests - Chromium headless
 - Total: 106 tests GREEN
 
 **Blade Components:**
+
 - `terminal-card`: Card container with traffic-light header dots
 - `traffic-lights`: Red/yellow/green dot decoration
 - `command-button`: Terminal-styled action button (`> command_`)
@@ -164,6 +208,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `terminal-alert`: Flash message with auto-dismiss
 
 **Build Output:**
+
 - CSS: 40.93 kB (7.49 kB gzip)
 - JS: 97.45 kB (35.58 kB gzip)
 - Fonts: 182 kB woff2 (self-hosted)
@@ -1025,8 +1070,8 @@ _Problem solved through systematic debugging and collaboration!_
 
 | Version | Date       | Key Features                                                                    |
 | ------- | ---------- | ------------------------------------------------------------------------------- |
-| 4.16    | 2026-02-06 | Device mgmt UX, CommuID format (STATIONID-NNN-MEASUREMENT), position field     |
-| 4.15    | 2026-02-06 | Web UI terminal aesthetic, TDD suite (94 PHPUnit + 12 Playwright = 106 tests)  |
+| 4.16    | 2026-02-06 | Device mgmt UX, CommuID format (STATIONID-NNN-MEASUREMENT), position field      |
+| 4.15    | 2026-02-06 | Web UI terminal aesthetic, TDD suite (94 PHPUnit + 12 Playwright = 106 tests)   |
 | 4.14    | 2026-02-05 | Kubernetes deployment fixes: shared volume, service DNS, permissions            |
 | 4.13    | 2026-01-30 | Local environment station configuration fix                                     |
 | 4.12    | 2026-01-25 | Docker containerization, deployment infrastructure                              |

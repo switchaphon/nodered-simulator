@@ -10,7 +10,7 @@ test.describe('Navigation & Theme', () => {
     await page.goto('/stations');
 
     // Terminal branding
-    await expect(page.locator('header >> text=~/simulator')).toBeVisible();
+    await expect(page.locator('header >> text=~/NodeRED Simulator')).toBeVisible();
 
     // Navigation links
     await expect(page.locator('text=cd /stations')).toBeVisible();
@@ -71,6 +71,6 @@ test.describe('Navigation & Theme', () => {
 
   test('footer shows version info', async ({ page }) => {
     await page.goto('/stations');
-    await expect(page.locator('text=v4.14')).toBeVisible();
+    await expect(page.locator('text=v4.16')).toBeVisible();
   });
 });

@@ -19,14 +19,19 @@ class StationController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('station_name', 'LIKE', "%{$search}%")
-                  ->orWhere('station_id', 'LIKE', "%{$search}%");
+                    ->orWhere('station_id', 'LIKE', "%{$search}%");
             });
         }
 
-        // Filter by simulate_mode
+        // Filter by simulate_mode (stored as string "1" or "0" in config_json)
         if ($request->has('simulate_mode') && $request->input('simulate_mode') !== '') {
-            $simulateMode = filter_var($request->input('simulate_mode'), FILTER_VALIDATE_BOOLEAN);
-            $query->whereJsonContains('config_json->simulate_mode', $simulateMode);
+            $simulateModeValue = $request->input('simulate_mode'); // "1" or "0"
+            $query->whereRaw("json_extract(config_json, '$.simulate_mode') = ?", [$simulateModeValue]);
+        }
+
+        // Filter by mqtt_target
+        if ($mqttTarget = $request->input('mqtt_target')) {
+            $query->whereJsonContains('config_json->mqtt_targets', $mqttTarget);
         }
 
         // Sorting
@@ -68,7 +73,7 @@ class StationController extends Controller
             'runoff' => 'required|numeric|min:0|max:1',
             'rain_to_rise_delay' => 'required|numeric|min:0',
             'passive_drainage_rate' => 'required|numeric|min:0',
-            'simulate_mode' => 'boolean',
+            'simulate_mode' => 'nullable',
             'mqtt_targets' => 'nullable|string',
         ]);
 
@@ -81,13 +86,13 @@ class StationController extends Controller
             $mqttTargets = array_map('trim', explode(',', $validated['mqtt_targets']));
         }
 
-        // Build config_json
+        // Build config_json (simulate_mode stored as string "1" or "0")
         $configJson = [
             'area' => (float) $validated['area'],
             'runoff' => (float) $validated['runoff'],
             'rain_to_rise_delay' => (int) $validated['rain_to_rise_delay'],
             'passive_drainage_rate' => (float) $validated['passive_drainage_rate'],
-            'simulate_mode' => $validated['simulate_mode'] ?? true,
+            'simulate_mode' => $request->has('simulate_mode') ? '1' : '0',
             'mqtt_targets' => $mqttTargets,
         ];
 
@@ -136,7 +141,7 @@ class StationController extends Controller
             'runoff' => 'required|numeric|min:0|max:1',
             'rain_to_rise_delay' => 'required|numeric|min:0',
             'passive_drainage_rate' => 'required|numeric|min:0',
-            'simulate_mode' => 'boolean',
+            'simulate_mode' => 'nullable',
             'mqtt_targets' => 'nullable|string',
         ]);
 
@@ -149,13 +154,13 @@ class StationController extends Controller
             $mqttTargets = array_map('trim', explode(',', $validated['mqtt_targets']));
         }
 
-        // Build config_json
+        // Build config_json (simulate_mode stored as string "1" or "0")
         $configJson = [
             'area' => (float) $validated['area'],
             'runoff' => (float) $validated['runoff'],
             'rain_to_rise_delay' => (int) $validated['rain_to_rise_delay'],
             'passive_drainage_rate' => (float) $validated['passive_drainage_rate'],
-            'simulate_mode' => $validated['simulate_mode'] ?? true,
+            'simulate_mode' => $request->has('simulate_mode') ? '1' : '0',
             'mqtt_targets' => $mqttTargets,
         ];
 

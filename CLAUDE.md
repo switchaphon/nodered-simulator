@@ -1,8 +1,8 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Simulator
-**Version:** 4.16
-**Last Updated:** February 6, 2026 (Evening Update)
+**Version:** 4.17
+**Last Updated:** February 9, 2026
 **Status:** Stable / Maintenance
 
 ---
@@ -46,6 +46,13 @@
 - `config/managed_config.json` - Master station/device configuration
 - `functions/function-mapping.json` - Node ID to filename mappings
 - `package.json` - NPM scripts (`npm run sync`, `npm run watch`)
+
+**Documentation:**
+
+- [docs/USER_MANUAL.md](./docs/USER_MANUAL.md) - End-user guide for CRUD operations
+- [docs/NODERED_GUIDE.md](./docs/NODERED_GUIDE.md) - Node-RED technical architecture
+- [docs/DEPLOYMENT_CHECKLIST.md](./docs/DEPLOYMENT_CHECKLIST.md) - Production deployment steps
+- [web-ui/README.md](./web-ui/README.md) - Web UI technical documentation
 
 ---
 
@@ -524,17 +531,17 @@ try {
 
 **Service DNS:**
 
-| Service | Internal URL | External URL |
-|---------|--------------|--------------|
+| Service  | Internal URL                | External URL                                        |
+| -------- | --------------------------- | --------------------------------------------------- |
 | Node-RED | `http://nodered-0-app:1880` | `http://mqtt-simulator.rpro.digitalsmart.city:1880` |
-| Web-UI | `http://web-ui-0-app:443` | `https://admin-simulator.rpro.digitalsmart.city` |
+| Web-UI   | `http://web-ui-0-app:443`   | `https://admin-simulator.rpro.digitalsmart.city`    |
 
 **Critical Configuration (web-ui-0-app.yml):**
 
 ```yaml
 env:
   - name: NODERED_API_URL
-    value: "http://nodered-0-app:1880"  # Must match K8s service name
+    value: "http://nodered-0-app:1880" # Must match K8s service name
 ```
 
 **Shared Volume (both pods mount same hostPath):**
@@ -769,11 +776,37 @@ git push origin vX.Y.Z
 **Maintainers:** Development Team @ Digital Smart City
 **Assisted by:** Claude (Anthropic)
 
-**Last Updated:** February 6, 2026 (Evening Update)
+**Last Updated:** February 9, 2026
 
 ---
 
-## Recent Changes (v4.16)
+## Recent Changes (v4.17)
+
+### Documentation Overhaul (2026-02-09)
+
+**New Documentation Files:**
+
+- `docs/USER_MANUAL.md` - End-user guide for CRUD operations (~200 lines)
+- `docs/NODERED_GUIDE.md` - Node-RED technical architecture and business logic (~450 lines)
+- `docs/DEPLOYMENT_CHECKLIST.md` - Production deployment steps (~120 lines)
+- `docs/specs/WEB-UI-REQUIREMENTS.md` - Added Section 6: UI Design & Styling (+140 lines)
+
+**Updated README Files:**
+
+- `README.md` - Streamlined to ~170 lines with documentation links
+- `web-ui/README.md` - Complete rewrite with tech stack, API, testing docs (~220 lines)
+
+**Phase 4 Integration Testing Completed:**
+
+- All 12 Playwright browser tests passing
+- Station screens verified (index, detail, hover effects)
+- Device screens verified (cards, detail, sensors table)
+- Template screens verified (grid, filters, search)
+- Global navigation verified (search modal, deploy button, theme toggle)
+
+---
+
+## Previous Changes (v4.16)
 
 ### Device Management UX Improvements (2026-02-06 Evening)
 
@@ -807,19 +840,9 @@ git push origin vX.Y.Z
 **Testing:**
 
 - All 94 PHPUnit tests pass (182 assertions)
+- 12 Playwright browser tests pass
 - Browser-verified: position checkbox works end-to-end (save, reload, persist)
 - Serial number toggle edit works (lock/unlock, segmented input)
-
-**Files Modified:**
-
-- `web-ui/app/Services/CommuIdGenerator.php` - Include station prefix in generated IDs
-- `web-ui/app/Models/Device.php` - Added `serial` accessor for backward compatibility
-- `web-ui/app/Http/Controllers/DeviceController.php` - Added position handling in `update()`
-- `web-ui/resources/views/devices/show.blade.php` - Layout changes, position display
-- `web-ui/resources/views/devices/edit.blade.php` - Complete rewrite with Alpine.js, position checkbox
-- `web-ui/tests/Unit/Services/CommuIdGeneratorTest.php` - All 17 tests updated for new format
-- `web-ui/tests/Feature/Sensor/SensorDisplayTest.php` - Column header assertion updated
-- `docs/specs/WEB-UI-REQUIREMENTS.md` - Updated REQ-CID-001, REQ-CID-007, added REQ-DEV-021
 
 ---
 

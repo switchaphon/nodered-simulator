@@ -58,6 +58,7 @@
                     ])->toArray()"
                     placeholder="Select a template..."
                 />
+                <p class="text-xs text-muted-foreground font-mono">// only templates matching your device's measurement/type</p>
                 @error('device_template_id')
                     <p class="text-sm text-destructive font-mono">{{ $message }}</p>
                 @enderror

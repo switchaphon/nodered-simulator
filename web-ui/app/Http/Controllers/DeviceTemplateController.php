@@ -10,11 +10,35 @@ class DeviceTemplateController extends Controller
     /**
      * Display a listing of all device templates.
      */
-    public function index()
+    public function index(Request $request)
     {
-        $templates = DeviceTemplate::with('devices')->get();
+        $allTemplates = DeviceTemplate::with('devices')->get();
 
-        return view('templates.index', compact('templates'));
+        // Extract unique measurements and types from config_json
+        $measurements = $allTemplates->pluck('config_json.measurement')->filter()->unique()->sort()->values();
+        $types = $allTemplates->pluck('config_json.type')->filter()->unique()->sort()->values();
+
+        // Apply filters
+        $templates = $allTemplates;
+
+        if ($measurement = $request->input('measurement')) {
+            $templates = $templates->filter(fn($t) => ($t->config_json['measurement'] ?? null) === $measurement);
+        }
+
+        if ($type = $request->input('type')) {
+            $templates = $templates->filter(fn($t) => ($t->config_json['type'] ?? null) === $type);
+        }
+
+        if ($search = $request->input('search')) {
+            $searchLower = strtolower($search);
+            $templates = $templates->filter(
+                fn($t) =>
+                str_contains(strtolower($t->template_name), $searchLower) ||
+                str_contains(strtolower($t->template_id), $searchLower)
+            );
+        }
+
+        return view('templates.index', compact('templates', 'measurements', 'types'));
     }
 
     /**

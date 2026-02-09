@@ -1,61 +1,236 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Node-RED Simulator - Web UI
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Version:** v4.16  
+**Last Updated:** February 9, 2026  
+**Framework:** Laravel 12 + PHP 8.2
 
-## About Laravel
+A configuration management interface for the Node-RED Simulator with a terminal-inspired aesthetic.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Quick Start
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+### Prerequisites
 
-## Learning Laravel
+- PHP 8.2+
+- Composer
+- Node.js 18+
+- SQLite
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Installation
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+```bash
+# Install dependencies
+composer install
+npm install
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+# Setup environment
+cp .env.example .env
+php artisan key:generate
 
-## Laravel Sponsors
+# Create database
+php artisan migrate
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+# Build assets
+npm run build
 
-### Premium Partners
+# Start development servers
+php artisan serve --port=8001
+npm run dev
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Access at: http://127.0.0.1:8001
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Tech Stack
 
-## Code of Conduct
+| Layer        | Technology                                      |
+| ------------ | ----------------------------------------------- |
+| **Backend**  | Laravel 12, PHP 8.2                             |
+| **Database** | SQLite                                          |
+| **Frontend** | Blade templates, Tailwind CSS v4, Alpine.js 3.x |
+| **Build**    | Vite 7.x                                        |
+| **Testing**  | PHPUnit 11, Playwright 1.58                     |
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+---
 
-## Security Vulnerabilities
+## Project Structure
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```
+web-ui/
+├── app/
+│   ├── Http/Controllers/
+│   │   ├── StationController.php    # Station CRUD
+│   │   ├── DeviceController.php     # Device CRUD + sensor API
+│   │   ├── DeviceTemplateController.php
+│   │   ├── DeployController.php     # Export to Node-RED
+│   │   └── SearchController.php     # Global search
+│   ├── Models/
+│   │   ├── Station.php
+│   │   ├── Device.php
+│   │   └── DeviceTemplate.php
+│   └── Services/
+│       └── CommuIdGenerator.php     # Auto-generate device IDs
+├── resources/
+│   ├── views/
+│   │   ├── stations/                # Station views (index, show, create, edit)
+│   │   ├── devices/                 # Device views (index, show, create, edit)
+│   │   ├── templates/               # Template views (index, show)
+│   │   ├── components/              # Blade components (terminal-card, etc.)
+│   │   └── layouts/app.blade.php
+│   ├── css/app.css                  # Tailwind CSS
+│   └── js/app.js                    # Alpine.js setup
+├── database/
+│   ├── migrations/
+│   ├── factories/                   # Model factories for testing
+│   └── seeders/DeviceTemplateSeeder.php
+├── tests/
+│   ├── Feature/                     # PHPUnit feature tests
+│   ├── Unit/                        # PHPUnit unit tests
+│   └── Browser/                     # Playwright end-to-end tests
+└── playwright.config.js
+```
 
-## License
+---
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+## Features
+
+### Station Management
+
+- Create, read, update, delete stations
+- Configure: area, runoff, drainage rate, rain-to-rise delay
+- Assign MQTT targets (dev-cluster, test-cluster)
+- Toggle simulate mode
+
+### Device Management
+
+- Create devices from templates
+- Auto-generated Communication ID (CommuID)
+- Sensor override and offline toggle
+- Position field for water level sensors
+
+### Template Library
+
+- Pre-defined device templates
+- Filter by measurement type and device type
+- View sensor configurations
+
+### Deploy to Node-RED
+
+- Export configuration to `managed_config.json`
+- Trigger Node-RED reload via API
+- Shared volume configuration for Docker
+
+### Global Search
+
+- Search stations, devices, templates
+- Keyboard shortcut: `⌘K` / `Ctrl+K`
+
+---
+
+## Testing
+
+### PHPUnit Tests (94 tests)
+
+```bash
+php artisan test
+```
+
+**Coverage:**
+
+- Station CRUD operations
+- Device CRUD operations
+- Sensor API endpoints
+- Deploy functionality
+- CommuIdGenerator service
+
+### Playwright Tests (12 tests)
+
+```bash
+npx playwright test
+```
+
+**Coverage:**
+
+- Navigation flow
+- Station create/view/list
+- Device CRUD
+- Theme toggle
+- Search modal
+
+---
+
+## API Endpoints
+
+### Stations
+
+| Method | Endpoint         | Description       |
+| ------ | ---------------- | ----------------- |
+| GET    | `/stations`      | List all stations |
+| GET    | `/stations/{id}` | View station      |
+| POST   | `/stations`      | Create station    |
+| PUT    | `/stations/{id}` | Update station    |
+| DELETE | `/stations/{id}` | Delete station    |
+
+### Devices
+
+| Method | Endpoint                     | Description            |
+| ------ | ---------------------------- | ---------------------- |
+| GET    | `/devices`                   | List all devices       |
+| GET    | `/devices/{id}`              | View device            |
+| POST   | `/devices`                   | Create device          |
+| PUT    | `/devices/{id}`              | Update device          |
+| DELETE | `/devices/{id}`              | Delete device          |
+| POST   | `/api/sensors/{id}/override` | Override sensor values |
+| POST   | `/api/sensors/{id}/reset`    | Reset to defaults      |
+
+### Deploy
+
+| Method | Endpoint  | Description                        |
+| ------ | --------- | ---------------------------------- |
+| POST   | `/deploy` | Export config and trigger Node-RED |
+
+### Search
+
+| Method | Endpoint                | Description         |
+| ------ | ----------------------- | ------------------- |
+| GET    | `/api/search?q={query}` | Search all entities |
+
+---
+
+## Environment Variables
+
+| Variable           | Description                    | Default                 |
+| ------------------ | ------------------------------ | ----------------------- |
+| `APP_URL`          | Application URL                | `http://localhost`      |
+| `APP_ENV`          | Environment (local/production) | `local`                 |
+| `NODERED_API_URL`  | Node-RED API endpoint          | `http://localhost:1880` |
+| `SHARED_DATA_PATH` | Path to shared config volume   | `/shared-data`          |
+
+---
+
+## Design System
+
+**Terminal Aesthetic:**
+
+- Monospace font (JetBrains Mono)
+- Traffic light dots on cards
+- Command-style buttons (`$ create`, `$ search`)
+- Dark mode with FOUC prevention
+
+**Blade Components:**
+
+- `<x-terminal-card>` - Card with traffic lights
+- `<x-traffic-lights>` - Red/yellow/green dots
+- `<x-command-button>` - Terminal-style button
+- `<x-filter-pill>` - Toggle filter pill
+- `<x-terminal-alert>` - Status alert
+
+---
+
+## Related Documentation
+
+- [User Manual](../docs/USER_MANUAL.md) - End-user guide for CRUD operations
+- [Deployment Checklist](../docs/DEPLOYMENT_CHECKLIST.md) - Production deployment
+- [WEB-UI-REQUIREMENTS.md](../docs/specs/WEB-UI-REQUIREMENTS.md) - Requirements specification

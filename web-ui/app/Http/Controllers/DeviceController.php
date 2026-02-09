@@ -21,10 +21,10 @@ class DeviceController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('device_name', 'LIKE', "%{$search}%")
-                  ->orWhere('commu_id', 'LIKE', "%{$search}%")
-                  ->orWhereHas('station', function ($sq) use ($search) {
-                      $sq->where('station_name', 'LIKE', "%{$search}%");
-                  });
+                    ->orWhere('commu_id', 'LIKE', "%{$search}%")
+                    ->orWhereHas('station', function ($sq) use ($search) {
+                        $sq->where('station_name', 'LIKE', "%{$search}%");
+                    });
             });
         }
 
@@ -74,6 +74,12 @@ class DeviceController extends Controller
         $generator = new CommuIdGenerator();
         $commuId = $generator->generate($validated['station_id'], $validated['device_template_id']);
 
+        // Validate commu_id uniqueness
+        $existingDevice = Device::where('commu_id', $commuId)->first();
+        if ($existingDevice) {
+            return back()->withErrors(['commu_id' => 'A device with this serial number already exists.'])->withInput();
+        }
+
         $device = Device::create([
             'station_id' => $validated['station_id'],
             'device_template_id' => $validated['device_template_id'],
@@ -106,7 +112,28 @@ class DeviceController extends Controller
     {
         $device = Device::with(['deviceTemplate', 'station'])->findOrFail($id);
         $stations = Station::all();
-        $templates = DeviceTemplate::all();
+
+        // Get current device's template measurement and type from config_json
+        $currentMeasurement = $device->deviceTemplate->config_json['measurement'] ?? null;
+        $currentType = $device->deviceTemplate->config_json['type'] ?? null;
+
+        // Filter templates to only show those matching the current measurement and type
+        $templates = DeviceTemplate::all()->filter(function ($template) use ($currentMeasurement, $currentType) {
+            $templateMeasurement = $template->config_json['measurement'] ?? null;
+            $templateType = $template->config_json['type'] ?? null;
+
+            // Must match measurement
+            if ($templateMeasurement !== $currentMeasurement) {
+                return false;
+            }
+
+            // Must match type (including both being null)
+            if ($templateType !== $currentType) {
+                return false;
+            }
+
+            return true;
+        });
 
         return view('devices.edit', compact('device', 'stations', 'templates'));
     }
@@ -122,7 +149,7 @@ class DeviceController extends Controller
             'station_id' => 'required|exists:stations,id',
             'device_template_id' => 'required|exists:device_templates,id',
             'device_id' => 'required|string|max:255|unique:devices,device_id,' . $device->id,
-            'commu_id' => 'required|string|max:255',
+            'commu_id' => 'required|string|max:255|unique:devices,commu_id,' . $device->id,
             'device_name' => 'required|string|max:255',
             'is_offline' => 'boolean',
         ]);
@@ -178,6 +205,7 @@ class DeviceController extends Controller
             'initial_value' => 'required|numeric',
             'min' => 'required|numeric|lte:initial_value',
             'max' => 'required|numeric|gte:initial_value',
+            'is_offline' => 'nullable|in:0,1',
         ]);
 
         $overrides = $device->overrides_json ?? [];
@@ -187,6 +215,20 @@ class DeviceController extends Controller
             'min' => $validated['min'],
             'max' => $validated['max'],
         ];
+
+        // Handle offline status if provided
+        if (isset($validated['is_offline'])) {
+            $offlineSensors = $overrides['offline_sensors'] ?? [];
+            $isCurrentlyOffline = in_array($sensorKey, $offlineSensors);
+            $shouldBeOffline = $validated['is_offline'] === '1';
+
+            if ($shouldBeOffline && !$isCurrentlyOffline) {
+                $offlineSensors[] = $sensorKey;
+            } elseif (!$shouldBeOffline && $isCurrentlyOffline) {
+                $offlineSensors = array_values(array_diff($offlineSensors, [$sensorKey]));
+            }
+            $overrides['offline_sensors'] = $offlineSensors;
+        }
 
         $device->update(['overrides_json' => $overrides]);
 
@@ -213,6 +255,20 @@ class DeviceController extends Controller
         return redirect()
             ->route('devices.show', $device->id)
             ->with('success', "Sensor {$sensorKey} reset to default value as template.");
+    }
+
+    /**
+     * Toggle a device's offline status.
+     */
+    public function toggleDeviceOffline($device)
+    {
+        $device = Device::findOrFail($device);
+
+        $device->update(['is_offline' => !$device->is_offline]);
+
+        return redirect()
+            ->route('devices.show', $device->id)
+            ->with('success', 'Device status toggled to ' . ($device->is_offline ? 'online' : 'offline') . '.');
     }
 
     /**

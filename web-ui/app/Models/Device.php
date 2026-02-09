@@ -27,6 +27,8 @@ class Device extends Model
         'device_id',
         'commu_id',
         'device_name',
+        'measurement',
+        'type',
         'is_offline',
         'overrides_json',
     ];

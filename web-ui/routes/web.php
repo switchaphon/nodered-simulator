@@ -39,6 +39,8 @@ Route::delete('/devices/{device}/sensors/{sensorKey}', [DeviceController::class,
     ->name('devices.sensors.reset');
 
 // Sensor Offline Toggle
+Route::patch('/devices/{device}/toggle-offline', [DeviceController::class, 'toggleDeviceOffline'])
+    ->name('devices.toggle-offline');
 Route::patch('/devices/{device}/sensors/{sensorKey}/toggle-offline', [DeviceController::class, 'toggleSensorOffline'])
     ->name('devices.sensors.toggle-offline');
 
