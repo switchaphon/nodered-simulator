@@ -1,0 +1,3771 @@
+{
+  "meta": {
+    "version": "1.0",
+    "exported_at": "2026-02-10T02:41:57.967Z",
+    "exported_by": "extract-existing-config.js",
+    "source_file": "docs/examples/STATION_LISTS.js",
+    "station_count": 20,
+    "duplicate_ids_fixed": 51
+  },
+  "device_templates": {
+    "WATER_GATE_v1": {
+      "template_id": "WATER_GATE_v1",
+      "template_name": "Water Gate v1",
+      "device_type": null,
+      "measurement": "WATER_GATE",
+      "type": null,
+      "version": "1.0",
+      "sensors": {
+        "SENSOR_DOOR_LEVEL": {
+          "initial_value": 0,
+          "min": 0,
+          "max": 500
+        }
+      }
+    },
+    "WATER_LEVEL_SENSOR_v1": {
+      "template_id": "WATER_LEVEL_SENSOR_v1",
+      "template_name": "Water Level Sensor v1",
+      "device_type": null,
+      "measurement": "MEASUREMENT_DEVICE",
+      "type": "WATER_LEVEL",
+      "version": "1.0",
+      "sensors": {
+        "SENSOR_WATER_LEVEL": {
+          "initial_value": 0,
+          "min": 0,
+          "max": 500
+        }
+      }
+    },
+    "WATER_QUALITY_SENSOR_v1": {
+      "template_id": "WATER_QUALITY_SENSOR_v1",
+      "template_name": "Water Quality Sensor v1",
+      "device_type": null,
+      "measurement": "MEASUREMENT_DEVICE",
+      "type": "WATER_QUALITY",
+      "version": "1.0",
+      "sensors": {
+        "SENSOR_PH": {
+          "initial_value": 7,
+          "min": 0,
+          "max": 14
+        },
+        "SENSOR_DO": {
+          "initial_value": 6,
+          "min": 0,
+          "max": 20
+        }
+      }
+    },
+    "WATER_PUMP_v1": {
+      "template_id": "WATER_PUMP_v1",
+      "template_name": "Water Pump v1",
+      "device_type": null,
+      "measurement": "WATER_PUMP",
+      "type": null,
+      "version": "1.0",
+      "sensors": {
+        "STATUS_PUMP_ON": {
+          "initial_value": 0,
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "MOBILE_PUMP_v1": {
+      "template_id": "MOBILE_PUMP_v1",
+      "template_name": "Mobile Pump v1",
+      "device_type": null,
+      "measurement": "MOBILE_PUMP",
+      "type": null,
+      "version": "1.0",
+      "sensors": {
+        "STATUS_PUMP_ON": {
+          "initial_value": 0,
+          "min": 0,
+          "max": 1
+        }
+      }
+    },
+    "RAINFALL_SENSOR_v1": {
+      "template_id": "RAINFALL_SENSOR_v1",
+      "template_name": "Rainfall Sensor v1",
+      "device_type": null,
+      "measurement": "MEASUREMENT_DEVICE",
+      "type": "RAINFALL",
+      "version": "1.0",
+      "sensors": {
+        "SENSOR_RAINFALL": {
+          "initial_value": 0,
+          "min": 0,
+          "max": 100
+        }
+      }
+    }
+  },
+  "stations": {
+    "buengfarang": {
+      "station_id": "buengfarang",
+      "station_name": "buengfarang",
+      "devices": [
+        {
+          "template": "WATER_GATE_v1",
+          "id": "f76e6c72-d1fd-4eb4-aca6-7ad606b655a1",
+          "commu_id": "001-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 1,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 200
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 500
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            }
+          }
+        }
+      ],
+      "runoff": 0.3,
+      "rain_to_rise_delay": 15,
+      "passive_drainage_rate": 0.05,
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "cpybtl001": {
+      "station_id": "cpybtl001",
+      "station_name": "cpybtl001",
+      "devices": [
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "2463b42a-525a-4a0e-b273-6ba2390dac73",
+          "commu_id": "001-WATERLEVEL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "initial_value": 1.18,
+              "rate_per_hour": 0.2,
+              "min": -2,
+              "max": 2.33,
+              "situation": [
+                {
+                  "from": "07:00",
+                  "to": "11:00",
+                  "case": "down"
+                },
+                {
+                  "from": "11:00",
+                  "to": "13:00",
+                  "case": "up"
+                },
+                {
+                  "from": "13:00",
+                  "to": "15:00",
+                  "case": "down"
+                },
+                {
+                  "from": "15:00",
+                  "to": "18:00",
+                  "case": "up"
+                },
+                {
+                  "from": "18:00",
+                  "to": "21:00",
+                  "case": "down"
+                },
+                {
+                  "from": "21:00",
+                  "to": "01:00",
+                  "case": "up"
+                },
+                {
+                  "from": "01:00",
+                  "to": "04:00",
+                  "case": "stable"
+                },
+                {
+                  "from": "04:00",
+                  "to": "06:00",
+                  "case": "up"
+                }
+              ]
+            }
+          },
+          "bias_factor": 0.15
+        },
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "0069b8cd-4d9c-4d88-8039-658b7a40858e",
+          "commu_id": "003-WATERLEVEL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "position": "outside",
+              "initial_value": 0.49,
+              "rate_per_hour": 0.2,
+              "situation": [
+                {
+                  "from": "07:00",
+                  "to": "11:00",
+                  "case": "down"
+                },
+                {
+                  "from": "11:00",
+                  "to": "13:00",
+                  "case": "up"
+                },
+                {
+                  "from": "13:00",
+                  "to": "15:00",
+                  "case": "down"
+                },
+                {
+                  "from": "15:00",
+                  "to": "18:00",
+                  "case": "up"
+                },
+                {
+                  "from": "18:00",
+                  "to": "21:00",
+                  "case": "down"
+                },
+                {
+                  "from": "21:00",
+                  "to": "01:00",
+                  "case": "up"
+                },
+                {
+                  "from": "01:00",
+                  "to": "04:00",
+                  "case": "stable"
+                },
+                {
+                  "from": "04:00",
+                  "to": "06:00",
+                  "case": "up"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "WATER_QUALITY_SENSOR_v1",
+          "id": "3f4cee35-0a3d-4fe8-85f2-b829e7656564",
+          "commu_id": "001-WATERQUALITY",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_PH": {
+              "initial_value": 8
+            },
+            "SENSOR_WATER_O2": {
+              "initial_value": 3
+            },
+            "SENSOR_WATER_SALINITY": {
+              "initial_value": 10
+            },
+            "SENSOR_WATER_CONDUCTIVITY": {
+              "initial_value": 20
+            },
+            "SENSOR_WATER_TEMPERATURE": {
+              "initial_value": 31
+            }
+          }
+        },
+        {
+          "template": "WATER_GATE_v1",
+          "id": "10c04bfa-d5c9-43d6-ade1-a2a747d1879c",
+          "commu_id": "001-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 1,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 200
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 500
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            }
+          }
+        },
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "b46fd2b0-bed8-4308-80ca-78d57a8ee05f",
+          "commu_id": "001-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_VIBRATION": {
+              "initial_value": 2.5
+            },
+            "SENSOR_CURRENT": {
+              "initial_value": 44
+            },
+            "SENSOR_TEMP_MAIN_BEARING": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_SUPPORT_BEARING": {
+              "initial_value": 51
+            },
+            "SENSOR_TEMP_STATOR_WINDING_1": {
+              "initial_value": 52
+            },
+            "SENSOR_TEMP_STATOR_WINDING_2": {
+              "initial_value": 53
+            },
+            "SENSOR_TEMP_STATOR_WINDING_3": {
+              "initial_value": 54
+            },
+            "SENSOR_WATER_FLOW": {
+              "initial_value": 0
+            },
+            "SENSOR_VOLTAGE": {
+              "initial_value": 220
+            },
+            "SENSOR_POWER": {
+              "initial_value": 0
+            },
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 0
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 1
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        },
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "c6a4458e-eab0-48cb-ae83-1ee73e7a8b41",
+          "commu_id": "002-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_VIBRATION": {
+              "initial_value": 2.5
+            },
+            "SENSOR_CURRENT": {
+              "initial_value": 0
+            },
+            "SENSOR_TEMP_MAIN_BEARING": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_SUPPORT_BEARING": {
+              "initial_value": 51
+            },
+            "SENSOR_TEMP_STATOR_WINDING_1": {
+              "initial_value": 52
+            },
+            "SENSOR_TEMP_STATOR_WINDING_2": {
+              "initial_value": 53
+            },
+            "SENSOR_TEMP_STATOR_WINDING_3": {
+              "initial_value": 54
+            },
+            "SENSOR_WATER_FLOW": {
+              "initial_value": 0
+            },
+            "SENSOR_VOLTAGE": {
+              "initial_value": 220
+            },
+            "SENSOR_POWER": {
+              "initial_value": 0
+            },
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 1
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 1
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        },
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "2f8fc69e-fa4f-4c8f-937c-36d9f640ebee",
+          "commu_id": "003-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_VIBRATION": {
+              "initial_value": 2.5
+            },
+            "SENSOR_CURRENT": {
+              "initial_value": 0
+            },
+            "SENSOR_TEMP_MAIN_BEARING": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_SUPPORT_BEARING": {
+              "initial_value": 51
+            },
+            "SENSOR_TEMP_STATOR_WINDING_1": {
+              "initial_value": 52
+            },
+            "SENSOR_TEMP_STATOR_WINDING_2": {
+              "initial_value": 53
+            },
+            "SENSOR_TEMP_STATOR_WINDING_3": {
+              "initial_value": 54
+            },
+            "SENSOR_WATER_FLOW": {
+              "initial_value": 0
+            },
+            "SENSOR_VOLTAGE": {
+              "initial_value": 220
+            },
+            "SENSOR_POWER": {
+              "initial_value": 0
+            },
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 1
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        },
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "8b1ec6d5-a6fe-419d-93e9-a760a4bc0674",
+          "commu_id": "004-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_VIBRATION": {
+              "initial_value": 2.5
+            },
+            "SENSOR_CURRENT": {
+              "initial_value": 0
+            },
+            "SENSOR_TEMP_MAIN_BEARING": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_SUPPORT_BEARING": {
+              "initial_value": 51
+            },
+            "SENSOR_TEMP_STATOR_WINDING_1": {
+              "initial_value": 52
+            },
+            "SENSOR_TEMP_STATOR_WINDING_2": {
+              "initial_value": 53
+            },
+            "SENSOR_TEMP_STATOR_WINDING_3": {
+              "initial_value": 54
+            },
+            "SENSOR_WATER_FLOW": {
+              "initial_value": 0
+            },
+            "SENSOR_VOLTAGE": {
+              "initial_value": 220
+            },
+            "SENSOR_POWER": {
+              "initial_value": 0
+            },
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 0
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": null
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        },
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "0e5a1877-9ee6-49ac-aee3-ff28e4eb04b8",
+          "commu_id": "005-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_VIBRATION": {
+              "initial_value": 2.5
+            },
+            "SENSOR_CURRENT": {
+              "initial_value": 0
+            },
+            "SENSOR_TEMP_MAIN_BEARING": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_SUPPORT_BEARING": {
+              "initial_value": 51
+            },
+            "SENSOR_TEMP_STATOR_WINDING_1": {
+              "initial_value": 52
+            },
+            "SENSOR_TEMP_STATOR_WINDING_2": {
+              "initial_value": 53
+            },
+            "SENSOR_TEMP_STATOR_WINDING_3": {
+              "initial_value": 54
+            },
+            "SENSOR_WATER_FLOW": {
+              "initial_value": 0
+            },
+            "SENSOR_VOLTAGE": {
+              "initial_value": 220
+            },
+            "SENSOR_POWER": {
+              "initial_value": 0
+            },
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 0
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        },
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "c82bcba2-5113-484d-9d16-d2af3b2503da",
+          "commu_id": "006-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_VIBRATION": {
+              "initial_value": 2.5
+            },
+            "SENSOR_CURRENT": {
+              "initial_value": 0
+            },
+            "SENSOR_TEMP_MAIN_BEARING": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_SUPPORT_BEARING": {
+              "initial_value": 51
+            },
+            "SENSOR_TEMP_STATOR_WINDING_1": {
+              "initial_value": 52
+            },
+            "SENSOR_TEMP_STATOR_WINDING_2": {
+              "initial_value": 53
+            },
+            "SENSOR_TEMP_STATOR_WINDING_3": {
+              "initial_value": 54
+            },
+            "SENSOR_WATER_FLOW": {
+              "initial_value": 0
+            },
+            "SENSOR_VOLTAGE": {
+              "initial_value": 220
+            },
+            "SENSOR_POWER": {
+              "initial_value": 0
+            },
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 0
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        }
+      ],
+      "runoff": 0.3,
+      "rain_to_rise_delay": 15,
+      "passive_drainage_rate": 0.05,
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump01": {
+      "station_id": "testmobilepump01",
+      "station_name": "testmobilepump01",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "5c2a7d86-c50d-4d30-b857-1c2a2c904848",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 61
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": 78
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 601
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 26
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 69
+            },
+            "SENSOR_OIL_PRESSURE": {
+              "initial_value": 98
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": 98
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 1
+            },
+            "TURN_OFF": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "MANUAL"
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.7880224
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.50886425
+            }
+          }
+        }
+      ],
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump02": {
+      "station_id": "testmobilepump02",
+      "station_name": "testmobilepump02",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "9dcd28a9-15bd-44f8-9a5b-f5c4877a79dd",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 79
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": 80
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.7872354
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.5105102
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": 100
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 1
+            },
+            "TURN_OFF": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "MANUAL"
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 99
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 25.55
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 66
+            }
+          }
+        }
+      ],
+      "simulate_mode": true,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump03": {
+      "station_id": "testmobilepump03",
+      "station_name": "testmobilepump03",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "fdd1dd75-d390-474c-9e7e-180a98491066",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 79
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": 86
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.788955
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.511723
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": 16
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 1
+            },
+            "TURN_OFF": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "MANUAL"
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 99
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 25.55
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 66
+            }
+          }
+        }
+      ],
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump04": {
+      "station_id": "testmobilepump04",
+      "station_name": "testmobilepump04",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "51054124-610a-44bc-956c-a100dac0c110",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": true,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 79
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": 80
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.788721
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.510331
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": 23
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 1
+            },
+            "TURN_OFF": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 99
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 25.55
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 66
+            }
+          },
+          "offline_sensors": [
+            "TURN_OFF"
+          ]
+        }
+      ],
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump05": {
+      "station_id": "testmobilepump05",
+      "station_name": "testmobilepump05",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "81c9e07f-1c56-4733-bc10-9ab36b918f7a",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 79
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": 80
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.788272
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.511247
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": 30
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 1
+            },
+            "TURN_OFF": {
+              "initial_value": 1
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 99
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 25.55
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 66
+            }
+          }
+        }
+      ],
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump06": {
+      "station_id": "testmobilepump06",
+      "station_name": "testmobilepump06",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "538f67d4-aa34-4bb9-884e-dd63cacf6eed",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 61
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": 78
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 60
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 40
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 69
+            },
+            "SENSOR_OIL_PRESSURE": {
+              "initial_value": 98
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": 46
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "TURN_OFF": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "MANUAL"
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.7872354
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.5105102
+            }
+          }
+        }
+      ],
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump07": {
+      "station_id": "testmobilepump07",
+      "station_name": "testmobilepump07",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "e83735f3-cceb-4845-964b-44e47b217674",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 79
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": 80
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 10
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 40
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 69
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": 65
+            },
+            "SENSOR_OIL_PRESSURE": {
+              "initial_value": 98
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 1
+            },
+            "SELECTOR": {
+              "initial_value": "MANUAL"
+            },
+            "TURN_OFF": {
+              "initial_value": 1
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.7876892
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.5092548
+            }
+          },
+          "offline_sensors": [
+            "TURN_OFF"
+          ]
+        }
+      ],
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump08": {
+      "station_id": "testmobilepump08",
+      "station_name": "testmobilepump08",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "b270acd7-0713-47b2-9d81-19f2d417c924",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 79
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": null
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 10
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 40
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 69
+            },
+            "SENSOR_OIL_PRESSURE": {
+              "initial_value": 98
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": 29
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "MANUAL"
+            },
+            "TURN_OFF": {
+              "initial_value": 1
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.78939
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.510717
+            }
+          }
+        }
+      ],
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump09": {
+      "station_id": "testmobilepump09",
+      "station_name": "testmobilepump09",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "0ff649a6-8f85-43c2-91a3-8ae6a3c36dfd",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 33
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": 44
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 1000
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 25.55
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 66
+            },
+            "SENSOR_OIL_PRESSURE": {
+              "initial_value": 108
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": 19
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "MANUAL"
+            },
+            "TURN_OFF": {
+              "initial_value": 1
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.789142
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.510793
+            }
+          }
+        }
+      ],
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump10": {
+      "station_id": "testmobilepump10",
+      "station_name": "testmobilepump10",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "fab2aa0f-925c-4bed-8513-9d931746dfb5",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 33
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": 44
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 1000
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 25.55
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 66
+            },
+            "SENSOR_OIL_PRESSURE": {
+              "initial_value": 108
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": null
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 1
+            },
+            "SELECTOR": {
+              "initial_value": "MANUAL"
+            },
+            "TURN_OFF": {
+              "initial_value": 0
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.788386
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.511964
+            }
+          },
+          "offline_sensors": [
+            "SENSOR_FUEL_LEVEL"
+          ]
+        }
+      ],
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump11": {
+      "station_id": "testmobilepump11",
+      "station_name": "testmobilepump11",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "d3c6b18d-881e-412e-9db1-438bbd4cba91",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 33
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": 44
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 1000
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 25.55
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 66
+            },
+            "SENSOR_OIL_PRESSURE": {
+              "initial_value": 108
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": 28
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "MANUAL"
+            },
+            "TURN_OFF": {
+              "initial_value": 0
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.78852
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.513086
+            }
+          },
+          "offline_sensors": [
+            "TURN_OFF"
+          ]
+        }
+      ],
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump12": {
+      "station_id": "testmobilepump12",
+      "station_name": "testmobilepump12",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "c419e587-0e3f-4302-bdde-f5a35898d562",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 33
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": 44
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 1000
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 25.55
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 66
+            },
+            "SENSOR_OIL_PRESSURE": {
+              "initial_value": 108
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": 13
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 1
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "TURN_OFF": {
+              "initial_value": 1
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.788159
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.509498
+            }
+          }
+        }
+      ],
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "testmobilepump13": {
+      "station_id": "testmobilepump13",
+      "station_name": "testmobilepump13",
+      "devices": [
+        {
+          "template": "MOBILE_PUMP_v1",
+          "id": "4c450f09-552a-4db7-a2b1-d4449f71e400",
+          "commu_id": "001-MOBILEPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_TEMP_WATER_COOLANT": {
+              "initial_value": 61
+            },
+            "SENSOR_TEMP_ENGINE": {
+              "initial_value": 78
+            },
+            "SENSOR_ENGINE_SPEED": {
+              "initial_value": 60
+            },
+            "SENSOR_BATTERY_VOLTAGE": {
+              "initial_value": 40
+            },
+            "SENSOR_BATTERY_LEVEL": {
+              "initial_value": 69
+            },
+            "SENSOR_OIL_PRESSURE": {
+              "initial_value": 98
+            },
+            "SENSOR_FUEL_LEVEL": {
+              "initial_value": 46
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "TURN_OFF": {
+              "initial_value": 1
+            },
+            "SELECTOR": {
+              "initial_value": "MANUAL"
+            },
+            "GPS_LATITUDE": {
+              "initial_value": 13.7872354
+            },
+            "GPS_LONGITUDE": {
+              "initial_value": 100.5105102
+            }
+          },
+          "offline_sensors": [
+            "SENSOR_FUEL_LEVEL"
+          ]
+        }
+      ],
+      "simulate_mode": false,
+      "mqtt_targets": [
+        "dev-cluster"
+      ]
+    },
+    "stationlogmachine01": {
+      "station_id": "stationlogmachine01",
+      "station_name": "stationlogmachine01",
+      "devices": [
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "e0703ba3-9914-4ce5-a030-e5234da06079",
+          "commu_id": "001-WATERLEVEL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "initial_value": 1.19,
+              "rate_per_hour": 0.2,
+              "min": -2,
+              "max": 2.33,
+              "situation": [
+                {
+                  "from": "07:00",
+                  "to": "11:00",
+                  "case": "down"
+                },
+                {
+                  "from": "11:00",
+                  "to": "13:00",
+                  "case": "up"
+                },
+                {
+                  "from": "13:00",
+                  "to": "15:00",
+                  "case": "down"
+                },
+                {
+                  "from": "15:00",
+                  "to": "18:00",
+                  "case": "up"
+                },
+                {
+                  "from": "18:00",
+                  "to": "21:00",
+                  "case": "down"
+                },
+                {
+                  "from": "21:00",
+                  "to": "01:00",
+                  "case": "up"
+                },
+                {
+                  "from": "01:00",
+                  "to": "04:00",
+                  "case": "stable"
+                },
+                {
+                  "from": "04:00",
+                  "to": "06:00",
+                  "case": "up"
+                }
+              ]
+            }
+          },
+          "bias_factor": 0.15
+        },
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "a3c74fac-d444-465e-b7f5-7382de04832e",
+          "commu_id": "002-WATERLEVEL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "position": "outside",
+              "initial_value": 0.49,
+              "rate_per_hour": 0.2,
+              "situation": [
+                {
+                  "from": "07:00",
+                  "to": "11:00",
+                  "case": "down"
+                },
+                {
+                  "from": "11:00",
+                  "to": "13:00",
+                  "case": "up"
+                },
+                {
+                  "from": "13:00",
+                  "to": "15:00",
+                  "case": "down"
+                },
+                {
+                  "from": "15:00",
+                  "to": "18:00",
+                  "case": "up"
+                },
+                {
+                  "from": "18:00",
+                  "to": "21:00",
+                  "case": "down"
+                },
+                {
+                  "from": "21:00",
+                  "to": "01:00",
+                  "case": "up"
+                },
+                {
+                  "from": "01:00",
+                  "to": "04:00",
+                  "case": "stable"
+                },
+                {
+                  "from": "04:00",
+                  "to": "06:00",
+                  "case": "up"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "WATER_GATE_v1",
+          "id": "67796c21-6387-4d1d-b937-50ac3417ba79",
+          "commu_id": "002-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 1,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 200
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 500
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            }
+          }
+        },
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "1ad7a6b8-51cd-4764-b868-0ed346bfff65",
+          "commu_id": "002-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 0
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        }
+      ],
+      "runoff": 0.3,
+      "rain_to_rise_delay": 15,
+      "passive_drainage_rate": 0.05,
+      "simulate_mode": true,
+      "mqtt_targets": [
+        "test-cluster"
+      ]
+    },
+    "stationlogmachine02": {
+      "station_id": "stationlogmachine02",
+      "station_name": "stationlogmachine02",
+      "devices": [
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "343c1a92-8ee2-4f92-8d40-91d3fac5cebe",
+          "commu_id": "001-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_VIBRATION": {
+              "initial_value": 2.5
+            },
+            "SENSOR_CURRENT": {
+              "initial_value": 44
+            },
+            "SENSOR_TEMP_MAIN_BEARING": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_SUPPORT_BEARING": {
+              "initial_value": 51
+            },
+            "SENSOR_TEMP_STATOR_WINDING_1": {
+              "initial_value": 52
+            },
+            "SENSOR_TEMP_STATOR_WINDING_2": {
+              "initial_value": 53
+            },
+            "SENSOR_TEMP_STATOR_WINDING_3": {
+              "initial_value": 54
+            },
+            "SENSOR_WATER_FLOW": {
+              "initial_value": 0
+            },
+            "SENSOR_VOLTAGE": {
+              "initial_value": 220
+            },
+            "SENSOR_POWER": {
+              "initial_value": 0
+            },
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 0
+            },
+            "ERROR_PHASE": {
+              "initial_value": 0
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            },
+            "ERROR_EMERGENCY": {
+              "initial_value": 0
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        },
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "5d040163-5551-44f6-be52-215ff8734893",
+          "commu_id": "002-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_VIBRATION": {
+              "initial_value": 2.5
+            },
+            "SENSOR_CURRENT": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_MAIN_BEARING": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_SUPPORT_BEARING": {
+              "initial_value": 51
+            },
+            "SENSOR_TEMP_STATOR_WINDING_1": {
+              "initial_value": 52
+            },
+            "SENSOR_TEMP_STATOR_WINDING_2": {
+              "initial_value": 53
+            },
+            "SENSOR_TEMP_STATOR_WINDING_3": {
+              "initial_value": 54
+            },
+            "SENSOR_WATER_FLOW": {
+              "initial_value": 0
+            },
+            "SENSOR_VOLTAGE": {
+              "initial_value": 220
+            },
+            "SENSOR_POWER": {
+              "initial_value": 0
+            },
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 0
+            },
+            "ERROR_PHASE": {
+              "initial_value": 0
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            },
+            "ERROR_EMERGENCY": {
+              "initial_value": 0
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 1
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "ERROR1"
+            }
+          }
+        }
+      ],
+      "runoff": 0.3,
+      "rain_to_rise_delay": 15,
+      "passive_drainage_rate": 0.05,
+      "simulate_mode": true,
+      "mqtt_targets": [
+        "test-cluster"
+      ]
+    },
+    "stationlogmachine03": {
+      "station_id": "stationlogmachine03",
+      "station_name": "stationlogmachine03",
+      "devices": [
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "fa1c4c11-db0c-45ee-ad45-8a6d622bf292",
+          "commu_id": "001-WATERLEVEL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "initial_value": 1.19,
+              "rate_per_hour": 0.2,
+              "min": -2,
+              "max": 2.33,
+              "situation": [
+                {
+                  "from": "07:00",
+                  "to": "11:00",
+                  "case": "down"
+                },
+                {
+                  "from": "11:00",
+                  "to": "13:00",
+                  "case": "up"
+                },
+                {
+                  "from": "13:00",
+                  "to": "15:00",
+                  "case": "down"
+                },
+                {
+                  "from": "15:00",
+                  "to": "18:00",
+                  "case": "up"
+                },
+                {
+                  "from": "18:00",
+                  "to": "21:00",
+                  "case": "down"
+                },
+                {
+                  "from": "21:00",
+                  "to": "01:00",
+                  "case": "up"
+                },
+                {
+                  "from": "01:00",
+                  "to": "04:00",
+                  "case": "stable"
+                },
+                {
+                  "from": "04:00",
+                  "to": "06:00",
+                  "case": "up"
+                }
+              ]
+            }
+          },
+          "bias_factor": 0.15
+        },
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "e4a381e8-b019-423c-8f81-51085a399cf8",
+          "commu_id": "002-WATERLEVEL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "position": "outside",
+              "initial_value": 0.49,
+              "rate_per_hour": 0.2,
+              "situation": [
+                {
+                  "from": "07:00",
+                  "to": "11:00",
+                  "case": "down"
+                },
+                {
+                  "from": "11:00",
+                  "to": "13:00",
+                  "case": "up"
+                },
+                {
+                  "from": "13:00",
+                  "to": "15:00",
+                  "case": "down"
+                },
+                {
+                  "from": "15:00",
+                  "to": "18:00",
+                  "case": "up"
+                },
+                {
+                  "from": "18:00",
+                  "to": "21:00",
+                  "case": "down"
+                },
+                {
+                  "from": "21:00",
+                  "to": "01:00",
+                  "case": "up"
+                },
+                {
+                  "from": "01:00",
+                  "to": "04:00",
+                  "case": "stable"
+                },
+                {
+                  "from": "04:00",
+                  "to": "06:00",
+                  "case": "up"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "WATER_GATE_v1",
+          "id": "6fb4a29e-468c-4019-981e-479afe815644",
+          "commu_id": "001-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 1,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 200
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 500
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "TIMEOUT2"
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            }
+          }
+        },
+        {
+          "template": "WATER_GATE_v1",
+          "id": "24098041-d2cd-40f1-881d-4ba9d2b6b065",
+          "commu_id": "002-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 1,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 300,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 200
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 500
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "TIMEOUT2"
+            },
+            "ERROR_EMERGENCY": {
+              "initial_value": 1
+            }
+          }
+        },
+        {
+          "template": "WATER_GATE_v1",
+          "id": "33d4757a-b847-4400-9435-6118e58cf330",
+          "commu_id": "003-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 1,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 100,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 200
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 500
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "TIMEOUT2"
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            },
+            "ERROR_EMERGENCY": {
+              "initial_value": 1
+            }
+          }
+        }
+      ],
+      "runoff": 0.3,
+      "rain_to_rise_delay": 15,
+      "passive_drainage_rate": 0.05,
+      "simulate_mode": true,
+      "mqtt_targets": [
+        "test-cluster"
+      ]
+    },
+    "station888": {
+      "station_id": "station888",
+      "station_name": "station888",
+      "devices": [
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "73dcdcc4-8eea-4993-b8c1-fc3380a247e2",
+          "commu_id": "001-WATERLEVEL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "initial_value": 1.19,
+              "rate_per_hour": 0.2,
+              "min": -2,
+              "max": 2.33,
+              "situation": [
+                {
+                  "from": "07:00",
+                  "to": "11:00",
+                  "case": "down"
+                },
+                {
+                  "from": "11:00",
+                  "to": "13:00",
+                  "case": "up"
+                },
+                {
+                  "from": "13:00",
+                  "to": "15:00",
+                  "case": "down"
+                },
+                {
+                  "from": "15:00",
+                  "to": "18:00",
+                  "case": "up"
+                },
+                {
+                  "from": "18:00",
+                  "to": "21:00",
+                  "case": "down"
+                },
+                {
+                  "from": "21:00",
+                  "to": "01:00",
+                  "case": "up"
+                },
+                {
+                  "from": "01:00",
+                  "to": "04:00",
+                  "case": "stable"
+                },
+                {
+                  "from": "04:00",
+                  "to": "06:00",
+                  "case": "up"
+                }
+              ]
+            }
+          },
+          "bias_factor": 0.15
+        },
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "33b859af-97ca-4bf2-bda7-7ca60cc00cdc",
+          "commu_id": "002-WATERLEVEL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "position": "outside",
+              "initial_value": 0.49,
+              "rate_per_hour": 0.2,
+              "situation": [
+                {
+                  "from": "07:00",
+                  "to": "11:00",
+                  "case": "down"
+                },
+                {
+                  "from": "11:00",
+                  "to": "13:00",
+                  "case": "up"
+                },
+                {
+                  "from": "13:00",
+                  "to": "15:00",
+                  "case": "down"
+                },
+                {
+                  "from": "15:00",
+                  "to": "18:00",
+                  "case": "up"
+                },
+                {
+                  "from": "18:00",
+                  "to": "21:00",
+                  "case": "down"
+                },
+                {
+                  "from": "21:00",
+                  "to": "01:00",
+                  "case": "up"
+                },
+                {
+                  "from": "01:00",
+                  "to": "04:00",
+                  "case": "stable"
+                },
+                {
+                  "from": "04:00",
+                  "to": "06:00",
+                  "case": "up"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "RAINFALL_SENSOR_v1",
+          "id": "08977bcf-ea69-49b2-86fd-4308d042c396",
+          "commu_id": "001-RAINFALL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_RAINFALL": {
+              "rate_per_hour": 9.9,
+              "situation": [
+                {
+                  "from": "00:00",
+                  "to": "18:00",
+                  "case": "medium",
+                  "rate_per_hour": 100
+                },
+                {
+                  "from": "18:00",
+                  "to": "18:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "18:30",
+                  "to": "19:00",
+                  "case": "medium",
+                  "rate_per_hour": 15
+                },
+                {
+                  "from": "19:00",
+                  "to": "19:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "19:30",
+                  "to": "20:00",
+                  "case": "extreme",
+                  "rate_per_hour": 65
+                },
+                {
+                  "from": "22:00",
+                  "to": "01:00",
+                  "case": "extreme",
+                  "rate_per_hour": 60
+                },
+                {
+                  "from": "01:00",
+                  "to": "01:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "01:30",
+                  "to": "03:00",
+                  "case": "medium",
+                  "rate_per_hour": 10
+                },
+                {
+                  "from": "03:00",
+                  "to": "05:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "05:30",
+                  "to": "23:59",
+                  "case": "dry",
+                  "rate_per_hour": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "WATER_QUALITY_SENSOR_v1",
+          "id": "d9cbda12-2fc5-4d30-be0c-6a7121e060b4",
+          "commu_id": "001-WATERQUALITY",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_PH": {
+              "initial_value": 8
+            },
+            "SENSOR_WATER_O2": {
+              "initial_value": 3
+            },
+            "SENSOR_WATER_SALINITY": {
+              "initial_value": 10
+            },
+            "SENSOR_WATER_CONDUCTIVITY": {
+              "initial_value": 20
+            },
+            "SENSOR_WATER_TEMPERATURE": {
+              "initial_value": 31
+            }
+          }
+        },
+        {
+          "template": "WATER_GATE_v1",
+          "id": "17b3c315-a7b7-47e0-8aa4-1ba87bafbf59",
+          "commu_id": "001-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 1,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 200
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 500
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            }
+          }
+        },
+        {
+          "template": "WATER_GATE_v1",
+          "id": "2f23279a-35fd-4c75-b580-8f63e9767003",
+          "commu_id": "002-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 4,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 2
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 5
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        },
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "8765294b-0196-4da2-9b3e-74a0035df34d",
+          "commu_id": "001-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_VIBRATION": {
+              "initial_value": 2.5
+            },
+            "SENSOR_CURRENT": {
+              "initial_value": 0
+            },
+            "SENSOR_TEMP_MAIN_BEARING": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_SUPPORT_BEARING": {
+              "initial_value": 51
+            },
+            "SENSOR_TEMP_STATOR_WINDING_1": {
+              "initial_value": 52
+            },
+            "SENSOR_TEMP_STATOR_WINDING_2": {
+              "initial_value": 53
+            },
+            "SENSOR_TEMP_STATOR_WINDING_3": {
+              "initial_value": 54
+            },
+            "SENSOR_WATER_FLOW": {
+              "initial_value": 0
+            },
+            "SENSOR_VOLTAGE": {
+              "initial_value": 220
+            },
+            "SENSOR_POWER": {
+              "initial_value": 0
+            },
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 0
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        }
+      ],
+      "runoff": 0.3,
+      "rain_to_rise_delay": 15,
+      "passive_drainage_rate": 0.05,
+      "simulate_mode": true,
+      "mqtt_targets": [
+        "test-cluster"
+      ]
+    },
+    "stationtest1": {
+      "station_id": "stationtest1",
+      "station_name": "stationtest1",
+      "devices": [
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "7165deef-bef2-4a8d-96f8-b8c65659aeb3",
+          "commu_id": "001-WATERLEVEL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "position": "inside",
+              "initial_value": 1.19,
+              "rate_per_hour": 0.2,
+              "min": -2,
+              "max": 2.33,
+              "situation": [
+                {
+                  "from": "07:00",
+                  "to": "11:00",
+                  "case": "down"
+                },
+                {
+                  "from": "11:00",
+                  "to": "13:00",
+                  "case": "up"
+                },
+                {
+                  "from": "13:00",
+                  "to": "15:00",
+                  "case": "down"
+                },
+                {
+                  "from": "15:00",
+                  "to": "18:00",
+                  "case": "up"
+                },
+                {
+                  "from": "18:00",
+                  "to": "21:00",
+                  "case": "down"
+                },
+                {
+                  "from": "21:00",
+                  "to": "01:00",
+                  "case": "up"
+                },
+                {
+                  "from": "01:00",
+                  "to": "04:00",
+                  "case": "stable"
+                },
+                {
+                  "from": "04:00",
+                  "to": "06:00",
+                  "case": "up"
+                }
+              ]
+            }
+          },
+          "bias_factor": 0.15
+        },
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "2fdafb50-d6a3-43e8-a85b-a22ef3a3ea29",
+          "commu_id": "002-WATERLEVEL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "position": "inside",
+              "initial_value": 0.98,
+              "rate_per_hour": 0.2,
+              "situation": [
+                {
+                  "from": "07:00",
+                  "to": "11:00",
+                  "case": "down"
+                },
+                {
+                  "from": "11:00",
+                  "to": "13:00",
+                  "case": "up"
+                },
+                {
+                  "from": "13:00",
+                  "to": "15:00",
+                  "case": "down"
+                },
+                {
+                  "from": "15:00",
+                  "to": "18:00",
+                  "case": "up"
+                },
+                {
+                  "from": "18:00",
+                  "to": "21:00",
+                  "case": "down"
+                },
+                {
+                  "from": "21:00",
+                  "to": "01:00",
+                  "case": "up"
+                },
+                {
+                  "from": "01:00",
+                  "to": "04:00",
+                  "case": "stable"
+                },
+                {
+                  "from": "04:00",
+                  "to": "06:00",
+                  "case": "up"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "da61df57-efca-4a94-a42e-42e808bb5676",
+          "commu_id": "003-WATERLEVEL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "position": "outside",
+              "initial_value": 1.19,
+              "rate_per_hour": 0.2,
+              "min": -2,
+              "max": 2.33,
+              "situation": [
+                {
+                  "from": "07:00",
+                  "to": "11:00",
+                  "case": "down"
+                },
+                {
+                  "from": "11:00",
+                  "to": "13:00",
+                  "case": "up"
+                },
+                {
+                  "from": "13:00",
+                  "to": "15:00",
+                  "case": "down"
+                },
+                {
+                  "from": "15:00",
+                  "to": "18:00",
+                  "case": "up"
+                },
+                {
+                  "from": "18:00",
+                  "to": "21:00",
+                  "case": "down"
+                },
+                {
+                  "from": "21:00",
+                  "to": "01:00",
+                  "case": "up"
+                },
+                {
+                  "from": "01:00",
+                  "to": "04:00",
+                  "case": "stable"
+                },
+                {
+                  "from": "04:00",
+                  "to": "06:00",
+                  "case": "up"
+                }
+              ]
+            }
+          },
+          "bias_factor": 0.15
+        },
+        {
+          "template": "WATER_LEVEL_SENSOR_v1",
+          "id": "d39374b9-8b1d-4f68-896f-abc5fa4afc29",
+          "commu_id": "004-WATERLEVEL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_LEVEL": {
+              "position": "inside",
+              "initial_value": 1.6,
+              "rate_per_hour": 0.23,
+              "situation": [
+                {
+                  "from": "07:00",
+                  "to": "11:00",
+                  "case": "down"
+                },
+                {
+                  "from": "11:00",
+                  "to": "13:00",
+                  "case": "up"
+                },
+                {
+                  "from": "13:00",
+                  "to": "15:00",
+                  "case": "down"
+                },
+                {
+                  "from": "15:00",
+                  "to": "18:00",
+                  "case": "up"
+                },
+                {
+                  "from": "18:00",
+                  "to": "21:00",
+                  "case": "down"
+                },
+                {
+                  "from": "21:00",
+                  "to": "01:00",
+                  "case": "up"
+                },
+                {
+                  "from": "01:00",
+                  "to": "04:00",
+                  "case": "stable"
+                },
+                {
+                  "from": "04:00",
+                  "to": "06:00",
+                  "case": "up"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "RAINFALL_SENSOR_v1",
+          "id": "1f28d866-dbd7-4e5e-952c-807dc5a77730",
+          "commu_id": "001-RAINFALL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_RAINFALL": {
+              "rate_per_hour": 9.9,
+              "situation": [
+                {
+                  "from": "00:00",
+                  "to": "18:00",
+                  "case": "medium",
+                  "rate_per_hour": 100
+                },
+                {
+                  "from": "18:00",
+                  "to": "18:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "18:30",
+                  "to": "19:00",
+                  "case": "medium",
+                  "rate_per_hour": 15
+                },
+                {
+                  "from": "19:00",
+                  "to": "19:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "19:30",
+                  "to": "20:00",
+                  "case": "extreme",
+                  "rate_per_hour": 65
+                },
+                {
+                  "from": "22:00",
+                  "to": "01:00",
+                  "case": "extreme",
+                  "rate_per_hour": 60
+                },
+                {
+                  "from": "01:00",
+                  "to": "01:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "01:30",
+                  "to": "03:00",
+                  "case": "medium",
+                  "rate_per_hour": 10
+                },
+                {
+                  "from": "03:00",
+                  "to": "05:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "05:30",
+                  "to": "23:59",
+                  "case": "dry",
+                  "rate_per_hour": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "RAINFALL_SENSOR_v1",
+          "id": "0836b2b7-51ee-4641-8653-8e71c43831af",
+          "commu_id": "002-RAINFALL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_RAINFALL": {
+              "rate_per_hour": 9.9,
+              "situation": [
+                {
+                  "from": "00:00",
+                  "to": "18:00",
+                  "case": "medium",
+                  "rate_per_hour": 100
+                },
+                {
+                  "from": "18:00",
+                  "to": "18:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "18:30",
+                  "to": "19:00",
+                  "case": "medium",
+                  "rate_per_hour": 15
+                },
+                {
+                  "from": "19:00",
+                  "to": "19:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "19:30",
+                  "to": "20:00",
+                  "case": "extreme",
+                  "rate_per_hour": 65
+                },
+                {
+                  "from": "22:00",
+                  "to": "01:00",
+                  "case": "extreme",
+                  "rate_per_hour": 60
+                },
+                {
+                  "from": "01:00",
+                  "to": "01:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "01:30",
+                  "to": "03:00",
+                  "case": "medium",
+                  "rate_per_hour": 10
+                },
+                {
+                  "from": "03:00",
+                  "to": "05:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "05:30",
+                  "to": "23:59",
+                  "case": "dry",
+                  "rate_per_hour": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "RAINFALL_SENSOR_v1",
+          "id": "7adf1189-401b-4bd7-9d28-08fc6764b3cc",
+          "commu_id": "003-RAINFALL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_RAINFALL": {
+              "rate_per_hour": 9.9,
+              "situation": [
+                {
+                  "from": "00:00",
+                  "to": "18:00",
+                  "case": "medium",
+                  "rate_per_hour": 100
+                },
+                {
+                  "from": "18:00",
+                  "to": "18:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "18:30",
+                  "to": "19:00",
+                  "case": "medium",
+                  "rate_per_hour": 15
+                },
+                {
+                  "from": "19:00",
+                  "to": "19:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "19:30",
+                  "to": "20:00",
+                  "case": "extreme",
+                  "rate_per_hour": 65
+                },
+                {
+                  "from": "22:00",
+                  "to": "01:00",
+                  "case": "extreme",
+                  "rate_per_hour": 60
+                },
+                {
+                  "from": "01:00",
+                  "to": "01:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "01:30",
+                  "to": "03:00",
+                  "case": "medium",
+                  "rate_per_hour": 10
+                },
+                {
+                  "from": "03:00",
+                  "to": "05:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "05:30",
+                  "to": "23:59",
+                  "case": "dry",
+                  "rate_per_hour": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "RAINFALL_SENSOR_v1",
+          "id": "6c3d914e-b7f9-4507-838d-d5a1b9a2c9d9",
+          "commu_id": "004-RAINFALL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_RAINFALL": {
+              "rate_per_hour": 9.9,
+              "situation": [
+                {
+                  "from": "00:00",
+                  "to": "18:00",
+                  "case": "medium",
+                  "rate_per_hour": 100
+                },
+                {
+                  "from": "18:00",
+                  "to": "18:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "18:30",
+                  "to": "19:00",
+                  "case": "medium",
+                  "rate_per_hour": 15
+                },
+                {
+                  "from": "19:00",
+                  "to": "19:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "19:30",
+                  "to": "20:00",
+                  "case": "extreme",
+                  "rate_per_hour": 65
+                },
+                {
+                  "from": "22:00",
+                  "to": "01:00",
+                  "case": "extreme",
+                  "rate_per_hour": 60
+                },
+                {
+                  "from": "01:00",
+                  "to": "01:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "01:30",
+                  "to": "03:00",
+                  "case": "medium",
+                  "rate_per_hour": 10
+                },
+                {
+                  "from": "03:00",
+                  "to": "05:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "05:30",
+                  "to": "23:59",
+                  "case": "dry",
+                  "rate_per_hour": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "RAINFALL_SENSOR_v1",
+          "id": "fe6e4ebf-e480-414d-80ec-0db6d8a4661d",
+          "commu_id": "005-RAINFALL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_RAINFALL": {
+              "rate_per_hour": 9.9,
+              "situation": [
+                {
+                  "from": "00:00",
+                  "to": "18:00",
+                  "case": "medium",
+                  "rate_per_hour": 100
+                },
+                {
+                  "from": "18:00",
+                  "to": "18:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "18:30",
+                  "to": "19:00",
+                  "case": "medium",
+                  "rate_per_hour": 15
+                },
+                {
+                  "from": "19:00",
+                  "to": "19:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "19:30",
+                  "to": "20:00",
+                  "case": "extreme",
+                  "rate_per_hour": 65
+                },
+                {
+                  "from": "22:00",
+                  "to": "01:00",
+                  "case": "extreme",
+                  "rate_per_hour": 60
+                },
+                {
+                  "from": "01:00",
+                  "to": "01:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "01:30",
+                  "to": "03:00",
+                  "case": "medium",
+                  "rate_per_hour": 10
+                },
+                {
+                  "from": "03:00",
+                  "to": "05:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "05:30",
+                  "to": "23:59",
+                  "case": "dry",
+                  "rate_per_hour": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "RAINFALL_SENSOR_v1",
+          "id": "e2959db6-b823-4644-ac9d-5dc775feccf2",
+          "commu_id": "006-RAINFALL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_RAINFALL": {
+              "rate_per_hour": 9.9,
+              "situation": [
+                {
+                  "from": "00:00",
+                  "to": "18:00",
+                  "case": "medium",
+                  "rate_per_hour": 100
+                },
+                {
+                  "from": "18:00",
+                  "to": "18:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "18:30",
+                  "to": "19:00",
+                  "case": "medium",
+                  "rate_per_hour": 15
+                },
+                {
+                  "from": "19:00",
+                  "to": "19:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "19:30",
+                  "to": "20:00",
+                  "case": "extreme",
+                  "rate_per_hour": 65
+                },
+                {
+                  "from": "22:00",
+                  "to": "01:00",
+                  "case": "extreme",
+                  "rate_per_hour": 60
+                },
+                {
+                  "from": "01:00",
+                  "to": "01:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "01:30",
+                  "to": "03:00",
+                  "case": "medium",
+                  "rate_per_hour": 10
+                },
+                {
+                  "from": "03:00",
+                  "to": "05:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "05:30",
+                  "to": "23:59",
+                  "case": "dry",
+                  "rate_per_hour": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "RAINFALL_SENSOR_v1",
+          "id": "2f1fb8e7-7588-4c2d-b389-38459567ce78",
+          "commu_id": "007-RAINFALL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_RAINFALL": {
+              "rate_per_hour": 9.9,
+              "situation": [
+                {
+                  "from": "00:00",
+                  "to": "18:00",
+                  "case": "medium",
+                  "rate_per_hour": 100
+                },
+                {
+                  "from": "18:00",
+                  "to": "18:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "18:30",
+                  "to": "19:00",
+                  "case": "medium",
+                  "rate_per_hour": 15
+                },
+                {
+                  "from": "19:00",
+                  "to": "19:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "19:30",
+                  "to": "20:00",
+                  "case": "extreme",
+                  "rate_per_hour": 65
+                },
+                {
+                  "from": "22:00",
+                  "to": "01:00",
+                  "case": "extreme",
+                  "rate_per_hour": 60
+                },
+                {
+                  "from": "01:00",
+                  "to": "01:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "01:30",
+                  "to": "03:00",
+                  "case": "medium",
+                  "rate_per_hour": 10
+                },
+                {
+                  "from": "03:00",
+                  "to": "05:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "05:30",
+                  "to": "23:59",
+                  "case": "dry",
+                  "rate_per_hour": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "RAINFALL_SENSOR_v1",
+          "id": "a2bf8d1d-d6a5-42c0-bbc0-26d9a7c5e01c",
+          "commu_id": "008-RAINFALL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_RAINFALL": {
+              "rate_per_hour": 9.9,
+              "situation": [
+                {
+                  "from": "00:00",
+                  "to": "18:00",
+                  "case": "medium",
+                  "rate_per_hour": 100
+                },
+                {
+                  "from": "18:00",
+                  "to": "18:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "18:30",
+                  "to": "19:00",
+                  "case": "medium",
+                  "rate_per_hour": 15
+                },
+                {
+                  "from": "19:00",
+                  "to": "19:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "19:30",
+                  "to": "20:00",
+                  "case": "extreme",
+                  "rate_per_hour": 65
+                },
+                {
+                  "from": "22:00",
+                  "to": "01:00",
+                  "case": "extreme",
+                  "rate_per_hour": 60
+                },
+                {
+                  "from": "01:00",
+                  "to": "01:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "01:30",
+                  "to": "03:00",
+                  "case": "medium",
+                  "rate_per_hour": 10
+                },
+                {
+                  "from": "03:00",
+                  "to": "05:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "05:30",
+                  "to": "23:59",
+                  "case": "dry",
+                  "rate_per_hour": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "RAINFALL_SENSOR_v1",
+          "id": "b37bdef6-c52c-4e58-b658-15cde05e7e63",
+          "commu_id": "009-RAINFALL",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_RAINFALL": {
+              "rate_per_hour": 9.9,
+              "situation": [
+                {
+                  "from": "00:00",
+                  "to": "18:00",
+                  "case": "medium",
+                  "rate_per_hour": 100
+                },
+                {
+                  "from": "18:00",
+                  "to": "18:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "18:30",
+                  "to": "19:00",
+                  "case": "medium",
+                  "rate_per_hour": 15
+                },
+                {
+                  "from": "19:00",
+                  "to": "19:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "19:30",
+                  "to": "20:00",
+                  "case": "extreme",
+                  "rate_per_hour": 65
+                },
+                {
+                  "from": "22:00",
+                  "to": "01:00",
+                  "case": "extreme",
+                  "rate_per_hour": 60
+                },
+                {
+                  "from": "01:00",
+                  "to": "01:30",
+                  "case": "heavy",
+                  "rate_per_hour": 35
+                },
+                {
+                  "from": "01:30",
+                  "to": "03:00",
+                  "case": "medium",
+                  "rate_per_hour": 10
+                },
+                {
+                  "from": "03:00",
+                  "to": "05:30",
+                  "case": "light",
+                  "rate_per_hour": 5
+                },
+                {
+                  "from": "05:30",
+                  "to": "23:59",
+                  "case": "dry",
+                  "rate_per_hour": 0
+                }
+              ]
+            }
+          }
+        },
+        {
+          "template": "WATER_QUALITY_SENSOR_v1",
+          "id": "a68c0e6f-02ee-4fdd-9b50-3beb04e4fc3e",
+          "commu_id": "001-WATERQUALITY",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_PH": {
+              "initial_value": 8
+            },
+            "SENSOR_WATER_O2": {
+              "initial_value": 3
+            },
+            "SENSOR_WATER_SALINITY": {
+              "initial_value": 10
+            },
+            "SENSOR_WATER_CONDUCTIVITY": {
+              "initial_value": 20
+            },
+            "SENSOR_WATER_TEMPERATURE": {
+              "initial_value": 31
+            }
+          }
+        },
+        {
+          "template": "WATER_QUALITY_SENSOR_v1",
+          "id": "8d1e832f-44d5-4d92-ad67-4b0a30c3be17",
+          "commu_id": "002-WATERQUALITY",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_PH": {
+              "initial_value": 8
+            },
+            "SENSOR_WATER_O2": {
+              "initial_value": 3
+            },
+            "SENSOR_WATER_SALINITY": {
+              "initial_value": 10
+            },
+            "SENSOR_WATER_CONDUCTIVITY": {
+              "initial_value": 20
+            },
+            "SENSOR_WATER_TEMPERATURE": {
+              "initial_value": 31
+            }
+          }
+        },
+        {
+          "template": "WATER_QUALITY_SENSOR_v1",
+          "id": "7c67d7a7-84da-422b-afb0-82c904b3eac0",
+          "commu_id": "003-WATERQUALITY",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_PH": {
+              "initial_value": 8
+            },
+            "SENSOR_WATER_O2": {
+              "initial_value": 3
+            },
+            "SENSOR_WATER_SALINITY": {
+              "initial_value": 10
+            },
+            "SENSOR_WATER_CONDUCTIVITY": {
+              "initial_value": 20
+            },
+            "SENSOR_WATER_TEMPERATURE": {
+              "initial_value": 31
+            }
+          }
+        },
+        {
+          "template": "WATER_QUALITY_SENSOR_v1",
+          "id": "c36d4232-888f-4447-809f-40fd680711f9",
+          "commu_id": "004-WATERQUALITY",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_PH": {
+              "initial_value": 8
+            },
+            "SENSOR_WATER_O2": {
+              "initial_value": 3
+            },
+            "SENSOR_WATER_SALINITY": {
+              "initial_value": 10
+            },
+            "SENSOR_WATER_CONDUCTIVITY": {
+              "initial_value": 20
+            },
+            "SENSOR_WATER_TEMPERATURE": {
+              "initial_value": 31
+            }
+          }
+        },
+        {
+          "template": "WATER_QUALITY_SENSOR_v1",
+          "id": "7863573d-e5aa-4196-9c50-aaca1ca725ad",
+          "commu_id": "005-WATERQUALITY",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_PH": {
+              "initial_value": 8
+            },
+            "SENSOR_WATER_O2": {
+              "initial_value": 3
+            },
+            "SENSOR_WATER_SALINITY": {
+              "initial_value": 10
+            },
+            "SENSOR_WATER_CONDUCTIVITY": {
+              "initial_value": 20
+            },
+            "SENSOR_WATER_TEMPERATURE": {
+              "initial_value": 31
+            }
+          }
+        },
+        {
+          "template": "WATER_QUALITY_SENSOR_v1",
+          "id": "ff52e902-e123-4822-89b5-9679ea0f1870",
+          "commu_id": "006-WATERQUALITY",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_WATER_PH": {
+              "initial_value": 8
+            },
+            "SENSOR_WATER_O2": {
+              "initial_value": 3
+            },
+            "SENSOR_WATER_SALINITY": {
+              "initial_value": 10
+            },
+            "SENSOR_WATER_CONDUCTIVITY": {
+              "initial_value": 20
+            },
+            "SENSOR_WATER_TEMPERATURE": {
+              "initial_value": 31
+            }
+          }
+        },
+        {
+          "template": "WATER_GATE_v1",
+          "id": "89c098a9-9d6a-4516-bcca-6c7d7b18aaf5",
+          "commu_id": "001-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 1,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 200
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 500
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            }
+          }
+        },
+        {
+          "template": "WATER_GATE_v1",
+          "id": "83ff8450-074d-492f-9a50-0afbdf1aa0a4",
+          "commu_id": "002-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 4,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 2
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 5
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        },
+        {
+          "template": "WATER_GATE_v1",
+          "id": "0803df80-996b-4f11-8c34-82762b9b7c3a",
+          "commu_id": "003-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 1,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 200
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 500
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            }
+          }
+        },
+        {
+          "template": "WATER_GATE_v1",
+          "id": "6ded306b-e811-4928-9c54-444e5f4e18de",
+          "commu_id": "004-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 4,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 2
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 5
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        },
+        {
+          "template": "WATER_GATE_v1",
+          "id": "0197cc66-da08-454b-8150-1eedd1739194",
+          "commu_id": "005-WATERGATE",
+          "offline": false,
+          "override_sensors": {
+            "STATUS_FULLY_OPEN": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_FULLY_CLOSE": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "STATUS_GATE_ON": {
+              "initial_value": 0,
+              "min": 0,
+              "max": 1
+            },
+            "SENSOR_DOOR_LEVEL": {
+              "initial_value": 4,
+              "min": 0,
+              "max": 500
+            },
+            "TIME_GATE_OPEN": {
+              "initial_value": 0
+            },
+            "GATE_WIDTH": {
+              "initial_value": 2
+            },
+            "GATE_HEIGHT": {
+              "initial_value": 5
+            },
+            "GATE_SILL_ELEVATION": {
+              "initial_value": 0
+            },
+            "ERROR_OVERLOAD": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        },
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "40547d4a-d94f-4377-acdf-217e53abede2",
+          "commu_id": "001-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_VIBRATION": {
+              "initial_value": 2.5
+            },
+            "SENSOR_CURRENT": {
+              "initial_value": 0
+            },
+            "SENSOR_TEMP_MAIN_BEARING": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_SUPPORT_BEARING": {
+              "initial_value": 51
+            },
+            "SENSOR_TEMP_STATOR_WINDING_1": {
+              "initial_value": 52
+            },
+            "SENSOR_TEMP_STATOR_WINDING_2": {
+              "initial_value": 53
+            },
+            "SENSOR_TEMP_STATOR_WINDING_3": {
+              "initial_value": 54
+            },
+            "SENSOR_WATER_FLOW": {
+              "initial_value": 0
+            },
+            "SENSOR_VOLTAGE": {
+              "initial_value": 220
+            },
+            "SENSOR_POWER": {
+              "initial_value": 0
+            },
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 0
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        },
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "c0c2f59c-b1d2-401b-9ba0-dccb91b7504a",
+          "commu_id": "002-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_VIBRATION": {
+              "initial_value": 2.5
+            },
+            "SENSOR_CURRENT": {
+              "initial_value": 0
+            },
+            "SENSOR_TEMP_MAIN_BEARING": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_SUPPORT_BEARING": {
+              "initial_value": 51
+            },
+            "SENSOR_TEMP_STATOR_WINDING_1": {
+              "initial_value": 52
+            },
+            "SENSOR_TEMP_STATOR_WINDING_2": {
+              "initial_value": 53
+            },
+            "SENSOR_TEMP_STATOR_WINDING_3": {
+              "initial_value": 54
+            },
+            "SENSOR_WATER_FLOW": {
+              "initial_value": 0
+            },
+            "SENSOR_VOLTAGE": {
+              "initial_value": 220
+            },
+            "SENSOR_POWER": {
+              "initial_value": 0
+            },
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 0
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        },
+        {
+          "template": "WATER_PUMP_v1",
+          "id": "5c2663c1-bc1d-4e62-a0b5-8aba12ff59d2",
+          "commu_id": "003-WATERPUMP",
+          "offline": false,
+          "override_sensors": {
+            "SENSOR_VIBRATION": {
+              "initial_value": 2.5
+            },
+            "SENSOR_CURRENT": {
+              "initial_value": 0
+            },
+            "SENSOR_TEMP_MAIN_BEARING": {
+              "initial_value": 50
+            },
+            "SENSOR_TEMP_SUPPORT_BEARING": {
+              "initial_value": 51
+            },
+            "SENSOR_TEMP_STATOR_WINDING_1": {
+              "initial_value": 52
+            },
+            "SENSOR_TEMP_STATOR_WINDING_2": {
+              "initial_value": 53
+            },
+            "SENSOR_TEMP_STATOR_WINDING_3": {
+              "initial_value": 54
+            },
+            "SENSOR_WATER_FLOW": {
+              "initial_value": 0
+            },
+            "SENSOR_VOLTAGE": {
+              "initial_value": 220
+            },
+            "SENSOR_POWER": {
+              "initial_value": 0
+            },
+            "ERROR_EARTH_LEAKAGE": {
+              "initial_value": 0
+            },
+            "STATUS_PUMP_ON": {
+              "initial_value": 0
+            },
+            "SELECTOR": {
+              "initial_value": "ONLINE"
+            },
+            "MODE": {
+              "initial_value": "NORMAL"
+            }
+          }
+        }
+      ],
+      "runoff": 0.3,
+      "rain_to_rise_delay": 15,
+      "passive_drainage_rate": 0.05,
+      "simulate_mode": true,
+      "mqtt_targets": [
+        "test-cluster"
+      ]
+    }
+  }
+}
