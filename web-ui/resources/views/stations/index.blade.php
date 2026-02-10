@@ -12,14 +12,6 @@
                 </p>
             </div>
             <div class="flex items-center gap-2">
-                <button id="deployBtn"
-                    class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono transition-all border border-terminal-border bg-terminal-card hover:bg-muted hover:border-accent-orange h-10 px-5 py-2">
-                    <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                            d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                    </svg>
-                    deploy new config
-                </button>
                 <a href="{{ route('stations.create') }}"
                     class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono transition-all bg-accent-orange text-white hover:bg-accent-orange/90 h-10 px-5 py-2">
                     <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -207,37 +199,19 @@
         </x-terminal-card>
     </div>
 
-    <!-- Deploy Modal -->
-    <div id="deployModal"
-        class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="rounded-lg border border-terminal-border bg-terminal-card shadow-2xl max-w-2xl w-full p-6">
-            <div class="flex items-center justify-between mb-4">
-                <h2 class="text-xl font-semibold font-mono"><span class="text-accent-green">$</span> npm run deploy</h2>
-                <div id="deployTimestamp" class="text-sm text-muted-foreground font-mono"></div>
-            </div>
-            <div id="deployLogs"
-                class="bg-background border border-terminal-border rounded-lg p-4 font-mono text-sm space-y-1 max-h-96 overflow-y-auto mb-4">
-                <p class="text-muted-foreground">Waiting to start deployment...</p>
-            </div>
-            <div class="flex justify-end gap-2">
-                <button id="closeModalBtn"
-                    class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono border border-terminal-border bg-terminal-card hover:bg-muted h-10 px-5 py-2 transition-all">
-                    close
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <script>     document.addEventListener('DOMContentLoaded', function () {         // Handle search form submission - remove empty parameters         const searchForm = document.getElementById('search-form');         if (searchForm) {             searchForm.addEventListener('submit', function (e) {                 // Get all form inputs                 const inputs = searchForm.querySelectorAll('input, select');                 inputs.forEach(function (input) {                     // Remove empty value inputs from the form submission                     if (input.value === '' || input.value === null) {                         input.removeAttribute('name');                     }                 });             });         }
-            const deployBtn = document.getElementById('deployBtn'); const deployModal = document.getElementById('deployModal'); const deployLogs = document.getElementById('deployLogs'); const deployTimestamp = document.getElementById('deployTimestamp'); const closeModalBtn = document.getElementById('closeModalBtn');
-            deployBtn.addEventListener('click', async function () {             // Show modal and set timestamp             deployModal.classList.remove('hidden');             const now = new Date();             const bangkokTime = new Intl.DateTimeFormat('en-GB', {                 timeZone: 'Asia/Bangkok',                 year: 'numeric',                 month: '2-digit',                 day: '2-digit',                 hour: '2-digit',                 minute: '2-digit',                 second: '2-digit',                 hour12: false             }).format(now);             deployTimestamp.textContent = `${bangkokTime} (GMT+7)`;             deployLogs.innerHTML = '<p class="text-accent-orange">Starting deployment...</p>';
-                // Disable button             deployBtn.disabled = true;             deployBtn.classList.add('opacity-50', 'cursor-not-allowed');
-                try {
-                    const response = await fetch('{{ route('deploy.run') }}', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }, body: JSON.stringify({}) });
-                    const data = await response.json();
-                    if (data.success) { deployLogs.innerHTML = data.logs.map(log => `<p class="${log.startsWith('✓') ? 'text-accent-green' : log.startsWith('⚠') ? 'text-yellow-500' : 'text-foreground'}">${log}</p>`).join(''); deployLogs.innerHTML += '<p class="text-accent-green font-bold mt-4">✓ Deployment completed successfully!</p>'; } else { deployLogs.innerHTML = '<p class="text-destructive">✗ Deployment failed:</p>'; if (data.logs && data.logs.length > 0) { deployLogs.innerHTML += data.logs.map(log => `<p class="text-foreground">${log}</p>`).join(''); } deployLogs.innerHTML += `<p class="text-destructive mt-2">${data.message}</p>`; }
-                } catch (error) { deployLogs.innerHTML = `<p class="text-destructive">✗ Error: ${error.message}</p>`; } finally {                 // Re-enable button                 deployBtn.disabled = false;                 deployBtn.classList.remove('opacity-50', 'cursor-not-allowed');             }         });
-                    closeModalBtn.addEventListener('click', function () { deployModal.classList.add('hidden'); });
-        // Close on outside click         deployModal.addEventListener('click', function (e) {             if (e.target === deployModal) {                 deployModal.classList.add('hidden');             }         });     });
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const searchForm = document.getElementById('search-form');
+            if (searchForm) {
+                searchForm.addEventListener('submit', function (e) {
+                    const inputs = searchForm.querySelectorAll('input, select');
+                    inputs.forEach(function (input) {
+                        if (input.value === '' || input.value === null) {
+                            input.removeAttribute('name');
+                        }
+                    });
+                });
+            }
+        });
     </script>
 @endsection

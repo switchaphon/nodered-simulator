@@ -76,6 +76,10 @@
                                         <dd class="font-mono text-muted-foreground truncate">{{ $template->config_json['type'] }}
                                         </dd>
                                     </div>
+                                @else
+                                    <div class="flex gap-2">
+                                        <dt class="text-muted-foreground font-mono shrink-0">&nbsp;</dt>
+                                    </div>
                                 @endif
                             </dl>
                             <div class="flex items-center justify-between pt-2 border-t border-terminal-border/30 text-sm">

@@ -12,6 +12,7 @@
     <script>
         if (localStorage.getItem('theme') === 'dark') document.documentElement.classList.add('dark');
     </script>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
@@ -42,18 +43,14 @@
                         <kbd class="ml-4 px-1.5 py-0.5 text-xs bg-muted rounded">⌘K</kbd>
                     </button>
                     <!-- Deploy Config Button -->
-                    <form method="POST" action="{{ route('deploy.run') }}" class="inline"
-                        onsubmit="return confirm('Deploy configuration to Node-RED?');">
-                        @csrf
-                        <button type="submit"
-                            class="flex items-center gap-2 px-4 py-2 rounded-lg border border-terminal-border bg-terminal-card font-mono text-sm text-muted-foreground hover:border-accent-green hover:text-accent-green transition-all">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                            </svg>
-                            <span>deploy</span>
-                        </button>
-                    </form>
+                    <button id="globalDeployBtn"
+                        class="flex items-center gap-2 px-4 py-2 rounded-lg border border-terminal-border bg-terminal-card font-mono text-sm text-muted-foreground hover:border-accent-green hover:text-accent-green transition-all">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        <span>deploy</span>
+                    </button>
                     <!-- Theme Toggle -->
                     <button x-on:click="dark = !dark" class="p-2 rounded-lg hover:bg-muted transition-colors"
                         aria-label="Toggle theme">
@@ -223,6 +220,104 @@
                         searchResults.innerHTML = '<div class="text-center text-destructive py-8">Search error</div>';
                     }
                 }, 300);
+            });
+        });
+    </script>
+
+    <!-- Global Deploy Modal -->
+    <div id="globalDeployModal"
+        class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="rounded-lg border border-terminal-border bg-terminal-card shadow-2xl max-w-2xl w-full p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-semibold font-mono"><span class="text-accent-green">$</span> npm run deploy</h2>
+                <div id="globalDeployTimestamp" class="text-sm text-muted-foreground font-mono"></div>
+            </div>
+            <div id="globalDeployLogs"
+                class="bg-background border border-terminal-border rounded-lg p-4 font-mono text-sm space-y-1 max-h-96 overflow-y-auto mb-4">
+                <p class="text-muted-foreground">Waiting to start deployment...</p>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button id="globalCloseDeployBtn"
+                    class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono border border-terminal-border bg-terminal-card hover:bg-muted h-10 px-5 py-2 transition-all">
+                    close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Deploy Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const deployBtn = document.getElementById('globalDeployBtn');
+            const deployModal = document.getElementById('globalDeployModal');
+            const deployLogs = document.getElementById('globalDeployLogs');
+            const deployTimestamp = document.getElementById('globalDeployTimestamp');
+            const closeBtn = document.getElementById('globalCloseDeployBtn');
+
+            if (!deployBtn || !deployModal) return;
+
+            deployBtn.addEventListener('click', async function () {
+                // Show modal
+                deployModal.classList.remove('hidden');
+
+                // Set timestamp
+                const now = new Date();
+                const bangkokTime = new Intl.DateTimeFormat('en-GB', {
+                    timeZone: 'Asia/Bangkok',
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit',
+                    hour12: false
+                }).format(now);
+                deployTimestamp.textContent = `${bangkokTime} (GMT+7)`;
+                deployLogs.innerHTML = '<p class="text-accent-orange">Starting deployment...</p>';
+
+                // Disable button
+                deployBtn.disabled = true;
+                deployBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+                try {
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+                    const response = await fetch('{{ route('deploy.run') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify({})
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        deployLogs.innerHTML = data.logs.map(log =>
+                            `<p class="${log.startsWith('✓') ? 'text-accent-green' : log.startsWith('⚠') ? 'text-yellow-500' : 'text-foreground'}">${log}</p>`
+                        ).join('');
+                        deployLogs.innerHTML += '<p class="text-accent-green font-bold mt-4">✓ Deployment completed successfully!</p>';
+                    } else {
+                        deployLogs.innerHTML = '<p class="text-destructive">✗ Deployment failed:</p>';
+                        if (data.logs && data.logs.length > 0) {
+                            deployLogs.innerHTML += data.logs.map(log =>
+                                `<p class="text-foreground">${log}</p>`
+                            ).join('');
+                        }
+                        deployLogs.innerHTML += `<p class="text-destructive mt-2">${data.message}</p>`;
+                    }
+                } catch (error) {
+                    deployLogs.innerHTML = `<p class="text-destructive">✗ Error: ${error.message}</p>`;
+                } finally {
+                    deployBtn.disabled = false;
+                    deployBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+            });
+
+            closeBtn.addEventListener('click', function () {
+                deployModal.classList.add('hidden');
+            });
+
+            deployModal.addEventListener('click', function (e) {
+                if (e.target === deployModal) {
+                    deployModal.classList.add('hidden');
+                }
             });
         });
     </script>

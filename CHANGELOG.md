@@ -11,6 +11,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.18] - 2026-02-10
+
+### Changed
+
+- **Station Index Page**
+  - Removed "deploy new config" button, deploy modal, and associated JavaScript
+  - Deploy functionality now exclusively accessible via the global navbar "deploy" button
+
+- **Global Deploy Button (Navbar)**
+  - Moved deploy modal and logic from station index to global layout (`app.blade.php`)
+  - Deploy button now available on all pages, not just station index
+  - Added CSRF meta tag to layout head for secure fetch requests
+  - Changed deploy icon from refresh to upload style
+
+- **Device Index Pagination**
+  - Changed from `pagination::simple-tailwind` (basic prev/next) to `vendor.pagination.terminal` (numbered pages)
+  - Wrapped pagination in `<x-terminal-card>` component for consistent styling with station index
+
+- **Device Template Cards**
+  - Added spacer line for templates without a `type` field (non-MEASUREMENT_DEVICE)
+  - Ensures uniform card height across all template cards in the grid
+
+---
+
 ## [4.17] - 2026-02-09
 
 ### Added
@@ -1070,6 +1094,8 @@ _Problem solved through systematic debugging and collaboration!_
 
 | Version | Date       | Key Features                                                                    |
 | ------- | ---------- | ------------------------------------------------------------------------------- |
+| 4.18    | 2026-02-10 | Global deploy button, device pagination, template card height consistency       |
+| 4.17    | 2026-02-09 | Documentation overhaul - USER_MANUAL, NODERED_GUIDE, DEPLOYMENT_CHECKLIST       |
 | 4.16    | 2026-02-06 | Device mgmt UX, CommuID format (STATIONID-NNN-MEASUREMENT), position field      |
 | 4.15    | 2026-02-06 | Web UI terminal aesthetic, TDD suite (94 PHPUnit + 12 Playwright = 106 tests)   |
 | 4.14    | 2026-02-05 | Kubernetes deployment fixes: shared volume, service DNS, permissions            |
@@ -1119,4 +1145,4 @@ _Problem solved through systematic debugging and collaboration!_
 
 **Maintained by:** Development Team @ Digital Smart City
 
-**Last Updated:** 2026-02-06
+**Last Updated:** 2026-02-10

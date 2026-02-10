@@ -119,14 +119,16 @@
 
         <!-- Pagination -->
         @if($devices->hasPages())
-            <div class="flex items-center justify-between">
-                <div class="text-sm text-muted-foreground font-mono">
-                    {{ $devices->firstItem() }}-{{ $devices->lastItem() }} of {{ $devices->total() }}
+            <x-terminal-card title="pagination" status="data">
+                <div class="flex items-center justify-between">
+                    <div class="text-sm text-muted-foreground font-mono">
+                        {{ $devices->firstItem() }}-{{ $devices->lastItem() }} of {{ $devices->total() }}
+                    </div>
+                    <div class="flex gap-2">
+                        {{ $devices->links('vendor.pagination.terminal') }}
+                    </div>
                 </div>
-                <div class="flex gap-2">
-                    {{ $devices->links('pagination::simple-tailwind') }}
-                </div>
-            </div>
+            </x-terminal-card>
         @endif
     </div>
 
