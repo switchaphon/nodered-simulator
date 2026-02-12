@@ -1,7 +1,7 @@
 # Node-RED Simulator - Web UI
 
-**Version:** v4.16  
-**Last Updated:** February 9, 2026  
+**Version:** v4.19  
+**Last Updated:** February 12, 2026  
 **Framework:** Laravel 12 + PHP 8.2
 
 A configuration management interface for the Node-RED Simulator with a terminal-inspired aesthetic.
@@ -131,7 +131,7 @@ web-ui/
 
 ## Testing
 
-### PHPUnit Tests (94 tests)
+### PHPUnit Tests (102 tests)
 
 ```bash
 php artisan test
@@ -196,6 +196,26 @@ npx playwright test
 | Method | Endpoint                | Description         |
 | ------ | ----------------------- | ------------------- |
 | GET    | `/api/search?q={query}` | Search all entities |
+
+
+---
+
+## CLI Commands
+
+### Database Seeding
+
+```bash
+# Full re-seed (wipes existing data)
+php artisan seed:from-files --no-extract --force
+
+# Merge mode (skips existing stations/templates)
+php artisan seed:from-files --no-extract --force --merge
+```
+
+**Merge Mode Use Case:**
+- DB has stations 1-5
+- Config has stations 1-10
+- After merge: DB has stations 1-10 (1-5 untouched, 6-10 added)
 
 ---
 

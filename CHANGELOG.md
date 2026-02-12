@@ -11,6 +11,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.19] - 2026-02-12
+
+### Fixed
+
+- **Database Persistence (docker/web-ui/entrypoint.sh)**
+  - Resolved data loss on pod redeployment in Kubernetes environments
+  - Database now stored on shared volume (`/shared-data/database.sqlite`) instead of container filesystem
+  - Added symlink creation from app path to shared volume location
+  - Fresh deploy: creates DB on shared volume, runs migrations, seeds from managed_config.json
+  - Re-deploy: uses existing DB, runs migrations only, skips seeding
+  - Manual reset: admin deletes `/mnt/data/nodered/shared/database.sqlite` on host
+
+- **Sensor Display Labels (resources/views/devices/show.blade.php)**
+  - Changed Source column labels from lowercase (`override`/`default`) to capitalized (`Overridden`/`Default`)
+  - Fixed 3 pre-existing test failures in SensorDisplayTest.php
+
+### Added
+
+- **Bulk Station Import - Merge Mode (app/Console/Commands/SeedFromExistingConfig.php)**
+  - Added `--merge` flag to `seed:from-files` command
+  - Skips existing stations and templates (by station_id/template_id)
+  - Inserts only new stations with their devices
+  - Backward compatible: without `--merge`, command wipes all data and re-seeds
+  - Usage: `php artisan seed:from-files --no-extract --force --merge`
+  - Use case: Add stations 6-10 to existing DB containing stations 1-5 without data loss
+
+- **Test Coverage (tests/Feature/Seed/SeedMergeTest.php)**
+  - 8 new PHPUnit tests for merge behavior
+  - Tests: skip existing stations, create new stations, skip existing templates, mixed scenarios
+
+### Changed
+
+- **Test Count**
+  - PHPUnit: 94 → 102 tests (213 assertions)
+  - Playwright: 12 tests (unchanged)
+  - Total: 114 tests GREEN
+
+### Technical Details
+
+**Volume Mount Issue (Root Cause):**
+- Previous mount: `webui-data` at `/app/storage` (Laravel storage directory)
+- Database path: `/var/www/html/database/database.sqlite` (outside mount)
+- Result: Database deleted on every container restart
+
+**Solution:**
+- Database symlinked to `/shared-data/database.sqlite` (shared volume)
+- Entrypoint checks if DB exists before seeding
+- Seeding only runs on fresh deployment (empty DB)
+
+**Merge Logic:**
+```php
+// Inserts only if station_id not found in DB
+$station = Station::firstOrCreate(
+    ['station_id' => $stationId],
+    [...stationData]
+);
+```
+
+---
+
 ## [4.18] - 2026-02-10
 
 ### Changed
@@ -1094,6 +1154,7 @@ _Problem solved through systematic debugging and collaboration!_
 
 | Version | Date       | Key Features                                                                    |
 | ------- | ---------- | ------------------------------------------------------------------------------- |
+| 4.19    | 2026-02-12 | Database persistence fix, bulk station import --merge, sensor display labels     |
 | 4.18    | 2026-02-10 | Global deploy button, device pagination, template card height consistency       |
 | 4.17    | 2026-02-09 | Documentation overhaul - USER_MANUAL, NODERED_GUIDE, DEPLOYMENT_CHECKLIST       |
 | 4.16    | 2026-02-06 | Device mgmt UX, CommuID format (STATIONID-NNN-MEASUREMENT), position field      |
@@ -1145,4 +1206,4 @@ _Problem solved through systematic debugging and collaboration!_
 
 **Maintained by:** Development Team @ Digital Smart City
 
-**Last Updated:** 2026-02-10
+**Last Updated:** 2026-02-12

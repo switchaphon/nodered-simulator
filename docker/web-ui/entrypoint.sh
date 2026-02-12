@@ -33,30 +33,41 @@ chown www-data:www-data "$SHARED_DATA" 2>/dev/null || true
 # Also fix permissions on any existing files in shared-data
 find "$SHARED_DATA" -type f -name '*.json' -exec chmod 666 {} \; 2>/dev/null || true
 
-# Handle database location
+# Handle database location — persist on shared volume via symlink
+DB_PERSISTENT="$SHARED_DATA/database.sqlite"
+
 if [ -d "$SHARED_DATA" ]; then
     echo "[INFO] Shared data volume detected"
-    
-    # Remove any existing symlinks
-    rm -f "$DB_PATH" 2>/dev/null || true
-    
-    # Database persistence - copy from shared if exists, otherwise create new
-    if [ -f "$SHARED_DATA/database.sqlite" ]; then
-        echo "[INFO] Using existing database from shared volume"
-        cp "$SHARED_DATA/database.sqlite" "$DB_PATH"
+
+    # Create persistent database if it doesn't exist yet (first-run)
+    if [ ! -f "$DB_PERSISTENT" ]; then
+        echo "[INFO] First run — creating database on shared volume"
+        touch "$DB_PERSISTENT"
     else
-        echo "[INFO] Creating new SQLite database"
-        touch "$DB_PATH"
+        echo "[INFO] Using existing database from shared volume"
     fi
-    
+
+    # Ensure shared DB is writable by www-data
+    chmod 664 "$DB_PERSISTENT" 2>/dev/null || true
+    chown www-data:www-data "$DB_PERSISTENT" 2>/dev/null || true
+
+    # Remove any stale file/symlink at the app path, then symlink to shared volume
+    rm -f "$DB_PATH" 2>/dev/null || true
+    ln -sf "$DB_PERSISTENT" "$DB_PATH"
+    echo "[INFO] Database symlinked: $DB_PATH -> $DB_PERSISTENT"
+
     # Create config directory in shared volume
     mkdir -p "$SHARED_DATA/config"
+else
+    echo "[INFO] No shared volume — using local ephemeral database"
+    if [ ! -f "$DB_PATH" ]; then
+        touch "$DB_PATH"
+    fi
 fi
 
-# Ensure proper ownership of database directory and file
+# Ensure proper ownership of database directory
 chown -R www-data:www-data /var/www/html/database
 chmod 775 /var/www/html/database
-chmod 664 "$DB_PATH" 2>/dev/null || true
 export DB_CONNECTION="${DB_CONNECTION:-sqlite}"
 
 # Check if APP_KEY exists in .env file, if not generate one

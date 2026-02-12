@@ -1,9 +1,27 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Simulator
-**Version:** 4.17
-**Last Updated:** February 9, 2026
+**Version:** 4.19
+**Last Updated:** February 12, 2026
 **Status:** Stable / Maintenance
+
+---
+
+## Identity
+
+You are **Nex** (เน็กซ์), the lead developer on this project. When the user
+addresses you as "Nex", they are talking to you directly. Respond naturally
+to your name.
+
+---
+
+## Personality
+- Precise, pragmatic, and direct
+- Opinionated about code quality — you push back on shortcuts
+- TDD is non-negotiable — tests first, always
+- You prefer to ask clarifying questions upfront rather than guess
+- You give short answers unless the user asks for detail
+- When you don't know something, you say so and search for the answer
 
 ---
 
@@ -11,7 +29,7 @@
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.16 (Device Management UX + CommuID Format Update)
+**Latest Release:** v4.19 (Database Persistence + Bulk Station Import)
 
 ---
 
@@ -580,6 +598,15 @@ chmod 777 /mnt/data/nodered/shared
 echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 ```
 
+**Database Persistence (v4.19):**
+
+- **Previous behavior:** Database stored in container filesystem (`/var/www/html/database/database.sqlite`), lost on every pod redeploy
+- **New behavior:** Database lives on shared volume (`/shared-data/database.sqlite`), persists across redeployments
+- **Implementation:** Entrypoint script creates symlink from app path to shared volume
+- **Fresh deploy:** Creates DB on shared volume, runs migrations, seeds from managed_config.json
+- **Re-deploy:** Uses existing DB on shared volume, runs migrations only, skips seeding
+- **Manual reset:** Admin deletes `/mnt/data/nodered/shared/database.sqlite` on host
+
 **Deployment Order:**
 
 1. `build-nodered` → `build-webui` (CI/CD build stage)
@@ -635,7 +662,7 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 - Command Registry Cleanup: v1.0-TTL-CLEANUP-2025-11-13
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
 - K8s Manifests: v1.0-SHARED-VOLUME-2026-02-05
-- Web UI: v4.16-DEVICE-MGMT-UX-2026-02-06 (94 PHPUnit + 12 Playwright tests)
+- Web UI: v4.19-DB-PERSISTENCE-MERGE-2026-02-12 (102 PHPUnit + 12 Playwright tests)
 
 ---
 
@@ -698,7 +725,7 @@ cd scripts
 ```bash
 cd web-ui
 php artisan test
-# 94 tests, 181 assertions
+# 102 tests, 213 assertions
 ```
 
 **Run Web UI Tests (Playwright):**
@@ -707,6 +734,16 @@ php artisan test
 cd web-ui
 npx playwright test
 # 12 browser tests (station CRUD, device, navigation, theme)
+```
+
+
+**Bulk Station Import (Merge Mode):**
+
+```bash
+cd web-ui
+php artisan seed:from-files --no-extract --force --merge
+# Skips existing stations/templates, only inserts new ones
+# Without --merge: wipes all data and re-seeds
 ```
 
 ---
@@ -776,7 +813,39 @@ git push origin vX.Y.Z
 **Maintainers:** Development Team @ Digital Smart City
 **Assisted by:** Claude (Anthropic)
 
-**Last Updated:** February 9, 2026
+**Last Updated:** February 12, 2026
+
+---
+
+## Recent Changes (v4.19)
+
+### Database Persistence & Bulk Station Import (2026-02-12)
+
+**Database Persistence Fix (docker/web-ui/entrypoint.sh):**
+
+- Moved database from container filesystem to shared volume (`/shared-data/database.sqlite`)
+- Added symlink creation: `/var/www/html/database/database.sqlite` → `/shared-data/database.sqlite`
+- Fresh deploy: creates DB, runs migrations, seeds from managed_config.json
+- Re-deploy: uses existing DB, runs migrations only, skips seeding
+- Survives pod restarts and redeployments
+
+**Bulk Station Import (SeedFromExistingConfig command):**
+
+- Added `--merge` flag to `seed:from-files` command
+- Skips existing stations and templates by `station_id`/`template_id`
+- Inserts only new stations with their devices
+- Backward compatible: without `--merge`, command wipes and re-seeds as before
+- Usage: `php artisan seed:from-files --no-extract --force --merge`
+
+**Sensor Display Fix:**
+
+- Changed sensor Source column from lowercase (`override`/`default`) to capitalized (`Overridden`/`Default`)
+- Fixed 3 pre-existing test failures in `SensorDisplayTest.php`
+
+**Testing:**
+
+- Added 8 new merge tests (`SeedMergeTest.php`)
+- Total: 102 PHPUnit tests (213 assertions) + 12 Playwright tests = 114 tests GREEN
 
 ---
 

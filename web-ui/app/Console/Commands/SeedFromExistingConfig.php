@@ -17,7 +17,8 @@ class SeedFromExistingConfig extends Command
      */
     protected $signature = 'seed:from-files
                             {--force : Force seeding without confirmation}
-                            {--no-extract : Skip extraction and use existing managed_config.json}';
+                            {--no-extract : Skip extraction and use existing managed_config.json}
+                            {--merge : Merge mode — skip existing stations, only add new ones}';
 
     /**
      * The console command description.
@@ -34,10 +35,16 @@ class SeedFromExistingConfig extends Command
         $this->info('Node-RED Configuration Seeder');
         $this->newLine();
 
+        $mergeMode = $this->option('merge');
+
+        if ($mergeMode) {
+            $this->info('Mode: MERGE (skip existing, add new only)');
+        }
+
         // Check if data already exists
         $existingData = DeviceTemplate::count() + Station::count() + Device::count();
 
-        if ($existingData > 0 && !$this->option('force')) {
+        if ($existingData > 0 && !$this->option('force') && !$mergeMode) {
             $this->warn("Database already contains {$existingData} records.");
 
             if (!$this->confirm('Do you want to clear existing data and re-seed?', false)) {
@@ -93,8 +100,10 @@ class SeedFromExistingConfig extends Command
             return 1;
         }
 
-        // Step 3: Clear existing data
-        if ($existingData > 0) {
+        // Step 3: Clear existing data (skip in merge mode)
+        if ($mergeMode) {
+            $this->info('Step 3: Merge mode — keeping existing data.');
+        } elseif ($existingData > 0) {
             $this->info('Step 3: Clearing existing data...');
 
             DB::transaction(function () {
@@ -112,10 +121,22 @@ class SeedFromExistingConfig extends Command
         $this->info('Step 4: Importing device templates...');
 
         $templateMap = [];
+        $templateSkipped = 0;
+        $templateCreated = 0;
         $templateBar = $this->output->createProgressBar(count($config['device_templates']));
         $templateBar->start();
 
         foreach ($config['device_templates'] as $templateId => $template) {
+            if ($mergeMode) {
+                $existing = DeviceTemplate::where('template_id', $templateId)->first();
+                if ($existing) {
+                    $templateMap[$templateId] = $existing->id;
+                    $templateSkipped++;
+                    $templateBar->advance();
+                    continue;
+                }
+            }
+
             $deviceTemplate = DeviceTemplate::create([
                 'template_id' => $templateId,
                 'template_name' => $template['template_name'],
@@ -128,23 +149,39 @@ class SeedFromExistingConfig extends Command
             ]);
 
             $templateMap[$templateId] = $deviceTemplate->id;
+            $templateCreated++;
             $templateBar->advance();
         }
 
         $templateBar->finish();
         $this->newLine();
-        $this->info('Imported ' . count($config['device_templates']) . ' device templates.');
+        if ($mergeMode && $templateSkipped > 0) {
+            $this->info("Templates: {$templateCreated} created, {$templateSkipped} skipped (already exist).");
+        } else {
+            $this->info('Imported ' . count($config['device_templates']) . ' device templates.');
+        }
 
         // Step 5: Import stations and devices
         $this->info('Step 5: Importing stations and devices...');
 
-        $stationCount = 0;
+        $stationCreated = 0;
+        $stationSkipped = 0;
         $deviceCount = 0;
 
         foreach ($config['stations'] as $stationId => $station) {
             // Extract devices before creating station
             $devices = $station['devices'] ?? [];
             unset($station['devices']);
+
+            // In merge mode, skip stations that already exist
+            if ($mergeMode) {
+                $existing = Station::where('station_id', $stationId)->first();
+                if ($existing) {
+                    $this->line("  Skipping {$stationId} (already exists)");
+                    $stationSkipped++;
+                    continue;
+                }
+            }
 
             // Create station
             $stationModel = Station::create([
@@ -153,7 +190,7 @@ class SeedFromExistingConfig extends Command
                 'config_json' => $station,
             ]);
 
-            $stationCount++;
+            $stationCreated++;
 
             // Create devices for this station
             foreach ($devices as $device) {
@@ -184,7 +221,7 @@ class SeedFromExistingConfig extends Command
                     'device_template_id' => $templateId,
                     'device_id' => $device['id'],
                     'commu_id' => $device['commu_id'],
-                    'device_name' => $device['commu_id'], // Use commu_id as name for now
+                    'device_name' => $device['commu_id'],
                     'is_offline' => $device['offline'] ?? false,
                     'overrides_json' => !empty($overrides) ? $overrides : null,
                 ]);
@@ -193,7 +230,11 @@ class SeedFromExistingConfig extends Command
             }
         }
 
-        $this->info("Imported {$stationCount} stations and {$deviceCount} devices.");
+        if ($mergeMode) {
+            $this->info("Stations: {$stationCreated} created, {$stationSkipped} skipped. Devices: {$deviceCount} created.");
+        } else {
+            $this->info("Imported {$stationCreated} stations and {$deviceCount} devices.");
+        }
 
         // Summary
         $this->newLine();

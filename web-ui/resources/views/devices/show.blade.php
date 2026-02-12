@@ -186,9 +186,9 @@
                                     <template x-if="!editing">
                                         <td class="px-3 py-3">
                                             @if($hasOverride)
-                                                <span class="inline-flex items-center rounded bg-accent-orange/10 px-1.5 py-0.5 text-xs font-medium text-accent-orange font-mono">override</span>
+                                                <span class="inline-flex items-center rounded bg-accent-orange/10 px-1.5 py-0.5 text-xs font-medium text-accent-orange font-mono">Overridden</span>
                                             @else
-                                                <span class="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground font-mono">default</span>
+                                                <span class="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground font-mono">Default</span>
                                             @endif
                                         </td>
                                     </template>
