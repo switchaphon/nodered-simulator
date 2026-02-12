@@ -287,6 +287,44 @@ class SeedMergeTest extends TestCase
     }
 
     // -------------------------------------------------------
+    // Merge: skips devices with duplicate device_id (UUID)
+    // -------------------------------------------------------
+
+    public function test_merge_skips_devices_with_duplicate_uuid(): void
+    {
+        $template = DeviceTemplate::factory()->create(['template_id' => 'WATER_PUMP_v1']);
+        $station = Station::factory()->create(['station_id' => 'station001']);
+        $existingDevice = Device::factory()->create([
+            'station_id' => $station->id,
+            'device_template_id' => $template->id,
+            'device_id' => 'shared-uuid-1234',
+            'commu_id' => '001-WATERPUMP',
+        ]);
+
+        // Config has a NEW station but its device has the same UUID as existing device
+        $this->writeConfig($this->makeConfig(
+            templates: ['WATER_PUMP_v1' => $this->makeTemplate('Water Pump v1', 'WATER_PUMP')],
+            stations: [
+                'station_new' => $this->makeStation('New Station', [
+                    ['id' => 'shared-uuid-1234', 'template' => 'WATER_PUMP_v1', 'commu_id' => '001-WATERPUMP', 'offline' => false],
+                    ['id' => 'fresh-uuid-5678', 'template' => 'WATER_PUMP_v1', 'commu_id' => '002-WATERPUMP', 'offline' => false],
+                ]),
+            ],
+        ));
+
+        $this->artisan('seed:from-files', ['--no-extract' => true, '--merge' => true])
+            ->assertExitCode(0);
+
+        // Station created, but only 1 new device (duplicate UUID skipped)
+        $this->assertEquals(2, Station::count());
+        $this->assertEquals(2, Device::count()); // 1 existing + 1 new (not 3)
+        // Original device untouched
+        $this->assertNotNull(Device::where('device_id', 'shared-uuid-1234')->first());
+        // New device created
+        $this->assertNotNull(Device::where('device_id', 'fresh-uuid-5678')->first());
+    }
+
+    // -------------------------------------------------------
     // Without merge: still wipes and re-seeds (backward compat)
     // -------------------------------------------------------
 

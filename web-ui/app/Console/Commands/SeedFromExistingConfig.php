@@ -193,11 +193,18 @@ class SeedFromExistingConfig extends Command
             $stationCreated++;
 
             // Create devices for this station
+            $deviceSkippedInStation = 0;
             foreach ($devices as $device) {
                 $templateId = $templateMap[$device['template']] ?? null;
 
                 if (!$templateId) {
                     $this->warn("Template '{$device['template']}' not found for device '{$device['id']}'");
+                    continue;
+                }
+
+                // In merge mode, skip devices that already exist by device_id (UUID)
+                if ($mergeMode && Device::where('device_id', $device['id'])->exists()) {
+                    $deviceSkippedInStation++;
                     continue;
                 }
 
@@ -227,6 +234,9 @@ class SeedFromExistingConfig extends Command
                 ]);
 
                 $deviceCount++;
+            }
+            if ($mergeMode && $deviceSkippedInStation > 0) {
+                $this->line("  {$stationId}: {$deviceSkippedInStation} devices skipped (already exist)");
             }
         }
 
