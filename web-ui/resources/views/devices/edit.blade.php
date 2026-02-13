@@ -9,6 +9,8 @@
     $measurementKey = $generator->getMeasurementKey($device->deviceTemplate);
     $serial = $device->serial;
     $runningNumber = str_replace([$stationPrefix . '-', '-' . $measurementKey], '', $serial);
+    $templateConfig = $device->deviceTemplate->config_json ?? [];
+    $isCctv = ($templateConfig['measurement'] ?? '') === 'CCTV';
 @endphp
 
 <div class="space-y-6">
@@ -41,7 +43,6 @@
 
             {{-- Hidden fields (not user-editable) --}}
             <input type="hidden" name="station_id" value="{{ $device->station_id }}">
-            <input type="hidden" name="device_id" value="{{ $device->device_id }}">
             <input type="hidden" name="commu_id" :value="commuId">
 
             <!-- Device Template -->
@@ -55,7 +56,7 @@
                     :options="$templates->map(fn($template) => [
                         'value' => (string) $template->id,
                         'label' => $template->template_name . ' (' . $template->template_id . ')'
-                    ])->toArray()"
+                    ])->values()->toArray()"
                     placeholder="Select a template..."
                 />
                 <p class="text-xs text-muted-foreground font-mono">// only templates matching your device's measurement/type</p>
@@ -79,6 +80,25 @@
                     required
                 >
                 @error('device_name')
+                    <p class="text-sm text-destructive font-mono">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <!-- Device ID (UUID) -->
+            <div class="space-y-2">
+                <label for="device_id" class="text-sm font-medium leading-none font-mono">
+                    device_id <span class="text-destructive">*</span>
+                </label>
+                <input
+                    type="text"
+                    id="device_id"
+                    name="device_id"
+                    value="{{ old('device_id', $device->device_id) }}"
+                    class="flex h-10 w-full rounded-lg border border-terminal-border bg-background px-3 py-2 text-sm font-mono ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 @error('device_id') border-destructive @enderror"
+                    required
+                >
+                <p class="text-xs text-muted-foreground font-mono">// UUID — must be unique across all devices</p>
+                @error('device_id')
                     <p class="text-sm text-destructive font-mono">{{ $message }}</p>
                 @enderror
             </div>
@@ -136,6 +156,137 @@
                     position: outside
                 </label>
                 <span class="text-xs text-muted-foreground font-mono">// default: inside</span>
+            </div>
+            @endif
+
+            @if ($isCctv)
+            @php
+                $mqttTargets = $device->station->config_json['mqtt_targets'] ?? [];
+                $existingFtpTargets = $device->overrides_json['ftp_targets'] ?? [];
+                $ftpByUsername = collect($existingFtpTargets)->keyBy('username')->toArray();
+
+                // Single-select: first override match, or first chip if none
+                $defaultIndex = 0;
+                foreach ($mqttTargets as $idx => $t) {
+                    if (isset($ftpByUsername[str_replace('-cluster', '', $t) . 'ftp'])) {
+                        $defaultIndex = $idx;
+                        break;
+                    }
+                }
+
+                $chipTargets = collect($mqttTargets)->map(function($target, $index) use ($ftpByUsername, $defaultIndex) {
+                    $username = str_replace('-cluster', '', $target) . 'ftp';
+                    $homeDir = str_replace('-', '_', $target);
+                    $existing = $ftpByUsername[$username] ?? null;
+                    return [
+                        'key' => $target,
+                        'username' => $username,
+                        'homeDir' => $homeDir,
+                        'selected' => $index === $defaultIndex,
+                        'host' => $existing['host'] ?? '',
+                        'port' => $existing['port'] ?? 21,
+                        'password' => $existing['password'] ?? '',
+                        'passiveMode' => $existing['passive_mode'] ?? true,
+                    ];
+                })->values()->toArray();
+            @endphp
+            <!-- CCTV Config Overrides -->
+            <div class="space-y-4 pt-4 border-t border-terminal-border/30">
+                <h3 class="text-sm font-medium font-mono text-muted-foreground">// cctv_config overrides</h3>
+                <div class="space-y-2">
+                    <label for="snapshot_interval_minutes" class="text-sm font-medium leading-none font-mono">
+                        snapshot_interval_minutes
+                    </label>
+                    <input
+                        type="number"
+                        id="snapshot_interval_minutes"
+                        name="snapshot_interval_minutes"
+                        value="{{ old('snapshot_interval_minutes', $device->overrides_json['snapshot_interval_minutes'] ?? $templateConfig['snapshot_interval_minutes'] ?? 1) }}"
+                        class="flex h-10 w-full rounded-lg border border-terminal-border bg-background px-3 py-2 text-sm font-mono ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2"
+                        min="1"
+                    >
+                </div>
+            </div>
+
+            <!-- FTP Config Overrides (chip toggle per mqtt_target) -->
+            <div class="space-y-4 pt-4 border-t border-terminal-border/30"
+                 x-data="{ targets: {{ Js::from($chipTargets) }} }">
+                <h3 class="text-sm font-medium font-mono text-muted-foreground">// ftp_config overrides</h3>
+
+                @if(!empty($mqttTargets))
+                    <div class="flex flex-wrap gap-2">
+                        @foreach($mqttTargets as $i => $target)
+                            @php
+                                $username = str_replace('-cluster', '', $target) . 'ftp';
+                                $homeDir = str_replace('-', '_', $target);
+                            @endphp
+                            <button type="button"
+                                x-on:click="let was = targets[{{ $i }}].selected; targets.forEach(t => t.selected = false); targets[{{ $i }}].selected = !was;"
+                                :class="targets[{{ $i }}].selected
+                                    ? 'bg-accent-orange/20 border-accent-orange text-accent-orange'
+                                    : 'border-terminal-border text-muted-foreground hover:border-accent-orange hover:text-accent-orange'"
+                                class="inline-flex items-center gap-2 px-4 py-2 rounded-full font-mono text-sm border transition-all cursor-pointer"
+                            >
+                                {{ $username }} <span class="ml-1 opacity-70">({{ $homeDir }})</span>
+                            </button>
+                        @endforeach
+                        <span class="text-xs text-muted-foreground font-mono self-center">// click to toggle</span>
+                    </div>
+
+                    @foreach($mqttTargets as $i => $target)
+                        @php
+                            $username = str_replace('-cluster', '', $target) . 'ftp';
+                        @endphp
+                        <div x-show="targets[{{ $i }}].selected" x-cloak
+                             class="rounded border border-terminal-border/50 p-4 bg-muted/10 space-y-3">
+                            <p class="text-xs text-muted-foreground font-mono">ftp_targets[{{ $i }}] — {{ $username }}</p>
+
+                            <input type="hidden" :name="'ftp_targets[{{ $i }}][username]'" value="{{ $username }}" :disabled="!targets[{{ $i }}].selected">
+                            <input type="hidden" :name="'ftp_targets[{{ $i }}][passive_mode]'" :value="targets[{{ $i }}].passiveMode ? '1' : '0'" :disabled="!targets[{{ $i }}].selected">
+
+                            <div class="grid gap-3 md:grid-cols-2">
+                                <div class="space-y-1">
+                                    <label class="text-xs font-mono text-muted-foreground">host</label>
+                                    <input type="text"
+                                        :name="'ftp_targets[{{ $i }}][host]'"
+                                        x-model="targets[{{ $i }}].host"
+                                        :disabled="!targets[{{ $i }}].selected"
+                                        class="flex h-9 w-full rounded-lg border border-terminal-border bg-background px-3 py-1.5 text-sm font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2"
+                                    >
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="text-xs font-mono text-muted-foreground">port</label>
+                                    <input type="number"
+                                        :name="'ftp_targets[{{ $i }}][port]'"
+                                        x-model="targets[{{ $i }}].port"
+                                        :disabled="!targets[{{ $i }}].selected"
+                                        class="flex h-9 w-full rounded-lg border border-terminal-border bg-background px-3 py-1.5 text-sm font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2"
+                                        min="1"
+                                    >
+                                </div>
+                            </div>
+                            <div class="grid gap-3 md:grid-cols-2">
+                                <div class="space-y-1">
+                                    <label class="text-xs font-mono text-muted-foreground">username</label>
+                                    <input type="text"
+                                        value="{{ $username }}"
+                                        disabled
+                                        class="flex h-9 w-full rounded-lg border border-terminal-border bg-muted/30 px-3 py-1.5 text-sm font-mono text-muted-foreground cursor-not-allowed"
+                                    >
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="text-xs font-mono text-muted-foreground">password</label>
+                                    <input type="password"
+                                        :name="'ftp_targets[{{ $i }}][password]'"
+                                        x-model="targets[{{ $i }}].password"
+                                        :disabled="!targets[{{ $i }}].selected"
+                                        class="flex h-9 w-full rounded-lg border border-terminal-border bg-background px-3 py-1.5 text-sm font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2"
+                                    >
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                @endif
             </div>
             @endif
 
