@@ -94,6 +94,7 @@ Choose the appropriate template for your device:
 | Water Level Sensor v1   | Water level measurement   |
 | Rainfall Sensor v1      | Rain gauge measurement    |
 | Water Quality Sensor v1 | Water quality monitoring  |
+| CCTV Snapshot v1        | CCTV camera simulation   |
 
 ### Step 4: Fill Device Details
 
@@ -173,6 +174,7 @@ After creating stations and devices, deploy your configuration to Node-RED.
 2. The `managed_config.json` file is updated
 3. Node-RED reloads the flow configuration
 4. MQTT traffic begins based on your settings
+5. The CCTV Simulator automatically picks up CCTV_v1 devices from the updated config
 
 ---
 

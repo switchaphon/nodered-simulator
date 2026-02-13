@@ -1,7 +1,7 @@
 # Node-RED Simulator - Web UI
 
-**Version:** v4.19  
-**Last Updated:** February 12, 2026  
+**Version:** v4.20
+**Last Updated:** February 13, 2026
 **Framework:** Laravel 12 + PHP 8.2
 
 A configuration management interface for the Node-RED Simulator with a terminal-inspired aesthetic.
@@ -112,9 +112,10 @@ web-ui/
 
 ### Template Library
 
-- Pre-defined device templates
+- Pre-defined device templates (Water Gate, Water Pump, Sensors, CCTV Snapshot)
 - Filter by measurement type and device type
 - View sensor configurations
+- CCTV_v1 template with FTP target and snapshot interval configuration
 
 ### Deploy to Node-RED
 
@@ -131,7 +132,7 @@ web-ui/
 
 ## Testing
 
-### PHPUnit Tests (102 tests)
+### PHPUnit Tests (111 tests)
 
 ```bash
 php artisan test
@@ -142,7 +143,8 @@ php artisan test
 - Station CRUD operations
 - Device CRUD operations
 - Sensor API endpoints
-- Deploy functionality
+- Deploy functionality (including CCTV config passthrough)
+- Seed import (including CCTV template/device passthrough)
 - CommuIdGenerator service
 
 ### Playwright Tests (12 tests)

@@ -1,8 +1,8 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Simulator
-**Version:** 4.19
-**Last Updated:** February 12, 2026
+**Version:** 4.20
+**Last Updated:** February 13, 2026
 **Status:** Stable / Maintenance
 
 ---
@@ -29,7 +29,7 @@ to your name.
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.19 (Database Persistence + Bulk Station Import)
+**Latest Release:** v4.20 (CCTV Snapshot Simulator)
 
 ---
 
@@ -91,6 +91,15 @@ nodered-simulator/
 │   ├── sync-functions.js         # Sync functions → flows.json
 │   ├── watch.js                  # Auto-sync on file changes
 │   └── test-abort-feature.sh     # Abort feature test suite
+├── cctv-simulator/               # CCTV Snapshot Simulator (Python 3.12)
+│   ├── config.py                 # Config loading, CCTV device extraction
+│   ├── image_generator.py        # JPEG generation with timestamp overlay (Pillow)
+│   ├── ftp_uploader.py           # FTP upload with retry (stdlib ftplib)
+│   ├── camera.py                 # CameraThread + CameraManager (hot-reload)
+│   ├── main.py                   # Entry point: signal handlers, reload loop
+│   ├── backgrounds/default.jpg   # Default background image
+│   ├── tests/                    # 32 pytest tests
+│   └── cctv-simulator-0-app.yml  # K8s Deployment manifest
 └── web-ui/                       # Laravel configuration manager
     ├── app/Services/             # CommuIdGenerator service
     ├── database/factories/       # Station, Device, DeviceTemplate factories
@@ -609,9 +618,10 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 
 **Deployment Order:**
 
-1. `build-nodered` → `build-webui` (CI/CD build stage)
+1. `build-nodered` → `build-webui` → `build-cctv-simulator` (CI/CD build stage)
 2. `deploy-nodered` (creates shared directory)
 3. `deploy-webui` (connects to nodered-0-app service)
+4. `deploy-cctv-simulator` (reads managed_config.json from shared volume)
 
 ---
 
@@ -652,7 +662,7 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 
 ## Component Versions
 
-**Current (v4.16):**
+**Current (v4.20):**
 
 - Command WATER_PUMP: v4.8-TIMESTAMP-FIX-2025-11-28
 - Command WATER_GATE: v4.10-TIMESTAMP-FIX-2025-11-28
@@ -662,7 +672,8 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 - Command Registry Cleanup: v1.0-TTL-CLEANUP-2025-11-13
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
 - K8s Manifests: v1.0-SHARED-VOLUME-2026-02-05
-- Web UI: v4.19-DB-PERSISTENCE-MERGE-2026-02-12 (102 PHPUnit + 12 Playwright tests)
+- CCTV Simulator: v1.0-SNAPSHOT-SIM-2026-02-13 (Python 3.12, 32 pytest tests)
+- Web UI: v4.20-CCTV-TEMPLATE-2026-02-13 (111 PHPUnit + 12 Playwright tests)
 
 ---
 
@@ -725,7 +736,7 @@ cd scripts
 ```bash
 cd web-ui
 php artisan test
-# 102 tests, 213 assertions
+# 111 tests, 265 assertions
 ```
 
 **Run Web UI Tests (Playwright):**
@@ -736,6 +747,14 @@ npx playwright test
 # 12 browser tests (station CRUD, device, navigation, theme)
 ```
 
+
+**Run CCTV Simulator Tests (pytest):**
+
+```bash
+cd cctv-simulator
+python -m pytest tests/ -v
+# 32 tests passed
+```
 
 **Bulk Station Import (Merge Mode):**
 
@@ -813,7 +832,47 @@ git push origin vX.Y.Z
 **Maintainers:** Development Team @ Digital Smart City
 **Assisted by:** Claude (Anthropic)
 
-**Last Updated:** February 12, 2026
+**Last Updated:** February 13, 2026
+
+---
+
+## Recent Changes (v4.20)
+
+### CCTV Snapshot Simulator (2026-02-13)
+
+**New Service: cctv-simulator (Python 3.12):**
+
+- Generates JPEG snapshots with timestamp overlay using Pillow
+- Uploads to configured FTP targets per camera
+- Per-camera daemon threads with configurable intervals
+- Config hot-reload with nanosecond mtime detection
+- Stale file cleanup (60-minute max age)
+- FTP upload retry (3 attempts, 5s delay)
+
+**New Template: CCTV_v1:**
+
+- Added `CCTV_v1` device template to DeviceTemplateSeeder and managed_config.default.json
+- Config keys: `snapshot_interval_minutes`, `ftp_targets`, `background_image`
+- Per-device FTP target overrides supported
+
+**Config Passthrough (DeployController + SeedFromExistingConfig):**
+
+- DeployController: `array_diff_key` exports unknown `config_json` keys (forward-compatible)
+- SeedFromExistingConfig: passthrough for both template extra keys and device overrides
+- Existing templates unaffected (verified by regression tests)
+
+**Infrastructure:**
+
+- `docker/cctv-simulator/Dockerfile` — Python 3.12-slim + Pillow + DejaVu fonts
+- `docker-compose.yml` — Added cctv-simulator service
+- `cctv-simulator/cctv-simulator-0-app.yml` — K8s Deployment manifest
+- `.gitlab-ci.yml` — Added build-cctv-simulator + deploy-cctv-simulator jobs
+
+**Testing:**
+
+- 8 new PHPUnit tests (DeployCctvTest + SeedCctvTest)
+- 32 Python pytest tests (config, image, ftp, camera)
+- Total: 111 PHPUnit (265 assertions) + 32 Python + 12 Playwright = 155 tests GREEN
 
 ---
 

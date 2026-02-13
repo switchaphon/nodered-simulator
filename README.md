@@ -1,8 +1,8 @@
 # Node-RED Simulator
 
-**Version:** 4.16  
-**Last Updated:** February 9, 2026  
-**Maintainer:** Development Team  
+**Version:** 4.20
+**Last Updated:** February 13, 2026
+**Maintainer:** Development Team
 **Timezone:** GMT+7 (Asia/Bangkok)
 
 A sophisticated water management system simulator that models real-world water infrastructure including gates, pumps, water levels, and rainfall. This simulator generates realistic, physics-based sensor data for testing and development without requiring physical hardware.
@@ -29,6 +29,7 @@ A sophisticated water management system simulator that models real-world water i
 - **Publishes data via MQTT** - To multiple broker clusters for integration testing
 - **Handles device commands** - Control devices with realistic acknowledgment patterns
 - **Supports multiple testing scenarios** - NORMAL, ERROR, TIMEOUT, INTERRUPT modes
+- **Simulates CCTV cameras** - Generates JPEG snapshots with timestamps, uploads via FTP
 
 ### Use Cases
 
@@ -97,6 +98,11 @@ nodered-simulator/
 ├── USER_MANUAL.md            # End-user guide
 ├── NODERED_GUIDE.md          # Node-RED technical guide
 │
+├── cctv-simulator/           # CCTV Snapshot Simulator (Python 3.12)
+│   ├── *.py                  # Config, image gen, FTP upload, camera threads
+│   ├── tests/                # 32 pytest tests
+│   └── backgrounds/          # Background images for snapshots
+│
 ├── web-ui/                   # Laravel Web UI (see web-ui/README.md)
 │
 └── docs/                     # Documentation
@@ -155,8 +161,15 @@ mosquitto_pub -h dev.rpro.digitalsmart.city -p 1883 \
 
 ```bash
 cd web-ui
-php artisan test          # PHPUnit (94 tests)
+php artisan test          # PHPUnit (111 tests)
 npx playwright test       # Browser tests (12 tests)
+```
+
+**CCTV Simulator:**
+
+```bash
+cd cctv-simulator
+python -m pytest tests/ -v  # Python tests (32 tests)
 ```
 
 ---
@@ -172,7 +185,7 @@ npx playwright test       # Browser tests (12 tests)
 
 ```bash
 # CI/CD triggers (GitLab)
-build-nodered → build-webui → deploy-nodered → deploy-webui
+build-nodered → build-webui → build-cctv-simulator → deploy-nodered → deploy-webui → deploy-cctv-simulator
 ```
 
 ### Volume Structure
@@ -192,14 +205,15 @@ See [Deployment Checklist](docs/DEPLOYMENT_CHECKLIST.md) for detailed steps.
 
 ## Component Versions
 
-| Component               | Version                         |
-| ----------------------- | ------------------------------- |
-| Web UI                  | v4.16-DEVICE-MGMT-UX-2026-02-06 |
-| Command WATER_PUMP      | v4.8-TIMESTAMP-FIX-2025-11-28   |
-| Command WATER_GATE      | v4.10-TIMESTAMP-FIX-2025-11-28  |
-| Command TRASH_SCREEN    | v1.4-TIMESTAMP-FIX-2025-11-28   |
-| Command TRASH_CONVEYOR  | v1.4-TIMESTAMP-FIX-2025-11-28   |
-| Command Registry Helper | v1.1-TTL-PERSISTENT-2025-11-13  |
+| Component               | Version                          |
+| ----------------------- | -------------------------------- |
+| Web UI                  | v4.20-CCTV-TEMPLATE-2026-02-13   |
+| CCTV Simulator          | v1.0-SNAPSHOT-SIM-2026-02-13     |
+| Command WATER_PUMP      | v4.8-TIMESTAMP-FIX-2025-11-28    |
+| Command WATER_GATE      | v4.10-TIMESTAMP-FIX-2025-11-28   |
+| Command TRASH_SCREEN    | v1.4-TIMESTAMP-FIX-2025-11-28    |
+| Command TRASH_CONVEYOR  | v1.4-TIMESTAMP-FIX-2025-11-28    |
+| Command Registry Helper | v1.1-TTL-PERSISTENT-2025-11-13   |
 
 ---
 

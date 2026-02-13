@@ -11,6 +11,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [4.20] - 2026-02-13
+
+### Added
+
+- **CCTV Snapshot Simulator (cctv-simulator/)**
+  - New Python 3.12 containerized service for generating JPEG snapshots with timestamp overlays
+  - Per-camera daemon threads (`CameraThread`) with configurable snapshot intervals
+  - FTP upload with retry (3 attempts, 5s delay) using stdlib `ftplib`
+  - Config hot-reload via `CameraManager` with nanosecond mtime detection
+  - Stale file cleanup (60-minute max age) to prevent disk exhaustion
+  - Deep FTP target comparison detects credential changes on reload
+  - FTP target validation with `ConfigError` context for helpful error messages
+  - Background image support (default + per-camera)
+  - Signal handling (SIGTERM/SIGINT) for graceful shutdown
+
+- **CCTV_v1 Device Template (web-ui)**
+  - New `CCTV_v1` template in DeviceTemplateSeeder
+  - `cctv()` factory state in DeviceTemplateFactory
+  - Config keys: `snapshot_interval_minutes`, `ftp_targets`, `background_image`
+  - Per-device FTP target overrides supported
+  - Added CCTV_v1 to `managed_config.default.json`
+
+- **Config Passthrough Pattern (web-ui)**
+  - DeployController: `array_diff_key` exports unknown `config_json` keys for forward-compatibility
+  - SeedFromExistingConfig: passthrough for template extra keys and device overrides
+  - Structural keys (`template`, `id`, `commu_id`, `offline`) excluded from passthrough
+  - Existing templates verified unaffected by regression tests
+
+- **Infrastructure**
+  - `docker/cctv-simulator/Dockerfile` — Python 3.12-slim + Pillow + DejaVu fonts
+  - `docker-compose.yml` — Added cctv-simulator service
+  - `cctv-simulator/cctv-simulator-0-app.yml` — K8s Deployment manifest
+  - `.gitlab-ci.yml` — Added `build-cctv-simulator` + `deploy-cctv-simulator` jobs
+
+- **Test Coverage**
+  - 8 new PHPUnit tests: DeployCctvTest (4) + SeedCctvTest (4)
+  - 32 Python pytest tests: config (11), image_generator (7), ftp_uploader (6), camera (8)
+
+### Changed
+
+- **Test Count**
+  - PHPUnit: 102 → 111 tests (265 assertions)
+  - Python pytest: 0 → 32 tests (new)
+  - Playwright: 12 tests (unchanged)
+  - Total: 155 tests GREEN
+
+---
+
 ## [4.19] - 2026-02-12
 
 ### Fixed
@@ -1154,6 +1202,7 @@ _Problem solved through systematic debugging and collaboration!_
 
 | Version | Date       | Key Features                                                                    |
 | ------- | ---------- | ------------------------------------------------------------------------------- |
+| 4.20    | 2026-02-13 | CCTV Snapshot Simulator, CCTV_v1 template, config passthrough pattern            |
 | 4.19    | 2026-02-12 | Database persistence fix, bulk station import --merge, sensor display labels     |
 | 4.18    | 2026-02-10 | Global deploy button, device pagination, template card height consistency       |
 | 4.17    | 2026-02-09 | Documentation overhaul - USER_MANUAL, NODERED_GUIDE, DEPLOYMENT_CHECKLIST       |
@@ -1206,4 +1255,4 @@ _Problem solved through systematic debugging and collaboration!_
 
 **Maintained by:** Development Team @ Digital Smart City
 
-**Last Updated:** 2026-02-12
+**Last Updated:** 2026-02-13
