@@ -3,6 +3,7 @@
 import json
 import logging
 import os
+import re
 from dataclasses import dataclass, field
 
 logger = logging.getLogger(__name__)
@@ -73,12 +74,20 @@ def merge_template_with_device(template: dict, device: dict, station_id: str) ->
     )
 
 
+def _resolve_env_vars(value: str) -> str:
+    """Replace ${VAR_NAME} patterns with environment variable values."""
+    if not isinstance(value, str):
+        return value
+    return re.sub(r'\$\{(\w+)\}', lambda m: os.environ.get(m.group(1), ''), value)
+
+
 def _parse_ftp_targets(targets: list, device_id: str) -> list:
     """Parse FTP target dicts into FtpTarget objects with helpful errors."""
     result = []
     for i, t in enumerate(targets):
         try:
-            result.append(FtpTarget(**t))
+            resolved = {k: _resolve_env_vars(v) if isinstance(v, str) else v for k, v in t.items()}
+            result.append(FtpTarget(**resolved))
         except TypeError as e:
             raise ConfigError(f"Invalid FTP target #{i} for device {device_id}: {e}")
     return result

@@ -799,6 +799,13 @@ php artisan seed:from-files --no-extract --force --merge
 - Check registry for in-progress commands
 - Ensure ABORT excludes itself from search
 
+**Laravel `Collection::filter()` Produces JS Object Instead of Array:**
+
+- `filter()` preserves original array keys (e.g., `{1: ..., 3: ...}`)
+- When passed to JavaScript via `Js::from()`, this becomes an object, not an array
+- Alpine.js `.find()` and array methods fail on objects
+- Fix: chain `->values()` after `filter()` to re-index: `$templates->filter(...)->values()`
+
 ---
 
 ## Git Workflow

@@ -152,6 +152,13 @@ class DeviceController extends Controller
             'commu_id' => 'required|string|max:255|unique:devices,commu_id,' . $device->id,
             'device_name' => 'required|string|max:255',
             'is_offline' => 'boolean',
+            'snapshot_interval_minutes' => 'nullable|integer|min:1',
+            'ftp_targets' => 'nullable|array',
+            'ftp_targets.*.host' => 'nullable|string|max:255',
+            'ftp_targets.*.port' => 'nullable|integer|min:1',
+            'ftp_targets.*.username' => 'nullable|string|max:255',
+            'ftp_targets.*.password' => 'nullable|string|max:255',
+            'ftp_targets.*.passive_mode' => 'nullable',
         ]);
 
         $overrides = $device->overrides_json ?? [];
@@ -161,6 +168,37 @@ class DeviceController extends Controller
             $overrides['position'] = $request->input('position');
         } else {
             unset($overrides['position']);
+        }
+
+        // Handle CCTV config overrides
+        if ($request->filled('snapshot_interval_minutes')) {
+            $overrides['snapshot_interval_minutes'] = (int) $request->input('snapshot_interval_minutes');
+        } else {
+            unset($overrides['snapshot_interval_minutes']);
+        }
+
+        // Handle FTP targets from chip toggle
+        if ($request->has('ftp_targets')) {
+            $ftpTargets = [];
+            foreach ($request->input('ftp_targets', []) as $target) {
+                if (!empty($target['host'])) {
+                    $ftpTargets[] = [
+                        'host' => $target['host'],
+                        'port' => (int) ($target['port'] ?: 21),
+                        'username' => $target['username'] ?? '',
+                        'password' => $target['password'] ?? '',
+                        'remote_path' => '/',
+                        'passive_mode' => !empty($target['passive_mode']),
+                    ];
+                }
+            }
+            if (!empty($ftpTargets)) {
+                $overrides['ftp_targets'] = $ftpTargets;
+            } else {
+                unset($overrides['ftp_targets']);
+            }
+        } else {
+            unset($overrides['ftp_targets']);
         }
 
         $device->update([

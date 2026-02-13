@@ -8,6 +8,7 @@
         $overrideSensors = $device->overrides_json['override_sensors'] ?? [];
         $offlineSensors = $device->overrides_json['offline_sensors'] ?? [];
         $templateConfig = $device->deviceTemplate->config_json ?? [];
+        $isCctv = ($templateConfig['measurement'] ?? '') === 'CCTV';
     @endphp
 
     <div class="space-y-6">
@@ -148,6 +149,126 @@
             </x-terminal-card>
         </div>
 
+        @if ($isCctv)
+            @php
+                $ftpTargets = $device->overrides_json['ftp_targets'] ?? $templateConfig['ftp_targets'] ?? [];
+                $mqttTargets = $device->station->config_json['mqtt_targets'] ?? [];
+            @endphp
+
+            {{-- CCTV + FTP Configuration Cards --}}
+            <div class="grid gap-4 md:grid-cols-2">
+                {{-- cctv_config.json --}}
+                <div class="space-y-4">
+                    <h2 class="font-mono"><span class="text-accent-green">$</span> cat cctv_config.json </h2>
+                    <x-terminal-card title="cctv_config.json" status="data">
+                        <dl class="space-y-3 text-sm">
+                            <div class="flex justify-between items-center">
+                                <dt class="text-muted-foreground font-mono">"snapshot_interval_minutes":</dt>
+                                <dd class="flex items-center gap-2">
+                                    <span class="font-mono">{{ $device->overrides_json['snapshot_interval_minutes'] ?? $templateConfig['snapshot_interval_minutes'] ?? 1 }}</span>
+                                    @if(isset($device->overrides_json['snapshot_interval_minutes']))
+                                        <span class="inline-flex items-center rounded bg-accent-orange/10 px-1.5 py-0.5 text-xs font-medium text-accent-orange font-mono">Overridden</span>
+                                    @else
+                                        <span class="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground font-mono">Default</span>
+                                    @endif
+                                </dd>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <dt class="text-muted-foreground font-mono">"background_image":</dt>
+                                <dd class="flex items-center gap-2">
+                                    <span class="font-mono">"{{ $device->overrides_json['background_image'] ?? $templateConfig['background_image'] ?? 'default' }}"</span>
+                                    @if(isset($device->overrides_json['background_image']))
+                                        <span class="inline-flex items-center rounded bg-accent-orange/10 px-1.5 py-0.5 text-xs font-medium text-accent-orange font-mono">Overridden</span>
+                                    @else
+                                        <span class="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground font-mono">Default</span>
+                                    @endif
+                                </dd>
+                            </div>
+                        </dl>
+                    </x-terminal-card>
+                </div>
+
+                {{-- ftp_config.json --}}
+                @php
+                    $ftpByUsername = collect($ftpTargets)->keyBy('username')->toArray();
+                    // All chips from mqtt_targets (each is clickable, with or without config)
+                    $chips = collect($mqttTargets)->map(function($target) use ($ftpByUsername) {
+                        $username = str_replace('-cluster', '', $target) . 'ftp';
+                        $homeDir = str_replace('-', '_', $target);
+                        $config = $ftpByUsername[$username] ?? null;
+                        return ['username' => $username, 'homeDir' => $homeDir, 'configured' => !is_null($config), 'config' => $config];
+                    })->toArray();
+                @endphp
+                <div class="space-y-4">
+                    <h2 class="font-mono"><span class="text-accent-green">$</span> cat ftp_config.json </h2>
+                    <x-terminal-card title="ftp_config.json" status="data">
+                        <div class="space-y-4 text-sm" x-data="{ selected: 0 }">
+                            <div class="flex justify-between items-center">
+                                <span class="text-muted-foreground font-mono">"ftp_targets":</span>
+                                @if(isset($device->overrides_json['ftp_targets']))
+                                    <span class="inline-flex items-center rounded bg-accent-orange/10 px-1.5 py-0.5 text-xs font-medium text-accent-orange font-mono">Overridden</span>
+                                @else
+                                    <span class="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground font-mono">Default</span>
+                                @endif
+                            </div>
+
+                            @if(!empty($chips))
+                                <div class="flex flex-wrap gap-2">
+                                    @foreach($chips as $i => $chip)
+                                        <button type="button"
+                                            x-on:click="selected = {{ $i }}"
+                                            :class="selected === {{ $i }}
+                                                ? 'bg-accent-orange/20 border-accent-orange text-accent-orange'
+                                                : 'border-terminal-border text-muted-foreground hover:border-accent-orange hover:text-accent-orange'"
+                                            class="inline-flex items-center gap-2 px-4 py-2 rounded-full font-mono text-sm border transition-all cursor-pointer"
+                                        >
+                                            {{ $chip['username'] }} <span class="opacity-70">({{ $chip['homeDir'] }})</span>
+                                        </button>
+                                    @endforeach
+                                </div>
+
+                                @foreach($chips as $i => $chip)
+                                    <div x-show="selected === {{ $i }}" x-cloak>
+                                        @if($chip['configured'])
+                                            <div class="rounded border border-terminal-border/50 p-4 bg-muted/10 space-y-1">
+                                                <p class="text-xs text-muted-foreground font-mono mb-2">ftp_targets — {{ $chip['username'] }}</p>
+                                                <dl class="space-y-1 text-sm">
+                                                    <div class="flex justify-between">
+                                                        <dt class="text-muted-foreground font-mono">"host":</dt>
+                                                        <dd class="font-mono">"{{ $chip['config']['host'] ?? '' }}"</dd>
+                                                    </div>
+                                                    <div class="flex justify-between">
+                                                        <dt class="text-muted-foreground font-mono">"port":</dt>
+                                                        <dd class="font-mono">{{ $chip['config']['port'] ?? 21 }}</dd>
+                                                    </div>
+                                                    <div class="flex justify-between">
+                                                        <dt class="text-muted-foreground font-mono">"username":</dt>
+                                                        <dd class="font-mono">"{{ $chip['username'] }}"</dd>
+                                                    </div>
+                                                    <div class="flex justify-between">
+                                                        <dt class="text-muted-foreground font-mono">"password":</dt>
+                                                        <dd class="font-mono">"****"</dd>
+                                                    </div>
+                                                    <div class="flex justify-between">
+                                                        <dt class="text-muted-foreground font-mono">"passive_mode":</dt>
+                                                        <dd class="font-mono">{{ ($chip['config']['passive_mode'] ?? true) ? 'true' : 'false' }}</dd>
+                                                    </div>
+                                                </dl>
+                                            </div>
+                                        @else
+                                            <p class="text-muted-foreground text-sm">No FTP targets configured</p>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            @else
+                                <p class="text-muted-foreground text-sm">No FTP targets configured</p>
+                            @endif
+                        </div>
+                    </x-terminal-card>
+                </div>
+            </div>
+        </div>
+    @else
         {{-- Row 2: sensors.json table --}}
         <div class="space-y-4">
             <h2 class="font-mono"><span class="text-accent-green">$</span> cat sensors.json <span class="text-muted-foreground"># {{ count($templateSensors) }} sensors</span></h2>
@@ -253,7 +374,7 @@
                                     </template>
                                     <template x-if="editing">
                                         <td class="px-3 py-3">
-                                            <button type="button" 
+                                            <button type="button"
                                                 x-on:click="isOffline = !isOffline"
                                                 class="inline-flex items-center gap-2 cursor-pointer"
                                             >
@@ -321,4 +442,5 @@
             <input type="hidden" id="hidden-offline-{{ $loop->index }}" name="is_offline" value="{{ $isOffline ? '1' : '0' }}">
         </form>
     @endforeach
+    @endif
 @endsection

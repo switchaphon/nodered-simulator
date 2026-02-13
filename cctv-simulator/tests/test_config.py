@@ -195,3 +195,46 @@ def test_interval_conversion():
     device = make_device()
     cam = merge_template_with_device(template, device, 'station001')
     assert cam.interval_seconds == 300
+
+
+# --- _resolve_env_vars ---
+
+def test_resolve_env_vars_in_ftp_password(monkeypatch):
+    """FTP password with ${VAR} syntax should resolve from environment."""
+    monkeypatch.setenv('FTP_TEST_SECRET', 's3cret!')
+    ftp_with_env = {
+        'host': 'ftp.example.com',
+        'username': 'user',
+        'password': '${FTP_TEST_SECRET}',
+    }
+    template = make_cctv_template(ftp_targets=[ftp_with_env])
+    device = make_device()
+    cam = merge_template_with_device(template, device, 'station001')
+    assert cam.ftp_targets[0].password == 's3cret!'
+
+
+def test_resolve_env_vars_missing_env_stays_empty(monkeypatch):
+    """Missing env var should resolve to empty string."""
+    monkeypatch.delenv('NONEXISTENT_VAR', raising=False)
+    ftp_with_env = {
+        'host': 'ftp.example.com',
+        'username': 'user',
+        'password': '${NONEXISTENT_VAR}',
+    }
+    template = make_cctv_template(ftp_targets=[ftp_with_env])
+    device = make_device()
+    cam = merge_template_with_device(template, device, 'station001')
+    assert cam.ftp_targets[0].password == ''
+
+
+def test_resolve_env_vars_plain_string_unchanged():
+    """Plain strings without ${} should pass through unchanged."""
+    ftp_plain = {
+        'host': 'ftp.example.com',
+        'username': 'user',
+        'password': 'plaintext123',
+    }
+    template = make_cctv_template(ftp_targets=[ftp_plain])
+    device = make_device()
+    cam = merge_template_with_device(template, device, 'station001')
+    assert cam.ftp_targets[0].password == 'plaintext123'
