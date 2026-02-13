@@ -123,4 +123,20 @@ class DeviceTemplateFactory extends Factory
             ],
         ]);
     }
+
+    public function cctv(): static
+    {
+        return $this->state(fn () => [
+            'template_id' => 'CCTV_v1',
+            'template_name' => 'CCTV Snapshot v1',
+            'config_json' => [
+                'measurement' => 'CCTV',
+                'version' => '1.0',
+                'sensors' => [],
+                'snapshot_interval_minutes' => 1,
+                'ftp_targets' => [],
+                'background_image' => 'default',
+            ],
+        ]);
+    }
 }

@@ -62,6 +62,27 @@ services:
       retries: 3
       start_period: 60s
 
+  # CCTV Snapshot Simulator Service
+  cctv-simulator:
+    build:
+      context: .
+      dockerfile: docker/cctv-simulator/Dockerfile
+    container_name: cctv-simulator
+    volumes:
+      - shared-data:/shared-data
+    environment:
+      - TZ=Asia/Bangkok
+      - CONFIG_PATH=/shared-data/managed_config.json
+      - OUTPUT_DIR=/tmp/cctv-output
+      - BACKGROUNDS_DIR=/app/backgrounds
+      - CONFIG_RELOAD_SECONDS=60
+    depends_on:
+      webui:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - simulator-network
+
 networks:
   simulator-network:
     driver: bridge

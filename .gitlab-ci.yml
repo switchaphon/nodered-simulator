@@ -62,6 +62,24 @@ build-webui:
     - docker build -t $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG -f docker/web-ui/Dockerfile .
     - docker push $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG
 
+# Build CCTV Simulator image
+build-cctv-simulator:
+  stage: build
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - docker/cctv-simulator/**/*
+        - cctv-simulator/**/*
+      when: manual
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+  variables:
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  script:
+    - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin $GITLAB_REGISTRY_HOST
+    - docker build -t $REGISTRY_IMAGE_NAME/cctv-simulator:$REGISTRY_IMAGE_TAG -f docker/cctv-simulator/Dockerfile .
+    - docker push $REGISTRY_IMAGE_NAME/cctv-simulator:$REGISTRY_IMAGE_TAG
+
 # ============================================
 # DEPLOY STAGE
 # ============================================
@@ -155,3 +173,35 @@ deploy-nodered:
       fi
     # 4. Apply Manifests
     - kubectl apply -f nodered/nodered-0-app.yml
+
+# Deploy CCTV Simulator (Separate Pod)
+deploy-cctv-simulator:
+  stage: deploy
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      changes:
+        - cctv-simulator/**/*
+      when: manual
+    - if: '$CI_COMMIT_BRANCH == "main"'
+      when: manual
+  variables:
+    CCTV_BG_DIR: "/mnt/data/cctv-simulator/backgrounds"
+    SHARED_DATA_DIR: "/mnt/data/nodered/shared"
+    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  script:
+    # 1. Prepare Host Directories (backgrounds + shared volume)
+    - docker run --interactive --rm --env CCTV_BG_DIR --env SHARED_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $CCTV_BG_DIR $SHARED_DATA_DIR && chmod 777 $SHARED_DATA_DIR"
+    # 2. Copy default background if not present
+    - |
+      if [ ! -f "$CCTV_BG_DIR/default.jpg" ]; then
+        echo "Copying default background image..."
+        docker run --rm --entrypoint /bin/sh \
+          -v $CCTV_BG_DIR:/target \
+          $REGISTRY_IMAGE_NAME/cctv-simulator:$REGISTRY_IMAGE_TAG \
+          -c "cp /app/backgrounds/default.jpg /target/"
+      fi
+    # 3. Variable substitution
+    - sed -i "s|\$REGISTRY_IMAGE_NAME|${REGISTRY_IMAGE_NAME}|g" cctv-simulator/cctv-simulator-0-app.yml
+    - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" cctv-simulator/cctv-simulator-0-app.yml
+    # 4. Apply Manifests
+    - kubectl apply -f cctv-simulator/cctv-simulator-0-app.yml

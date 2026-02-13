@@ -167,7 +167,7 @@ class DeployController extends Controller
     {
         // Get all templates
         $templates = DeviceTemplate::all()->map(function ($template) {
-            return [
+            $base = [
                 'template_id' => $template->template_id,
                 'template_name' => $template->template_name,
                 'device_type' => $template->device_type,
@@ -176,6 +176,12 @@ class DeployController extends Controller
                 'version' => $template->config_json['version'] ?? '1.0',
                 'sensors' => $template->config_json['sensors'] ?? [],
             ];
+
+            // Pass through extra config keys (e.g., CCTV: ftp_targets, snapshot_interval_minutes)
+            $knownConfigKeys = ['measurement', 'type', 'version', 'sensors'];
+            $extra = array_diff_key($template->config_json ?? [], array_flip($knownConfigKeys));
+
+            return array_merge($base, $extra);
         })->keyBy('template_id')->toArray();
 
         // Get all stations with devices

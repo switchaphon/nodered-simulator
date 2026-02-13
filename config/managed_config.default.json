@@ -145,6 +145,18 @@
                 "SENSOR_WATER_CONDUCTIVITY": { "min": 0, "max": 100, "rate_per_hour": 0 },
                 "SENSOR_WATER_TEMPERATURE": { "min": 0, "max": 100, "rate_per_hour": 0 }
             }
+        },
+        "CCTV_v1": {
+            "template_id": "CCTV_v1",
+            "template_name": "CCTV Snapshot v1",
+            "device_type": null,
+            "measurement": "CCTV",
+            "type": null,
+            "version": 1,
+            "sensors": {},
+            "snapshot_interval_minutes": 1,
+            "ftp_targets": [],
+            "background_image": "default"
         }
     },
     "stations": {

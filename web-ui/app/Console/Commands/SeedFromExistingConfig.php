@@ -137,15 +137,20 @@ class SeedFromExistingConfig extends Command
                 }
             }
 
+            // Merge extra config keys (e.g., CCTV: ftp_targets, snapshot_interval_minutes)
+            $knownTemplateKeys = ['template_id', 'template_name', 'device_type',
+                                  'measurement', 'type', 'version', 'sensors'];
+            $extraConfig = array_diff_key($template, array_flip($knownTemplateKeys));
+
             $deviceTemplate = DeviceTemplate::create([
                 'template_id' => $templateId,
                 'template_name' => $template['template_name'],
-                'config_json' => [
+                'config_json' => array_merge([
                     'measurement' => $template['measurement'],
-                    'type' => $template['type'],
-                    'version' => $template['version'],
-                    'sensors' => $template['sensors'],
-                ],
+                    'type' => $template['type'] ?? null,
+                    'version' => $template['version'] ?? '1.0',
+                    'sensors' => $template['sensors'] ?? [],
+                ], $extraConfig),
             ]);
 
             $templateMap[$templateId] = $deviceTemplate->id;
@@ -208,20 +213,9 @@ class SeedFromExistingConfig extends Command
                     continue;
                 }
 
-                // Prepare overrides JSON
-                $overrides = [];
-
-                if (isset($device['override_sensors'])) {
-                    $overrides['override_sensors'] = $device['override_sensors'];
-                }
-
-                if (isset($device['offline_sensors'])) {
-                    $overrides['offline_sensors'] = $device['offline_sensors'];
-                }
-
-                if (isset($device['bias_factor'])) {
-                    $overrides['bias_factor'] = $device['bias_factor'];
-                }
+                // Prepare overrides JSON — passthrough all non-structural keys
+                $structuralKeys = ['template', 'id', 'commu_id', 'offline'];
+                $overrides = array_diff_key($device, array_flip($structuralKeys));
 
                 Device::create([
                     'station_id' => $stationModel->id,

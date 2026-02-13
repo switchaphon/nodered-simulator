@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cctv-simulator-0-app
+  namespace: default
+  labels:
+    app: cctv-simulator-0-app
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: cctv-simulator-0-app
+  template:
+    metadata:
+      labels:
+        app: cctv-simulator-0-app
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: intranet
+      imagePullSecrets:
+        - name: gitlab-registry-secret
+      containers:
+        - name: cctv-simulator
+          image: $REGISTRY_IMAGE_NAME/cctv-simulator:$REGISTRY_IMAGE_TAG
+          imagePullPolicy: Always
+          env:
+            - name: TZ
+              value: "Asia/Bangkok"
+            - name: CONFIG_PATH
+              value: "/shared-data/managed_config.json"
+            - name: CONFIG_RELOAD_SECONDS
+              value: "60"
+            - name: PYTHONUNBUFFERED
+              value: "1"
+          resources:
+            requests:
+              memory: "64Mi"
+              cpu: "50m"
+            limits:
+              memory: "256Mi"
+              cpu: "500m"
+          volumeMounts:
+            - name: shared-data
+              mountPath: /shared-data
+            - name: cctv-backgrounds
+              mountPath: /app/backgrounds
+            - name: localtime
+              mountPath: /etc/localtime
+              readOnly: true
+      volumes:
+        - name: shared-data
+          hostPath:
+            path: /mnt/data/nodered/shared
+            type: DirectoryOrCreate
+        - name: cctv-backgrounds
+          hostPath:
+            path: /mnt/data/cctv-simulator/backgrounds
+            type: DirectoryOrCreate
+        - name: localtime
+          hostPath:
+            path: /etc/localtime
+            type: File
