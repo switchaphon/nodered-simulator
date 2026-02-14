@@ -209,59 +209,41 @@
                 </div>
             </div>
 
-            <!-- FTP Config Overrides (chip toggle per mqtt_target) -->
+            <!-- FTP Config Overrides (all targets editable at once) -->
             <div class="space-y-4 pt-4 border-t border-terminal-border/30"
                  x-data="{ targets: {{ Js::from($chipTargets) }} }">
                 <h3 class="text-sm font-medium font-mono text-muted-foreground">// ftp_config overrides</h3>
 
                 @if(!empty($mqttTargets))
-                    <div class="flex flex-wrap gap-2">
-                        @foreach($mqttTargets as $i => $target)
-                            @php
-                                $username = str_replace('-cluster', '', $target) . 'ftp';
-                                $homeDir = str_replace('-', '_', $target);
-                            @endphp
-                            <button type="button"
-                                x-on:click="if (targets.length > 1) { targets.forEach(t => t.selected = false); targets[{{ $i }}].selected = true; }"
-                                :class="targets[{{ $i }}].selected
-                                    ? 'bg-accent-orange/20 border-accent-orange text-accent-orange'
-                                    : 'border-terminal-border text-muted-foreground hover:border-accent-orange hover:text-accent-orange'"
-                                class="inline-flex items-center gap-2 px-4 py-2 rounded-full font-mono text-sm border transition-all cursor-pointer"
-                            >
-                                {{ $username }} <span class="ml-1 opacity-70">({{ $homeDir }})</span>
-                            </button>
-                        @endforeach
-                        <span class="text-xs text-muted-foreground font-mono self-center">// click to toggle</span>
-                    </div>
-
                     @foreach($mqttTargets as $i => $target)
                         @php
                             $username = str_replace('-cluster', '', $target) . 'ftp';
+                            $homeDir = str_replace('-', '_', $target);
                         @endphp
-                        <div x-show="targets[{{ $i }}].selected" x-cloak
-                             class="rounded border border-terminal-border/50 p-4 bg-muted/10 space-y-3">
-                            <p class="text-xs text-muted-foreground font-mono">ftp_targets[{{ $i }}] — {{ $username }}</p>
+                        <div class="rounded border border-terminal-border/50 p-4 bg-muted/10 space-y-3">
+                            <p class="text-xs font-mono">
+                                <span class="text-accent-orange">{{ $username }}</span>
+                                <span class="text-muted-foreground ml-1">({{ $homeDir }})</span>
+                            </p>
 
-                            <input type="hidden" :name="'ftp_targets[{{ $i }}][username]'" value="{{ $username }}" :disabled="!targets[{{ $i }}].selected">
-                            <input type="hidden" :name="'ftp_targets[{{ $i }}][remote_path]'" value="/{{ $homeDir }}" :disabled="!targets[{{ $i }}].selected">
-                            <input type="hidden" :name="'ftp_targets[{{ $i }}][passive_mode]'" :value="targets[{{ $i }}].passiveMode ? '1' : '0'" :disabled="!targets[{{ $i }}].selected">
+                            <input type="hidden" name="ftp_targets[{{ $i }}][username]" value="{{ $username }}">
+                            <input type="hidden" name="ftp_targets[{{ $i }}][remote_path]" value="/{{ $homeDir }}">
+                            <input type="hidden" name="ftp_targets[{{ $i }}][passive_mode]" :value="targets[{{ $i }}].passiveMode ? '1' : '0'">
 
                             <div class="grid gap-3 md:grid-cols-2">
                                 <div class="space-y-1">
                                     <label class="text-xs font-mono text-muted-foreground">host</label>
                                     <input type="text"
-                                        :name="'ftp_targets[{{ $i }}][host]'"
+                                        name="ftp_targets[{{ $i }}][host]"
                                         x-model="targets[{{ $i }}].host"
-                                        :disabled="!targets[{{ $i }}].selected"
                                         class="flex h-9 w-full rounded-lg border border-terminal-border bg-background px-3 py-1.5 text-sm font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2"
                                     >
                                 </div>
                                 <div class="space-y-1">
                                     <label class="text-xs font-mono text-muted-foreground">port</label>
                                     <input type="number"
-                                        :name="'ftp_targets[{{ $i }}][port]'"
+                                        name="ftp_targets[{{ $i }}][port]"
                                         x-model="targets[{{ $i }}].port"
-                                        :disabled="!targets[{{ $i }}].selected"
                                         class="flex h-9 w-full rounded-lg border border-terminal-border bg-background px-3 py-1.5 text-sm font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2"
                                         min="1"
                                     >
@@ -279,9 +261,8 @@
                                 <div class="space-y-1">
                                     <label class="text-xs font-mono text-muted-foreground">password</label>
                                     <input type="password"
-                                        :name="'ftp_targets[{{ $i }}][password]'"
+                                        name="ftp_targets[{{ $i }}][password]"
                                         x-model="targets[{{ $i }}].password"
-                                        :disabled="!targets[{{ $i }}].selected"
                                         class="flex h-9 w-full rounded-lg border border-terminal-border bg-background px-3 py-1.5 text-sm font-mono focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2"
                                     >
                                 </div>
