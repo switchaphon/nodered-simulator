@@ -1,7 +1,7 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Simulator
-**Version:** 4.22
+**Version:** 4.22.3
 **Last Updated:** February 14, 2026
 **Status:** Stable / Maintenance
 
@@ -29,7 +29,7 @@ to your name.
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.22 (Default FTP Configuration)
+**Latest Release:** v4.22.3 (FTP Partial Override Fix)
 
 ---
 
@@ -673,7 +673,7 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
 - K8s Manifests: v1.0-SHARED-VOLUME-2026-02-05
 - CCTV Simulator: v1.0-SNAPSHOT-SIM-2026-02-13 (Python 3.12, 15 config + 17 image/camera/ftp tests)
-- Web UI: v4.22-FTP-DEFAULTS-2026-02-14 (140 PHPUnit + 12 Playwright tests)
+- Web UI: v4.22.3-FTP-MERGE-FIX-2026-02-14 (149 PHPUnit + 12 Playwright tests)
 
 ---
 
@@ -736,7 +736,7 @@ cd scripts
 ```bash
 cd web-ui
 php artisan test
-# 140 tests, 370 assertions
+# 149 tests, 395 assertions
 ```
 
 **Run Web UI Tests (Playwright):**
@@ -870,6 +870,28 @@ git push origin vX.Y.Z
 
 - 5 new FTP tests (FTP_001-005) + 3 updated tests
 - Total: 140 PHPUnit (370 assertions) + 15 config pytest + 12 Playwright = 167 tests GREEN
+
+---
+
+## Recent Changes (v4.22.3)
+
+### FTP Partial Override Fix (2026-02-14)
+
+**Bug:** Saving one FTP target chip on edit page wiped overrides for other targets. Show page showed "No FTP targets configured" for non-overridden targets when at least one was overridden.
+
+**Root Cause:** Controller replaced entire `ftp_targets` array (disabled inputs don't submit). Show page used all-or-nothing logic.
+
+**Fixes:**
+
+- `DeviceController::update()`: Merge submitted FTP targets by username into existing overrides using `keyBy('username')`, preserving other targets
+- `devices/show.blade.php`: Per-target merge — uses device override when present for that username, falls back to template `ftp_defaults` for the rest
+- `devices/show.blade.php`: Added per-chip Overridden/Default badges
+- `devices/edit.blade.php`: Added hidden `remote_path` input derived from mqtt_target
+
+**Testing:**
+
+- 3 new tests (CCTV_025, CCTV_026, CCTV_014_show)
+- Total: 149 PHPUnit (395 assertions) + 32 pytest + 12 Playwright = 193 tests GREEN
 
 ---
 
