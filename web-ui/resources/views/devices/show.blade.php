@@ -177,7 +177,7 @@
                     <x-terminal-card title="cctv_config.json" status="data">
                         <dl class="space-y-3 text-sm">
                             <div class="flex justify-between items-center">
-                                <dt class="text-muted-foreground font-mono">"snapshot_interval_minutes":</dt>
+                                <dt class="text-muted-foreground font-mono">snapshot_interval_minutes:</dt>
                                 <dd class="flex items-center gap-2">
                                     <span class="font-mono">{{ $device->overrides_json['snapshot_interval_minutes'] ?? $templateConfig['snapshot_interval_minutes'] ?? 1 }}</span>
                                     @if(isset($device->overrides_json['snapshot_interval_minutes']))
@@ -188,9 +188,9 @@
                                 </dd>
                             </div>
                             <div class="flex justify-between items-center">
-                                <dt class="text-muted-foreground font-mono">"background_image":</dt>
+                                <dt class="text-muted-foreground font-mono">background_image:</dt>
                                 <dd class="flex items-center gap-2">
-                                    <span class="font-mono">"{{ $device->overrides_json['background_image'] ?? $templateConfig['background_image'] ?? 'default' }}"</span>
+                                    <span class="font-mono">{{ $device->overrides_json['background_image'] ?? $templateConfig['background_image'] ?? 'default' }}</span>
                                     @if(isset($device->overrides_json['background_image']))
                                         <span class="inline-flex items-center rounded bg-accent-orange/10 px-1.5 py-0.5 text-xs font-medium text-accent-orange font-mono">Overridden</span>
                                     @else
@@ -218,7 +218,7 @@
                     <x-terminal-card title="ftp_config.json" status="data">
                         <div class="space-y-4 text-sm" x-data="{ selected: 0 }">
                             <div class="flex justify-between items-center">
-                                <span class="text-muted-foreground font-mono">"ftp_targets":</span>
+                                <span class="text-muted-foreground font-mono">ftp_targets:</span>
                                 @if($isOverridden)
                                     <span class="inline-flex items-center rounded bg-accent-orange/10 px-1.5 py-0.5 text-xs font-medium text-accent-orange font-mono">Overridden</span>
                                 @else
@@ -248,27 +248,27 @@
                                                 <p class="text-xs text-muted-foreground font-mono mb-2">ftp_targets — {{ $chip['username'] }}</p>
                                                 <dl class="space-y-1 text-sm">
                                                     <div class="flex justify-between">
-                                                        <dt class="text-muted-foreground font-mono">"host":</dt>
-                                                        <dd class="font-mono">"{{ $chip['config']['host'] ?? '' }}"</dd>
+                                                        <dt class="text-muted-foreground font-mono">host:</dt>
+                                                        <dd class="font-mono">{{ $chip['config']['host'] ?? '' }}</dd>
                                                     </div>
                                                     <div class="flex justify-between">
-                                                        <dt class="text-muted-foreground font-mono">"port":</dt>
+                                                        <dt class="text-muted-foreground font-mono">port:</dt>
                                                         <dd class="font-mono">{{ $chip['config']['port'] ?? 21 }}</dd>
                                                     </div>
                                                     <div class="flex justify-between">
-                                                        <dt class="text-muted-foreground font-mono">"username":</dt>
-                                                        <dd class="font-mono">"{{ $chip['username'] }}"</dd>
+                                                        <dt class="text-muted-foreground font-mono">username:</dt>
+                                                        <dd class="font-mono">{{ $chip['username'] }}</dd>
                                                     </div>
                                                     <div class="flex justify-between">
-                                                        <dt class="text-muted-foreground font-mono">"password":</dt>
-                                                        <dd class="font-mono">"****"</dd>
+                                                        <dt class="text-muted-foreground font-mono">password:</dt>
+                                                        <dd class="font-mono">****</dd>
                                                     </div>
                                                     <div class="flex justify-between">
-                                                        <dt class="text-muted-foreground font-mono">"remote_path":</dt>
-                                                        <dd class="font-mono">"{{ $chip['config']['remote_path'] ?? '/' }}"</dd>
+                                                        <dt class="text-muted-foreground font-mono">remote_path:</dt>
+                                                        <dd class="font-mono">{{ $chip['config']['remote_path'] ?? '/' }}</dd>
                                                     </div>
                                                     <div class="flex justify-between">
-                                                        <dt class="text-muted-foreground font-mono">"passive_mode":</dt>
+                                                        <dt class="text-muted-foreground font-mono">passive_mode:</dt>
                                                         <dd class="font-mono">{{ ($chip['config']['passive_mode'] ?? true) ? 'true' : 'false' }}</dd>
                                                     </div>
                                                 </dl>

@@ -93,36 +93,36 @@
                 @endphp
                 <dl class="space-y-3 text-sm">
                     <div class="flex justify-between">
-                        <dt class="text-muted-foreground font-mono">"snapshot_interval_minutes":</dt>
+                        <dt class="text-muted-foreground font-mono">snapshot_interval_minutes:</dt>
                         <dd class="font-mono">{{ $template->config_json['snapshot_interval_minutes'] ?? 'N/A' }}</dd>
                     </div>
                     <div class="flex justify-between">
-                        <dt class="text-muted-foreground font-mono">"background_image":</dt>
-                        <dd class="font-mono">"{{ $template->config_json['background_image'] ?? 'N/A' }}"</dd>
+                        <dt class="text-muted-foreground font-mono">background_image:</dt>
+                        <dd class="font-mono">{{ $template->config_json['background_image'] ?? 'N/A' }}</dd>
                     </div>
                     <div class="pt-2 border-t border-terminal-border/30">
-                        <dt class="text-muted-foreground font-mono mb-2">"ftp_defaults":</dt>
+                        <dt class="text-muted-foreground font-mono mb-2">ftp_defaults:</dt>
                         @if($ftpDefaults)
                             <div class="rounded border border-terminal-border/50 p-3 bg-muted/20 ml-4">
                                 <dl class="space-y-1 text-sm">
                                     <div class="flex justify-between">
-                                        <dt class="text-muted-foreground font-mono">"host":</dt>
-                                        <dd class="font-mono">"{{ $ftpDefaults['host'] ?? '' }}"</dd>
+                                        <dt class="text-muted-foreground font-mono">host:</dt>
+                                        <dd class="font-mono">{{ $ftpDefaults['host'] ?? '' }}</dd>
                                     </div>
                                     <div class="flex justify-between">
-                                        <dt class="text-muted-foreground font-mono">"port":</dt>
-                                        <dd class="font-mono">"{{ $ftpDefaults['port'] ?? 21 }}"</dd>
+                                        <dt class="text-muted-foreground font-mono">port:</dt>
+                                        <dd class="font-mono">{{ $ftpDefaults['port'] ?? 21 }}</dd>
                                     </div>
                                     <div class="flex justify-between">
-                                        <dt class="text-muted-foreground font-mono">"password":</dt>
-                                        <dd class="font-mono">"{{ $ftpDefaults['password'] ?? '' }}"</dd>
+                                        <dt class="text-muted-foreground font-mono">password:</dt>
+                                        <dd class="font-mono">{{ $ftpDefaults['password'] ?? '' }}</dd>
                                     </div>
                                     <div class="flex justify-between">
-                                        <dt class="text-muted-foreground font-mono">"remote_path":</dt>
-                                        <dd class="font-mono">"{{ $ftpDefaults['remote_path'] ?? '/' }}"</dd>
+                                        <dt class="text-muted-foreground font-mono">remote_path:</dt>
+                                        <dd class="font-mono">{{ $ftpDefaults['remote_path'] ?? '/' }}</dd>
                                     </div>
                                     <div class="flex justify-between">
-                                        <dt class="text-muted-foreground font-mono">"passive_mode":</dt>
+                                        <dt class="text-muted-foreground font-mono">passive_mode:</dt>
                                         <dd class="font-mono">{{ ($ftpDefaults['passive_mode'] ?? true) ? 'true' : 'false' }}</dd>
                                     </div>
                                 </dl>
