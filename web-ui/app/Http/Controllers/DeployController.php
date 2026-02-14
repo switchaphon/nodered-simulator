@@ -207,10 +207,9 @@ class DeployController extends Controller
                     if ($ftpDefaults && !empty($mqttTargets)) {
                         $config['ftp_targets'] = collect($mqttTargets)->map(function ($target) use ($ftpDefaults) {
                             $username = str_replace('-cluster', '', $target) . 'ftp';
-                            $remotePath = '/' . str_replace('-', '_', $target);
                             return array_merge($ftpDefaults, [
                                 'username' => $username,
-                                'remote_path' => $remotePath,
+                                'remote_path' => '/',
                             ]);
                         })->values()->toArray();
                     }

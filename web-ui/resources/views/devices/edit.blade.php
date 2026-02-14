@@ -227,7 +227,7 @@
                             </p>
 
                             <input type="hidden" name="ftp_targets[{{ $i }}][username]" value="{{ $username }}">
-                            <input type="hidden" name="ftp_targets[{{ $i }}][remote_path]" value="/{{ $homeDir }}">
+                            <input type="hidden" name="ftp_targets[{{ $i }}][remote_path]" value="/">
                             <input type="hidden" name="ftp_targets[{{ $i }}][passive_mode]" :value="targets[{{ $i }}].passiveMode ? '1' : '0'">
 
                             <div class="grid gap-3 md:grid-cols-2">

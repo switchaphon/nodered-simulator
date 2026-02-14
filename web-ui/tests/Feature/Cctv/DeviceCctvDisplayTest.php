@@ -139,8 +139,6 @@ class DeviceCctvDisplayTest extends TestCase
         $response->assertSee('${FTP_HOST}', false);
         $response->assertSee('devftp', false);
         $response->assertSee('testftp', false);
-        $response->assertSee('/dev_cluster', false);
-        $response->assertSee('/test_cluster', false);
         $response->assertDontSee('No FTP targets configured', false);
     }
 
@@ -243,7 +241,7 @@ class DeviceCctvDisplayTest extends TestCase
             'commu_id' => '001-CCTV',
             'overrides_json' => [
                 'ftp_targets' => [
-                    ['host' => 'ftp.custom.com', 'port' => 2121, 'username' => 'devftp', 'password' => 'pass', 'remote_path' => '/dev_cluster', 'passive_mode' => true],
+                    ['host' => 'ftp.custom.com', 'port' => 2121, 'username' => 'devftp', 'password' => 'pass', 'remote_path' => '/', 'passive_mode' => true],
                 ],
             ],
         ]);

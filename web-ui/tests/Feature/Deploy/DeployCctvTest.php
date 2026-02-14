@@ -99,10 +99,10 @@ class DeployCctvTest extends TestCase
         $this->assertArrayHasKey('ftp_targets', $device);
         $this->assertCount(2, $device['ftp_targets']);
         $this->assertEquals('devftp', $device['ftp_targets'][0]['username']);
-        $this->assertEquals('/dev_cluster', $device['ftp_targets'][0]['remote_path']);
+        $this->assertEquals('/', $device['ftp_targets'][0]['remote_path']);
         $this->assertEquals('${FTP_HOST}', $device['ftp_targets'][0]['host']);
         $this->assertEquals('testftp', $device['ftp_targets'][1]['username']);
-        $this->assertEquals('/test_cluster', $device['ftp_targets'][1]['remote_path']);
+        $this->assertEquals('/', $device['ftp_targets'][1]['remote_path']);
     }
 
     public function test_REQ_FTP_002_deploy_device_override_takes_precedence(): void

@@ -162,7 +162,6 @@
                 if ($ftpDefaults && !empty($mqttTargets)) {
                     $ftpTargets = collect($mqttTargets)->map(function ($target) use ($ftpDefaults, $overrideByUsername) {
                         $username = str_replace('-cluster', '', $target) . 'ftp';
-                        $remotePath = '/' . str_replace('-', '_', $target);
 
                         if (isset($overrideByUsername[$username])) {
                             return $overrideByUsername[$username];
@@ -170,7 +169,7 @@
 
                         return array_merge($ftpDefaults, [
                             'username' => $username,
-                            'remote_path' => $remotePath,
+                            'remote_path' => '/',
                         ]);
                     })->toArray();
                 } elseif (!empty($overrideFtpTargets)) {
@@ -268,7 +267,6 @@
                                                         <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">port:</td><td class="font-mono py-0.5 text-right">{{ resolve_env_vars($chip['config']['port'] ?? 21) }}</td></tr>
                                                         <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">username:</td><td class="font-mono py-0.5 text-right">{{ $chip['username'] }}</td></tr>
                                                         <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">password:</td><td class="font-mono py-0.5 text-right">****</td></tr>
-                                                        <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">remote_path:</td><td class="font-mono py-0.5 text-right">{{ $chip['config']['remote_path'] ?? '/' }}</td></tr>
                                                         <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">passive_mode:</td><td class="font-mono py-0.5 text-right">{{ ($chip['config']['passive_mode'] ?? true) ? 'true' : 'false' }}</td></tr>
                                                     </tbody>
                                                 </table>

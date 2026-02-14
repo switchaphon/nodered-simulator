@@ -267,8 +267,8 @@ class DeviceCctvEditTest extends TestCase
         $device = $this->createCctvDevice([], [
             'overrides_json' => [
                 'ftp_targets' => [
-                    ['host' => 'ftp.dev.com', 'port' => 21, 'username' => 'devftp', 'password' => 'devpass', 'remote_path' => '/dev_cluster', 'passive_mode' => true],
-                    ['host' => 'ftp.test.com', 'port' => 2121, 'username' => 'testftp', 'password' => 'testpass', 'remote_path' => '/test_cluster', 'passive_mode' => true],
+                    ['host' => 'ftp.dev.com', 'port' => 21, 'username' => 'devftp', 'password' => 'devpass', 'remote_path' => '/', 'passive_mode' => true],
+                    ['host' => 'ftp.test.com', 'port' => 2121, 'username' => 'testftp', 'password' => 'testpass', 'remote_path' => '/', 'passive_mode' => true],
                 ],
             ],
         ]);

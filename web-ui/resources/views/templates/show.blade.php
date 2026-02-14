@@ -109,7 +109,6 @@
                                         <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">host:</td><td class="font-mono py-0.5 text-right">{{ resolve_env_vars($ftpDefaults['host'] ?? '') }}</td></tr>
                                         <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">port:</td><td class="font-mono py-0.5 text-right">{{ resolve_env_vars($ftpDefaults['port'] ?? 21) }}</td></tr>
                                         <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">password:</td><td class="font-mono py-0.5 text-right">{{ resolve_env_vars($ftpDefaults['password'] ?? '') }}</td></tr>
-                                        <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">remote_path:</td><td class="font-mono py-0.5 text-right">{{ $ftpDefaults['remote_path'] ?? '/' }}</td></tr>
                                         <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">passive_mode:</td><td class="font-mono py-0.5 text-right">{{ ($ftpDefaults['passive_mode'] ?? true) ? 'true' : 'false' }}</td></tr>
                                     </tbody>
                                 </table>
