@@ -177,23 +177,28 @@ class DeviceController extends Controller
             unset($overrides['snapshot_interval_minutes']);
         }
 
-        // Handle FTP targets from chip toggle
+        // Handle FTP targets from chip toggle — merge by username
         if ($request->has('ftp_targets')) {
-            $ftpTargets = [];
+            $existingByUsername = collect($overrides['ftp_targets'] ?? [])
+                ->keyBy('username');
+
             foreach ($request->input('ftp_targets', []) as $target) {
                 if (!empty($target['host'])) {
-                    $ftpTargets[] = [
+                    $username = $target['username'] ?? '';
+                    $existingByUsername[$username] = [
                         'host' => $target['host'],
                         'port' => (int) ($target['port'] ?: 21),
-                        'username' => $target['username'] ?? '',
+                        'username' => $username,
                         'password' => $target['password'] ?? '',
-                        'remote_path' => '/',
+                        'remote_path' => $target['remote_path'] ?? '/',
                         'passive_mode' => !empty($target['passive_mode']),
                     ];
                 }
             }
-            if (!empty($ftpTargets)) {
-                $overrides['ftp_targets'] = $ftpTargets;
+
+            $merged = $existingByUsername->values()->toArray();
+            if (!empty($merged)) {
+                $overrides['ftp_targets'] = $merged;
             } else {
                 unset($overrides['ftp_targets']);
             }

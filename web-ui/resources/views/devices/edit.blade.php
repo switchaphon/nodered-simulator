@@ -243,6 +243,7 @@
                             <p class="text-xs text-muted-foreground font-mono">ftp_targets[{{ $i }}] — {{ $username }}</p>
 
                             <input type="hidden" :name="'ftp_targets[{{ $i }}][username]'" value="{{ $username }}" :disabled="!targets[{{ $i }}].selected">
+                            <input type="hidden" :name="'ftp_targets[{{ $i }}][remote_path]'" value="/{{ $homeDir }}" :disabled="!targets[{{ $i }}].selected">
                             <input type="hidden" :name="'ftp_targets[{{ $i }}][passive_mode]'" :value="targets[{{ $i }}].passiveMode ? '1' : '0'" :disabled="!targets[{{ $i }}].selected">
 
                             <div class="grid gap-3 md:grid-cols-2">

@@ -260,4 +260,78 @@ class DeviceCctvEditTest extends TestCase
         $device->refresh();
         $this->assertArrayNotHasKey('ftp_targets', $device->overrides_json);
     }
+
+    public function test_REQ_CCTV_025_saving_one_ftp_target_preserves_other_overrides(): void
+    {
+        // Pre-set overrides for BOTH targets
+        $device = $this->createCctvDevice([], [
+            'overrides_json' => [
+                'ftp_targets' => [
+                    ['host' => 'ftp.dev.com', 'port' => 21, 'username' => 'devftp', 'password' => 'devpass', 'remote_path' => '/dev_cluster', 'passive_mode' => true],
+                    ['host' => 'ftp.test.com', 'port' => 2121, 'username' => 'testftp', 'password' => 'testpass', 'remote_path' => '/test_cluster', 'passive_mode' => true],
+                ],
+            ],
+        ]);
+
+        // Submit only target 0 (devftp) with updated host — simulates single-chip form
+        $response = $this->put(route('devices.update', $device->id), [
+            'station_id' => $device->station_id,
+            'device_template_id' => $device->device_template_id,
+            'device_id' => $device->device_id,
+            'commu_id' => $device->commu_id,
+            'device_name' => $device->device_name,
+            'snapshot_interval_minutes' => 1,
+            'ftp_targets' => [
+                ['host' => 'ftp.new-dev.com', 'port' => 21, 'username' => 'devftp', 'password' => 'newpass', 'passive_mode' => '1'],
+            ],
+        ]);
+
+        $response->assertRedirect(route('devices.show', $device->id));
+
+        $device->refresh();
+        $ftpTargets = $device->overrides_json['ftp_targets'] ?? [];
+
+        // Both targets must be preserved
+        $this->assertCount(2, $ftpTargets);
+
+        // Target 0 (devftp) should be updated
+        $devTarget = collect($ftpTargets)->firstWhere('username', 'devftp');
+        $this->assertNotNull($devTarget);
+        $this->assertEquals('ftp.new-dev.com', $devTarget['host']);
+
+        // Target 1 (testftp) should be preserved from before
+        $testTarget = collect($ftpTargets)->firstWhere('username', 'testftp');
+        $this->assertNotNull($testTarget);
+        $this->assertEquals('ftp.test.com', $testTarget['host']);
+        $this->assertEquals(2121, $testTarget['port']);
+    }
+
+    public function test_REQ_CCTV_026_saving_first_ftp_override_keeps_only_that_target(): void
+    {
+        // Device with NO existing ftp overrides
+        $device = $this->createCctvDevice();
+
+        // Submit only devftp override
+        $response = $this->put(route('devices.update', $device->id), [
+            'station_id' => $device->station_id,
+            'device_template_id' => $device->device_template_id,
+            'device_id' => $device->device_id,
+            'commu_id' => $device->commu_id,
+            'device_name' => $device->device_name,
+            'snapshot_interval_minutes' => 1,
+            'ftp_targets' => [
+                ['host' => 'ftp.custom.com', 'port' => 21, 'username' => 'devftp', 'password' => 'pass', 'passive_mode' => '1'],
+            ],
+        ]);
+
+        $response->assertRedirect(route('devices.show', $device->id));
+
+        $device->refresh();
+        $ftpTargets = $device->overrides_json['ftp_targets'] ?? [];
+
+        // Only the submitted target should be saved (testftp uses default, not overridden)
+        $this->assertCount(1, $ftpTargets);
+        $this->assertEquals('devftp', $ftpTargets[0]['username']);
+        $this->assertEquals('ftp.custom.com', $ftpTargets[0]['host']);
+    }
 }

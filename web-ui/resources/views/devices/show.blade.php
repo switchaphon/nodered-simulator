@@ -152,20 +152,29 @@
         @if ($isCctv)
             @php
                 $ftpDefaults = $templateConfig['ftp_defaults'] ?? null;
-                $ftpTargets = $device->overrides_json['ftp_targets'] ?? [];
+                $overrideFtpTargets = $device->overrides_json['ftp_targets'] ?? [];
+                $overrideByUsername = collect($overrideFtpTargets)->keyBy('username')->toArray();
                 $mqttTargets = $device->station->config_json['mqtt_targets'] ?? [];
-                $isOverridden = !empty($device->overrides_json['ftp_targets']);
+                $hasAnyOverride = !empty($overrideFtpTargets);
 
-                // Generate from ftp_defaults if no device override
-                if (empty($ftpTargets) && $ftpDefaults && !empty($mqttTargets)) {
-                    $ftpTargets = collect($mqttTargets)->map(function ($target) use ($ftpDefaults) {
+                // Per-target merge: use override if exists for username, else generate from defaults
+                $ftpTargets = [];
+                if ($ftpDefaults && !empty($mqttTargets)) {
+                    $ftpTargets = collect($mqttTargets)->map(function ($target) use ($ftpDefaults, $overrideByUsername) {
                         $username = str_replace('-cluster', '', $target) . 'ftp';
                         $remotePath = '/' . str_replace('-', '_', $target);
+
+                        if (isset($overrideByUsername[$username])) {
+                            return $overrideByUsername[$username];
+                        }
+
                         return array_merge($ftpDefaults, [
                             'username' => $username,
                             'remote_path' => $remotePath,
                         ]);
                     })->toArray();
+                } elseif (!empty($overrideFtpTargets)) {
+                    $ftpTargets = $overrideFtpTargets;
                 }
             @endphp
 
@@ -206,11 +215,12 @@
                 @php
                     $ftpByUsername = collect($ftpTargets)->keyBy('username')->toArray();
                     // All chips from mqtt_targets (each is clickable, with or without config)
-                    $chips = collect($mqttTargets)->map(function($target) use ($ftpByUsername) {
+                    $chips = collect($mqttTargets)->map(function($target) use ($ftpByUsername, $overrideByUsername) {
                         $username = str_replace('-cluster', '', $target) . 'ftp';
                         $homeDir = str_replace('-', '_', $target);
                         $config = $ftpByUsername[$username] ?? null;
-                        return ['username' => $username, 'homeDir' => $homeDir, 'configured' => !is_null($config), 'config' => $config];
+                        $isOverridden = isset($overrideByUsername[$username]);
+                        return ['username' => $username, 'homeDir' => $homeDir, 'configured' => !is_null($config), 'config' => $config, 'isOverridden' => $isOverridden];
                     })->toArray();
                 @endphp
                 <div class="space-y-4">
@@ -219,7 +229,7 @@
                         <div class="space-y-4 text-sm" x-data="{ selected: 0 }">
                             <div class="flex justify-between items-center">
                                 <span class="text-muted-foreground font-mono">ftp_targets:</span>
-                                @if($isOverridden)
+                                @if($hasAnyOverride)
                                     <span class="inline-flex items-center rounded bg-accent-orange/10 px-1.5 py-0.5 text-xs font-medium text-accent-orange font-mono">Overridden</span>
                                 @else
                                     <span class="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground font-mono">Default</span>
@@ -245,7 +255,13 @@
                                     <div x-show="selected === {{ $i }}" x-cloak>
                                         @if($chip['configured'])
                                             <div class="rounded border border-terminal-border/50 p-4 bg-muted/10 space-y-1">
-                                                <p class="text-xs text-muted-foreground font-mono mb-2">ftp_targets — {{ $chip['username'] }}</p>
+                                                <p class="text-xs text-muted-foreground font-mono mb-2">ftp_targets — {{ $chip['username'] }}
+                                                    @if($chip['isOverridden'])
+                                                        <span class="inline-flex items-center rounded bg-accent-orange/10 px-1.5 py-0.5 text-xs font-medium text-accent-orange font-mono ml-1">Overridden</span>
+                                                    @else
+                                                        <span class="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground font-mono ml-1">Default</span>
+                                                    @endif
+                                                </p>
                                                 <table class="w-full text-sm">
                                                     <tbody>
                                                         <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">host:</td><td class="font-mono py-0.5 text-right">{{ resolve_env_vars($chip['config']['host'] ?? '') }}</td></tr>

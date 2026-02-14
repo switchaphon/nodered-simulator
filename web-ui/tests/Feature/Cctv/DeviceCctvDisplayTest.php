@@ -225,4 +225,40 @@ class DeviceCctvDisplayTest extends TestCase
         $response->assertSee('dev_cluster', false);
         $response->assertSee('test_cluster', false);
     }
+
+    public function test_REQ_CCTV_014_show_displays_all_targets_when_partial_override(): void
+    {
+        // Override only devftp — testftp should still show generated default config
+        $station = Station::factory()->create([
+            'config_json' => [
+                'area' => 10000, 'runoff' => 0.3, 'rain_to_rise_delay' => 15,
+                'passive_drainage_rate' => 0.05, 'simulate_mode' => 1,
+                'mqtt_targets' => ['dev-cluster', 'test-cluster'],
+            ],
+        ]);
+        $template = DeviceTemplate::factory()->cctv()->create();
+        $device = Device::factory()->create([
+            'station_id' => $station->id,
+            'device_template_id' => $template->id,
+            'commu_id' => '001-CCTV',
+            'overrides_json' => [
+                'ftp_targets' => [
+                    ['host' => 'ftp.custom.com', 'port' => 2121, 'username' => 'devftp', 'password' => 'pass', 'remote_path' => '/dev_cluster', 'passive_mode' => true],
+                ],
+            ],
+        ]);
+
+        $response = $this->get(route('devices.show', $device->id));
+
+        $response->assertStatus(200);
+        // Both chips should appear
+        $response->assertSee('devftp', false);
+        $response->assertSee('testftp', false);
+        // Overridden target shows custom host
+        $response->assertSee('ftp.custom.com', false);
+        // Non-overridden target should NOT show "No FTP targets configured"
+        $response->assertDontSee('No FTP targets configured', false);
+        // testftp should fall back to ftp_defaults (${FTP_HOST})
+        $response->assertSee('${FTP_HOST}', false);
+    }
 }
