@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ---
-## [4.21] - 2026-02-14
+## [4.22] - 2026-02-14
 
 ### Added
 
@@ -1262,7 +1262,7 @@ _Problem solved through systematic debugging and collaboration!_
 | Version | Date       | Key Features                                                                    |
 | ------- | ---------- | ------------------------------------------------------------------------------- |
 | 4.20    | 2026-02-13 | CCTV Snapshot Simulator, CCTV_v1 template, config passthrough pattern            |
-| 4.21    | 2026-02-14 | Default FTP Configuration: ftp_defaults, auto-generated FTP targets for CCTV    |
+| 4.22    | 2026-02-14 | Default FTP Configuration: ftp_defaults, auto-generated FTP targets for CCTV    |
 | 4.19    | 2026-02-12 | Database persistence fix, bulk station import --merge, sensor display labels     |
 | 4.18    | 2026-02-10 | Global deploy button, device pagination, template card height consistency       |
 | 4.17    | 2026-02-09 | Documentation overhaul - USER_MANUAL, NODERED_GUIDE, DEPLOYMENT_CHECKLIST       |

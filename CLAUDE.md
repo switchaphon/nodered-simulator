@@ -1,7 +1,7 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Simulator
-**Version:** 4.21
+**Version:** 4.22
 **Last Updated:** February 14, 2026
 **Status:** Stable / Maintenance
 
@@ -29,7 +29,7 @@ to your name.
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.21 (Default FTP Configuration)
+**Latest Release:** v4.22 (Default FTP Configuration)
 
 ---
 
@@ -662,7 +662,7 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 
 ## Component Versions
 
-**Current (v4.21):**
+**Current (v4.22):**
 
 - Command WATER_PUMP: v4.8-TIMESTAMP-FIX-2025-11-28
 - Command WATER_GATE: v4.10-TIMESTAMP-FIX-2025-11-28
@@ -673,7 +673,7 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
 - K8s Manifests: v1.0-SHARED-VOLUME-2026-02-05
 - CCTV Simulator: v1.0-SNAPSHOT-SIM-2026-02-13 (Python 3.12, 15 config + 17 image/camera/ftp tests)
-- Web UI: v4.21-FTP-DEFAULTS-2026-02-14 (140 PHPUnit + 12 Playwright tests)
+- Web UI: v4.22-FTP-DEFAULTS-2026-02-14 (140 PHPUnit + 12 Playwright tests)
 
 ---
 
@@ -843,7 +843,7 @@ git push origin vX.Y.Z
 
 ---
 
-## Recent Changes (v4.21)
+## Recent Changes (v4.22)
 
 ### Default FTP Configuration for CCTV Devices (2026-02-14)
 

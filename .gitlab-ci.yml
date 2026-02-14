@@ -26,7 +26,7 @@ default:
 build-nodered:
   stage: build
   rules:
-    # Auto-trigger on version tag (e.g., v4.21)
+    # Auto-trigger on version tag (e.g., v4.22)
     - if: '$CI_COMMIT_TAG =~ /^v\d+/'
       when: on_success
     # Manual trigger on main branch
@@ -48,7 +48,7 @@ build-nodered:
 build-webui:
   stage: build
   rules:
-    # Auto-trigger on version tag (e.g., v4.21)
+    # Auto-trigger on version tag (e.g., v4.22)
     - if: '$CI_COMMIT_TAG =~ /^v\d+/'
       when: on_success
     # Manual trigger on main branch
@@ -68,7 +68,7 @@ build-webui:
 build-cctv-simulator:
   stage: build
   rules:
-    # Auto-trigger on version tag (e.g., v4.21)
+    # Auto-trigger on version tag (e.g., v4.22)
     - if: '$CI_COMMIT_TAG =~ /^v\d+/'
       when: on_success
     # Manual trigger on main branch
