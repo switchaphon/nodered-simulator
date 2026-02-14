@@ -1,6 +1,6 @@
 # Node-RED Simulator - Web UI
 
-**Version:** v4.20
+**Version:** v4.21
 **Last Updated:** February 13, 2026
 **Framework:** Laravel 12 + PHP 8.2
 
@@ -115,12 +115,12 @@ web-ui/
 - Pre-defined device templates (Water Gate, Water Pump, Sensors, CCTV Snapshot)
 - Filter by measurement type and device type
 - View sensor configurations
-- CCTV_v1 template with FTP target and snapshot interval configuration
+- CCTV_v1 template with auto-generated FTP targets from template defaults
 
 ### Deploy to Node-RED
 
 - Export configuration to `managed_config.json`
-- Trigger Node-RED reload via API
+- Auto-generates concrete FTP targets for CCTV devices from template defaults
 - Shared volume configuration for Docker
 
 ### Global Search
@@ -132,7 +132,7 @@ web-ui/
 
 ## Testing
 
-### PHPUnit Tests (111 tests)
+### PHPUnit Tests (140 tests)
 
 ```bash
 php artisan test

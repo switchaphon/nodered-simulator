@@ -174,7 +174,8 @@ After creating stations and devices, deploy your configuration to Node-RED.
 2. The `managed_config.json` file is updated
 3. Node-RED reloads the flow configuration
 4. MQTT traffic begins based on your settings
-5. The CCTV Simulator automatically picks up CCTV_v1 devices from the updated config
+5. For CCTV devices, FTP targets are auto-generated from template defaults combined with station mqtt_targets
+6. The CCTV Simulator automatically picks up CCTV_v1 devices from the updated config
 
 ---
 

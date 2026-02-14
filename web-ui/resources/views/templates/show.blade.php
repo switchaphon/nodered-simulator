@@ -89,7 +89,7 @@
             <h2 class="font-mono"><span class="text-accent-green">$</span> cat cctv_defaults.json <span class="text-muted-foreground"># CCTV defaults</span></h2>
             <x-terminal-card title="cctv_defaults.json" status="data">
                 @php
-                    $ftpDefaults = $template->config_json['ftp_targets'] ?? [];
+                    $ftpDefaults = $template->config_json['ftp_defaults'] ?? null;
                 @endphp
                 <dl class="space-y-3 text-sm">
                     <div class="flex justify-between">
@@ -101,35 +101,34 @@
                         <dd class="font-mono">"{{ $template->config_json['background_image'] ?? 'N/A' }}"</dd>
                     </div>
                     <div class="pt-2 border-t border-terminal-border/30">
-                        <dt class="text-muted-foreground font-mono mb-2">"ftp_targets":</dt>
-                        @if(empty($ftpDefaults))
-                            <p class="text-muted-foreground text-sm pl-4">No FTP targets configured</p>
-                        @else
-                            <div class="space-y-3 pl-4">
-                                @foreach($ftpDefaults as $index => $target)
-                                    <div class="rounded border border-terminal-border/50 p-3 bg-muted/20">
-                                        <p class="text-xs text-muted-foreground font-mono mb-2">target[{{ $index }}]</p>
-                                        <dl class="space-y-1 text-sm">
-                                            <div class="flex justify-between">
-                                                <dt class="text-muted-foreground font-mono">"host":</dt>
-                                                <dd class="font-mono">"{{ $target['host'] ?? '' }}"</dd>
-                                            </div>
-                                            <div class="flex justify-between">
-                                                <dt class="text-muted-foreground font-mono">"port":</dt>
-                                                <dd class="font-mono">{{ $target['port'] ?? 21 }}</dd>
-                                            </div>
-                                            <div class="flex justify-between">
-                                                <dt class="text-muted-foreground font-mono">"username":</dt>
-                                                <dd class="font-mono">"{{ $target['username'] ?? '' }}"</dd>
-                                            </div>
-                                            <div class="flex justify-between">
-                                                <dt class="text-muted-foreground font-mono">"remote_path":</dt>
-                                                <dd class="font-mono">"{{ $target['remote_path'] ?? '/' }}"</dd>
-                                            </div>
-                                        </dl>
+                        <dt class="text-muted-foreground font-mono mb-2">"ftp_defaults":</dt>
+                        @if($ftpDefaults)
+                            <div class="rounded border border-terminal-border/50 p-3 bg-muted/20 ml-4">
+                                <dl class="space-y-1 text-sm">
+                                    <div class="flex justify-between">
+                                        <dt class="text-muted-foreground font-mono">"host":</dt>
+                                        <dd class="font-mono">"{{ $ftpDefaults['host'] ?? '' }}"</dd>
                                     </div>
-                                @endforeach
+                                    <div class="flex justify-between">
+                                        <dt class="text-muted-foreground font-mono">"port":</dt>
+                                        <dd class="font-mono">"{{ $ftpDefaults['port'] ?? 21 }}"</dd>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <dt class="text-muted-foreground font-mono">"password":</dt>
+                                        <dd class="font-mono">"{{ $ftpDefaults['password'] ?? '' }}"</dd>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <dt class="text-muted-foreground font-mono">"remote_path":</dt>
+                                        <dd class="font-mono">"{{ $ftpDefaults['remote_path'] ?? '/' }}"</dd>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <dt class="text-muted-foreground font-mono">"passive_mode":</dt>
+                                        <dd class="font-mono">{{ ($ftpDefaults['passive_mode'] ?? true) ? 'true' : 'false' }}</dd>
+                                    </div>
+                                </dl>
                             </div>
+                        @else
+                            <p class="text-muted-foreground text-sm pl-4">No FTP defaults configured</p>
                         @endif
                     </div>
                 </dl>

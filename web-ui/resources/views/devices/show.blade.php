@@ -151,8 +151,22 @@
 
         @if ($isCctv)
             @php
-                $ftpTargets = $device->overrides_json['ftp_targets'] ?? $templateConfig['ftp_targets'] ?? [];
+                $ftpDefaults = $templateConfig['ftp_defaults'] ?? null;
+                $ftpTargets = $device->overrides_json['ftp_targets'] ?? [];
                 $mqttTargets = $device->station->config_json['mqtt_targets'] ?? [];
+                $isOverridden = !empty($device->overrides_json['ftp_targets']);
+
+                // Generate from ftp_defaults if no device override
+                if (empty($ftpTargets) && $ftpDefaults && !empty($mqttTargets)) {
+                    $ftpTargets = collect($mqttTargets)->map(function ($target) use ($ftpDefaults) {
+                        $username = str_replace('-cluster', '', $target) . 'ftp';
+                        $remotePath = '/' . str_replace('-', '_', $target);
+                        return array_merge($ftpDefaults, [
+                            'username' => $username,
+                            'remote_path' => $remotePath,
+                        ]);
+                    })->toArray();
+                }
             @endphp
 
             {{-- CCTV + FTP Configuration Cards --}}
@@ -205,7 +219,7 @@
                         <div class="space-y-4 text-sm" x-data="{ selected: 0 }">
                             <div class="flex justify-between items-center">
                                 <span class="text-muted-foreground font-mono">"ftp_targets":</span>
-                                @if(isset($device->overrides_json['ftp_targets']))
+                                @if($isOverridden)
                                     <span class="inline-flex items-center rounded bg-accent-orange/10 px-1.5 py-0.5 text-xs font-medium text-accent-orange font-mono">Overridden</span>
                                 @else
                                     <span class="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground font-mono">Default</span>
@@ -248,6 +262,10 @@
                                                     <div class="flex justify-between">
                                                         <dt class="text-muted-foreground font-mono">"password":</dt>
                                                         <dd class="font-mono">"****"</dd>
+                                                    </div>
+                                                    <div class="flex justify-between">
+                                                        <dt class="text-muted-foreground font-mono">"remote_path":</dt>
+                                                        <dd class="font-mono">"{{ $chip['config']['remote_path'] ?? '/' }}"</dd>
                                                     </div>
                                                     <div class="flex justify-between">
                                                         <dt class="text-muted-foreground font-mono">"passive_mode":</dt>

@@ -1,6 +1,6 @@
 # Node-RED Simulator
 
-**Version:** 4.20
+**Version:** 4.21
 **Last Updated:** February 13, 2026
 **Maintainer:** Development Team
 **Timezone:** GMT+7 (Asia/Bangkok)
@@ -161,7 +161,7 @@ mosquitto_pub -h dev.rpro.digitalsmart.city -p 1883 \
 
 ```bash
 cd web-ui
-php artisan test          # PHPUnit (111 tests)
+php artisan test          # PHPUnit (140 tests)
 npx playwright test       # Browser tests (12 tests)
 ```
 
@@ -207,7 +207,7 @@ See [Deployment Checklist](docs/DEPLOYMENT_CHECKLIST.md) for detailed steps.
 
 | Component               | Version                          |
 | ----------------------- | -------------------------------- |
-| Web UI                  | v4.20-CCTV-TEMPLATE-2026-02-13   |
+| Web UI                  | v4.21-FTP-DEFAULTS-2026-02-14   |
 | CCTV Simulator          | v1.0-SNAPSHOT-SIM-2026-02-13     |
 | Command WATER_PUMP      | v4.8-TIMESTAMP-FIX-2025-11-28    |
 | Command WATER_GATE      | v4.10-TIMESTAMP-FIX-2025-11-28   |

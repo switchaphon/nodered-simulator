@@ -98,12 +98,50 @@ class DeviceCctvDisplayTest extends TestCase
 
     public function test_REQ_CCTV_005_device_shows_empty_ftp_message(): void
     {
-        $device = $this->createCctvDevice();
+        // Station without mqtt_targets → no FTP targets generated even with ftp_defaults
+        $station = Station::factory()->create(['config_json' => [
+            'area' => 10000, 'runoff' => 0.3, 'rain_to_rise_delay' => 15,
+            'passive_drainage_rate' => 0.05, 'simulate_mode' => 1,
+            // No mqtt_targets key
+        ]]);
+        $template = DeviceTemplate::factory()->cctv()->create();
+        $device = Device::factory()->create([
+            'station_id' => $station->id,
+            'device_template_id' => $template->id,
+            'commu_id' => '001-CCTV',
+        ]);
 
         $response = $this->get(route('devices.show', $device->id));
 
         $response->assertStatus(200);
         $response->assertSee('No FTP targets configured', false);
+    }
+
+    public function test_REQ_FTP_004_device_shows_generated_ftp_from_defaults(): void
+    {
+        $station = Station::factory()->create([
+            'config_json' => [
+                'area' => 10000, 'runoff' => 0.3, 'rain_to_rise_delay' => 15,
+                'passive_drainage_rate' => 0.05, 'simulate_mode' => 1,
+                'mqtt_targets' => ['dev-cluster', 'test-cluster'],
+            ],
+        ]);
+        $template = DeviceTemplate::factory()->cctv()->create();
+        $device = Device::factory()->create([
+            'station_id' => $station->id,
+            'device_template_id' => $template->id,
+            'commu_id' => '001-CCTV',
+        ]);
+
+        $response = $this->get(route('devices.show', $device->id));
+
+        $response->assertStatus(200);
+        $response->assertSee('${FTP_HOST}', false);
+        $response->assertSee('devftp', false);
+        $response->assertSee('testftp', false);
+        $response->assertSee('/dev_cluster', false);
+        $response->assertSee('/test_cluster', false);
+        $response->assertDontSee('No FTP targets configured', false);
     }
 
     public function test_REQ_CCTV_006_device_shows_override_source(): void

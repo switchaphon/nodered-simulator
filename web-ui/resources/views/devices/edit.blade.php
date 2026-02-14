@@ -174,7 +174,8 @@
                     }
                 }
 
-                $chipTargets = collect($mqttTargets)->map(function($target, $index) use ($ftpByUsername, $defaultIndex) {
+                $ftpDefaults = $templateConfig['ftp_defaults'] ?? [];
+                $chipTargets = collect($mqttTargets)->map(function($target, $index) use ($ftpByUsername, $defaultIndex, $ftpDefaults) {
                     $username = str_replace('-cluster', '', $target) . 'ftp';
                     $homeDir = str_replace('-', '_', $target);
                     $existing = $ftpByUsername[$username] ?? null;
@@ -183,10 +184,10 @@
                         'username' => $username,
                         'homeDir' => $homeDir,
                         'selected' => $index === $defaultIndex,
-                        'host' => $existing['host'] ?? '',
-                        'port' => $existing['port'] ?? 21,
-                        'password' => $existing['password'] ?? '',
-                        'passiveMode' => $existing['passive_mode'] ?? true,
+                        'host' => $existing['host'] ?? ($ftpDefaults['host'] ?? ''),
+                        'port' => $existing['port'] ?? ($ftpDefaults['port'] ?? 21),
+                        'password' => $existing['password'] ?? ($ftpDefaults['password'] ?? ''),
+                        'passiveMode' => $existing['passive_mode'] ?? ($ftpDefaults['passive_mode'] ?? true),
                     ];
                 })->values()->toArray();
             @endphp

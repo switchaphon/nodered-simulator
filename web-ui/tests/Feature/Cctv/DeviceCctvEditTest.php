@@ -224,6 +224,17 @@ class DeviceCctvEditTest extends TestCase
         $response->assertSee('2121', false);
     }
 
+    public function test_REQ_FTP_005_edit_prefills_from_ftp_defaults(): void
+    {
+        // No device override → form should pre-fill from template ftp_defaults
+        $device = $this->createCctvDevice();
+
+        $response = $this->get(route('devices.edit', $device->id));
+
+        $response->assertStatus(200);
+        $response->assertSee('${FTP_HOST}', false);
+    }
+
     public function test_REQ_CCTV_024_edit_no_ftp_targets_clears_override(): void
     {
         $device = $this->createCctvDevice([], [

@@ -186,7 +186,7 @@ class DeployController extends Controller
 
         // Get all stations with devices
         $stations = Station::with('devices.deviceTemplate')->get()->map(function ($station) {
-            $devices = $station->devices->map(function ($device) {
+            $devices = $station->devices->map(function ($device) use ($station) {
                 $config = [
                     'template' => $device->deviceTemplate->template_id,
                     'id' => $device->device_id,
@@ -197,6 +197,23 @@ class DeployController extends Controller
                 // Add overrides if they exist
                 if (!empty($device->overrides_json)) {
                     $config = array_merge($config, $device->overrides_json);
+                }
+
+                // Generate default ftp_targets for CCTV devices without override
+                $isCctv = ($device->deviceTemplate->config_json['measurement'] ?? '') === 'CCTV';
+                if ($isCctv && !isset($config['ftp_targets'])) {
+                    $ftpDefaults = $device->deviceTemplate->config_json['ftp_defaults'] ?? null;
+                    $mqttTargets = $station->config_json['mqtt_targets'] ?? [];
+                    if ($ftpDefaults && !empty($mqttTargets)) {
+                        $config['ftp_targets'] = collect($mqttTargets)->map(function ($target) use ($ftpDefaults) {
+                            $username = str_replace('-cluster', '', $target) . 'ftp';
+                            $remotePath = '/' . str_replace('-', '_', $target);
+                            return array_merge($ftpDefaults, [
+                                'username' => $username,
+                                'remote_path' => $remotePath,
+                            ]);
+                        })->values()->toArray();
+                    }
                 }
 
                 return $config;

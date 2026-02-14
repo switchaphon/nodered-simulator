@@ -10,6 +10,65 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ---
+## [4.21] - 2026-02-14
+
+### Added
+
+- **Default FTP Configuration for CCTV Devices (web-ui)**
+  - Template-level `ftp_defaults` config replaces empty `ftp_targets` array in CCTV_v1 template
+  - `ftp_defaults` structure: `host`, `port`, `password`, `remote_path`, `passive_mode` with env var placeholders (`${FTP_HOST}`, `${FTP_PORT}`, `${FTP_PASSWORD}`)
+  - Username and remote_path are derived per mqtt_target at deploy time
+  - DeployController auto-generates concrete `ftp_targets` array by combining `ftp_defaults` with station `mqtt_targets`
+  - FTP username generation: strip `-cluster` suffix from mqtt_target, append `ftp` (e.g., `dev-cluster` → `devftp`)
+  - FTP remote_path generation: replace `-` with `_` in mqtt_target, prepend `/` (e.g., `dev-cluster` → `/dev_cluster`)
+  - Per-device FTP target overrides still supported (device config takes precedence)
+  - Views updated: show page displays generated FTP config, edit page pre-fills from `ftp_defaults`, template page shows `ftp_defaults`
+
+- **Infrastructure**
+  - K8s manifest: Added `FTP_HOST`, `FTP_PORT`, `FTP_PASSWORD` environment variables to cctv-simulator deployment
+  - CI/CD: Added FTP env vars to `deploy-cctv-simulator` job in `.gitlab-ci.yml`
+
+### Changed
+
+- **cctv-simulator (Python)**
+  - Port type handling: Added string-to-int conversion for FTP port when loaded from env vars
+  - Config validation: Port must be valid integer after env var resolution
+
+- **Test Coverage**
+  - PHPUnit: 111 → 140 tests (370 assertions)
+  - Python config tests: 14 → 15 tests
+  - Playwright: 12 tests (unchanged)
+  - Total: 167 tests GREEN
+
+### Technical Details
+
+**FTP Target Generation Flow:**
+
+```
+Template ftp_defaults (blueprint):
+  host: "${FTP_HOST}", port: "${FTP_PORT}", password: "${FTP_PASSWORD}"
+
+Station mqtt_targets: ["dev-cluster", "test-cluster"]
+
+DeployController generates per-target ftp_targets:
+  → { host:"${FTP_HOST}", port:"${FTP_PORT}", username:"devftp",
+      password:"${FTP_PASSWORD}", remote_path:"/dev_cluster" }
+  → { host:"${FTP_HOST}", port:"${FTP_PORT}", username:"testftp",
+      password:"${FTP_PASSWORD}", remote_path:"/test_cluster" }
+
+cctv-simulator resolves ${VAR} from pod env vars at runtime.
+```
+
+**New Test Coverage:**
+
+- FTP_001: Deploy generates ftp_targets from defaults
+- FTP_002: Device override takes precedence
+- FTP_003: No mqtt_targets → no ftp generated
+- FTP_004: Device shows generated FTP from defaults
+- FTP_005: Edit prefills from ftp_defaults
+
+---
+
 
 ## [4.20] - 2026-02-13
 
@@ -1203,6 +1262,7 @@ _Problem solved through systematic debugging and collaboration!_
 | Version | Date       | Key Features                                                                    |
 | ------- | ---------- | ------------------------------------------------------------------------------- |
 | 4.20    | 2026-02-13 | CCTV Snapshot Simulator, CCTV_v1 template, config passthrough pattern            |
+| 4.21    | 2026-02-14 | Default FTP Configuration: ftp_defaults, auto-generated FTP targets for CCTV    |
 | 4.19    | 2026-02-12 | Database persistence fix, bulk station import --merge, sensor display labels     |
 | 4.18    | 2026-02-10 | Global deploy button, device pagination, template card height consistency       |
 | 4.17    | 2026-02-09 | Documentation overhaul - USER_MANUAL, NODERED_GUIDE, DEPLOYMENT_CHECKLIST       |

@@ -1,8 +1,8 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Simulator
-**Version:** 4.20
-**Last Updated:** February 13, 2026
+**Version:** 4.21
+**Last Updated:** February 14, 2026
 **Status:** Stable / Maintenance
 
 ---
@@ -29,7 +29,7 @@ to your name.
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.20 (CCTV Snapshot Simulator)
+**Latest Release:** v4.21 (Default FTP Configuration)
 
 ---
 
@@ -662,7 +662,7 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 
 ## Component Versions
 
-**Current (v4.20):**
+**Current (v4.21):**
 
 - Command WATER_PUMP: v4.8-TIMESTAMP-FIX-2025-11-28
 - Command WATER_GATE: v4.10-TIMESTAMP-FIX-2025-11-28
@@ -672,8 +672,8 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 - Command Registry Cleanup: v1.0-TTL-CLEANUP-2025-11-13
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
 - K8s Manifests: v1.0-SHARED-VOLUME-2026-02-05
-- CCTV Simulator: v1.0-SNAPSHOT-SIM-2026-02-13 (Python 3.12, 32 pytest tests)
-- Web UI: v4.20-CCTV-TEMPLATE-2026-02-13 (111 PHPUnit + 12 Playwright tests)
+- CCTV Simulator: v1.0-SNAPSHOT-SIM-2026-02-13 (Python 3.12, 15 config + 17 image/camera/ftp tests)
+- Web UI: v4.21-FTP-DEFAULTS-2026-02-14 (140 PHPUnit + 12 Playwright tests)
 
 ---
 
@@ -736,7 +736,7 @@ cd scripts
 ```bash
 cd web-ui
 php artisan test
-# 111 tests, 265 assertions
+# 140 tests, 370 assertions
 ```
 
 **Run Web UI Tests (Playwright):**
@@ -753,7 +753,7 @@ npx playwright test
 ```bash
 cd cctv-simulator
 python -m pytest tests/ -v
-# 32 tests passed
+# 32 tests passed (15 config + 17 image/camera/ftp)
 ```
 
 **Bulk Station Import (Merge Mode):**
@@ -839,7 +839,37 @@ git push origin vX.Y.Z
 **Maintainers:** Development Team @ Digital Smart City
 **Assisted by:** Claude (Anthropic)
 
-**Last Updated:** February 13, 2026
+**Last Updated:** February 14, 2026
+
+---
+
+## Recent Changes (v4.21)
+
+### Default FTP Configuration for CCTV Devices (2026-02-14)
+
+**Template `ftp_defaults` replaces empty `ftp_targets`:**
+
+- CCTV_v1 template now stores `ftp_defaults` (single object with `${FTP_HOST}`, `${FTP_PORT}`, `${FTP_PASSWORD}` env var placeholders)
+- DeployController auto-generates concrete `ftp_targets` per station `mqtt_targets`
+- Username derivation: `dev-cluster` → `devftp`, Remote path: `dev-cluster` → `/dev_cluster`
+- Device override (`overrides_json.ftp_targets`) takes precedence over generated defaults
+
+**View Updates:**
+
+- Show page: displays generated FTP config with Default/Overridden badge
+- Edit page: pre-fills FTP form from `ftp_defaults`
+- Template page: displays `ftp_defaults` config instead of empty `ftp_targets`
+
+**Infrastructure:**
+
+- K8s manifest: added `FTP_HOST`, `FTP_PORT`, `FTP_PASSWORD` env vars
+- `.gitlab-ci.yml`: added sed substitution for FTP vars in deploy-cctv-simulator
+- cctv-simulator: port string→int conversion in `_parse_ftp_targets()`
+
+**Testing:**
+
+- 5 new FTP tests (FTP_001-005) + 3 updated tests
+- Total: 140 PHPUnit (370 assertions) + 15 config pytest + 12 Playwright = 167 tests GREEN
 
 ---
 

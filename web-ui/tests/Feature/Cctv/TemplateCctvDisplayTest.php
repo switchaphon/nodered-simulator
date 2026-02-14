@@ -33,14 +33,17 @@ class TemplateCctvDisplayTest extends TestCase
         $response->assertDontSee('No sensors configured in this template', false);
     }
 
-    public function test_REQ_CCTV_010_template_shows_empty_ftp_default(): void
+    public function test_REQ_CCTV_010_template_shows_ftp_defaults_config(): void
     {
         $template = DeviceTemplate::factory()->cctv()->create();
 
         $response = $this->get(route('templates.show', $template->id));
 
         $response->assertStatus(200);
-        $response->assertSee('No FTP targets configured', false);
+        $response->assertSee('ftp_defaults', false);
+        $response->assertSee('${FTP_HOST}', false);
+        $response->assertSee('${FTP_PORT}', false);
+        $response->assertDontSee('No FTP targets configured', false);
     }
 
     public function test_REQ_CCTV_011_non_cctv_template_shows_sensors(): void

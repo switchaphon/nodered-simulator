@@ -58,7 +58,13 @@ class SeedCctvTest extends TestCase
             'version' => '1.0',
             'sensors' => [],
             'snapshot_interval_minutes' => 1,
-            'ftp_targets' => [],
+            'ftp_defaults' => [
+                'host' => '${FTP_HOST}',
+                'port' => '${FTP_PORT}',
+                'password' => '${FTP_PASSWORD}',
+                'remote_path' => '/',
+                'passive_mode' => true,
+            ],
             'background_image' => 'default',
         ];
     }
@@ -77,7 +83,8 @@ class SeedCctvTest extends TestCase
         $this->assertEquals('CCTV', $template->config_json['measurement']);
         $this->assertArrayHasKey('snapshot_interval_minutes', $template->config_json);
         $this->assertEquals(1, $template->config_json['snapshot_interval_minutes']);
-        $this->assertArrayHasKey('ftp_targets', $template->config_json);
+        $this->assertArrayHasKey('ftp_defaults', $template->config_json);
+        $this->assertEquals('${FTP_HOST}', $template->config_json['ftp_defaults']['host']);
         $this->assertArrayHasKey('background_image', $template->config_json);
     }
 

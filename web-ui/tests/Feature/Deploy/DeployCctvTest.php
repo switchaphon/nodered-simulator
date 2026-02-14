@@ -41,8 +41,10 @@ class DeployCctvTest extends TestCase
         $this->assertEquals('CCTV', $cctv['measurement']);
         $this->assertArrayHasKey('snapshot_interval_minutes', $cctv);
         $this->assertEquals(1, $cctv['snapshot_interval_minutes']);
-        $this->assertArrayHasKey('ftp_targets', $cctv);
-        $this->assertEquals([], $cctv['ftp_targets']);
+        $this->assertArrayHasKey('ftp_defaults', $cctv);
+        $this->assertEquals('${FTP_HOST}', $cctv['ftp_defaults']['host']);
+        $this->assertEquals('${FTP_PORT}', $cctv['ftp_defaults']['port']);
+        $this->assertEquals('${FTP_PASSWORD}', $cctv['ftp_defaults']['password']);
         $this->assertArrayHasKey('background_image', $cctv);
         $this->assertEquals('default', $cctv['background_image']);
     }
@@ -71,6 +73,88 @@ class DeployCctvTest extends TestCase
 
         $this->assertEquals($ftpTargets, $device['ftp_targets']);
         $this->assertEquals(5, $device['snapshot_interval_minutes']);
+    }
+
+    public function test_REQ_FTP_001_deploy_generates_ftp_targets_from_defaults(): void
+    {
+        $station = Station::factory()->create([
+            'config_json' => [
+                'area' => 10000, 'runoff' => 0.3, 'rain_to_rise_delay' => 15,
+                'passive_drainage_rate' => 0.05, 'simulate_mode' => 1,
+                'mqtt_targets' => ['dev-cluster', 'test-cluster'],
+            ],
+        ]);
+        $template = DeviceTemplate::factory()->cctv()->create();
+        Device::factory()->create([
+            'station_id' => $station->id,
+            'device_template_id' => $template->id,
+            'commu_id' => '001-CCTV',
+        ]);
+
+        $config = $this->exportAndReadConfig();
+
+        $stationId = $station->station_id;
+        $device = $config['stations'][$stationId]['devices'][0];
+
+        $this->assertArrayHasKey('ftp_targets', $device);
+        $this->assertCount(2, $device['ftp_targets']);
+        $this->assertEquals('devftp', $device['ftp_targets'][0]['username']);
+        $this->assertEquals('/dev_cluster', $device['ftp_targets'][0]['remote_path']);
+        $this->assertEquals('${FTP_HOST}', $device['ftp_targets'][0]['host']);
+        $this->assertEquals('testftp', $device['ftp_targets'][1]['username']);
+        $this->assertEquals('/test_cluster', $device['ftp_targets'][1]['remote_path']);
+    }
+
+    public function test_REQ_FTP_002_deploy_device_override_takes_precedence(): void
+    {
+        $station = Station::factory()->create([
+            'config_json' => [
+                'area' => 10000, 'runoff' => 0.3, 'rain_to_rise_delay' => 15,
+                'passive_drainage_rate' => 0.05, 'simulate_mode' => 1,
+                'mqtt_targets' => ['dev-cluster'],
+            ],
+        ]);
+        $template = DeviceTemplate::factory()->cctv()->create();
+        $customFtp = [
+            ['host' => 'custom.ftp.com', 'port' => 2121, 'username' => 'custom', 'password' => 'pass', 'remote_path' => '/custom'],
+        ];
+        Device::factory()->create([
+            'station_id' => $station->id,
+            'device_template_id' => $template->id,
+            'commu_id' => '001-CCTV',
+            'overrides_json' => ['ftp_targets' => $customFtp],
+        ]);
+
+        $config = $this->exportAndReadConfig();
+
+        $stationId = $station->station_id;
+        $device = $config['stations'][$stationId]['devices'][0];
+
+        $this->assertEquals($customFtp, $device['ftp_targets']);
+    }
+
+    public function test_REQ_FTP_003_deploy_no_mqtt_targets_no_ftp_generated(): void
+    {
+        $station = Station::factory()->create([
+            'config_json' => [
+                'area' => 10000, 'runoff' => 0.3, 'rain_to_rise_delay' => 15,
+                'passive_drainage_rate' => 0.05, 'simulate_mode' => 1,
+                // No mqtt_targets
+            ],
+        ]);
+        $template = DeviceTemplate::factory()->cctv()->create();
+        Device::factory()->create([
+            'station_id' => $station->id,
+            'device_template_id' => $template->id,
+            'commu_id' => '001-CCTV',
+        ]);
+
+        $config = $this->exportAndReadConfig();
+
+        $stationId = $station->station_id;
+        $device = $config['stations'][$stationId]['devices'][0];
+
+        $this->assertArrayNotHasKey('ftp_targets', $device);
     }
 
     public function test_existing_templates_unaffected_by_passthrough(): void

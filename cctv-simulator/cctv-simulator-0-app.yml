@@ -34,6 +34,12 @@ spec:
               value: "60"
             - name: PYTHONUNBUFFERED
               value: "1"
+            - name: FTP_HOST
+              value: "$FTP_HOST"
+            - name: FTP_PORT
+              value: "$FTP_PORT"
+            - name: FTP_PASSWORD
+              value: "$FTP_PASSWORD"
           resources:
             requests:
               memory: "64Mi"

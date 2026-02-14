@@ -216,5 +216,8 @@ deploy-cctv-simulator:
     # 3. Variable substitution
     - sed -i "s|\$REGISTRY_IMAGE_NAME|${REGISTRY_IMAGE_NAME}|g" cctv-simulator/cctv-simulator-0-app.yml
     - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" cctv-simulator/cctv-simulator-0-app.yml
+    - sed -i "s|\$FTP_HOST|${FTP_HOST}|g" cctv-simulator/cctv-simulator-0-app.yml
+    - sed -i "s|\$FTP_PORT|${FTP_PORT}|g" cctv-simulator/cctv-simulator-0-app.yml
+    - sed -i "s|\$FTP_PASSWORD|${FTP_PASSWORD}|g" cctv-simulator/cctv-simulator-0-app.yml
     # 4. Apply Manifests
     - kubectl apply -f cctv-simulator/cctv-simulator-0-app.yml

@@ -238,3 +238,19 @@ def test_resolve_env_vars_plain_string_unchanged():
     device = make_device()
     cam = merge_template_with_device(template, device, 'station001')
     assert cam.ftp_targets[0].password == 'plaintext123'
+
+
+def test_ftp_port_as_string_resolved_to_int(monkeypatch):
+    """Port as env var string (e.g. '21') should be converted to int."""
+    monkeypatch.setenv('FTP_PORT', '2121')
+    ftp_with_env_port = {
+        'host': 'ftp.example.com',
+        'port': '${FTP_PORT}',
+        'username': 'user',
+        'password': 'pass',
+    }
+    template = make_cctv_template(ftp_targets=[ftp_with_env_port])
+    device = make_device()
+    cam = merge_template_with_device(template, device, 'station001')
+    assert cam.ftp_targets[0].port == 2121
+    assert isinstance(cam.ftp_targets[0].port, int)

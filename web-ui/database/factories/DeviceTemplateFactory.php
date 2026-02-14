@@ -134,7 +134,13 @@ class DeviceTemplateFactory extends Factory
                 'version' => '1.0',
                 'sensors' => [],
                 'snapshot_interval_minutes' => 1,
-                'ftp_targets' => [],
+                'ftp_defaults' => [
+                    'host' => '${FTP_HOST}',
+                    'port' => '${FTP_PORT}',
+                    'password' => '${FTP_PASSWORD}',
+                    'remote_path' => '/',
+                    'passive_mode' => true,
+                ],
                 'background_image' => 'default',
             ],
         ]);

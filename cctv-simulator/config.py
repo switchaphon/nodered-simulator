@@ -87,8 +87,11 @@ def _parse_ftp_targets(targets: list, device_id: str) -> list:
     for i, t in enumerate(targets):
         try:
             resolved = {k: _resolve_env_vars(v) if isinstance(v, str) else v for k, v in t.items()}
+            # Convert port to int after env var resolution (${FTP_PORT} resolves to string "21")
+            if 'port' in resolved and isinstance(resolved['port'], str):
+                resolved['port'] = int(resolved['port']) if resolved['port'] else 21
             result.append(FtpTarget(**resolved))
-        except TypeError as e:
+        except (TypeError, ValueError) as e:
             raise ConfigError(f"Invalid FTP target #{i} for device {device_id}: {e}")
     return result
 
