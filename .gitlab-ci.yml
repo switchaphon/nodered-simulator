@@ -24,7 +24,10 @@ default:
 build-nodered:
   stage: build
   rules:
-    # Auto-trigger on changes (but still manual)
+    # Auto-trigger on version tag (e.g., v4.21)
+    - if: '$CI_COMMIT_TAG =~ /^v\d+/'
+      when: on_success
+    # Manual trigger on main branch
     - if: '$CI_COMMIT_BRANCH == "main"'
       changes:
         - docker/nodered/**/*
@@ -32,11 +35,10 @@ build-nodered:
         - flows/**/*
         - config/**/*
       when: manual
-    # Always allow manual trigger on main
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
   variables:
-    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+    REGISTRY_IMAGE_TAG: "${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
   script:
     - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin $GITLAB_REGISTRY_HOST
     - docker build -t $REGISTRY_IMAGE_NAME/nodered:$REGISTRY_IMAGE_TAG -f docker/nodered/Dockerfile .
@@ -46,17 +48,19 @@ build-nodered:
 build-webui:
   stage: build
   rules:
-    # Auto-trigger on changes (but still manual)
+    # Auto-trigger on version tag (e.g., v4.21)
+    - if: '$CI_COMMIT_TAG =~ /^v\d+/'
+      when: on_success
+    # Manual trigger on main branch
     - if: '$CI_COMMIT_BRANCH == "main"'
       changes:
         - docker/web-ui/**/*
         - web-ui/**/*
       when: manual
-    # Always allow manual trigger on main
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
   variables:
-    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+    REGISTRY_IMAGE_TAG: "${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
   script:
     - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin $GITLAB_REGISTRY_HOST
     - docker build -t $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG -f docker/web-ui/Dockerfile .
@@ -66,6 +70,10 @@ build-webui:
 build-cctv-simulator:
   stage: build
   rules:
+    # Auto-trigger on version tag (e.g., v4.21)
+    - if: '$CI_COMMIT_TAG =~ /^v\d+/'
+      when: on_success
+    # Manual trigger on main branch
     - if: '$CI_COMMIT_BRANCH == "main"'
       changes:
         - docker/cctv-simulator/**/*
@@ -74,7 +82,7 @@ build-cctv-simulator:
     - if: '$CI_COMMIT_BRANCH == "main"'
       when: manual
   variables:
-    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+    REGISTRY_IMAGE_TAG: "${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
   script:
     - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin $GITLAB_REGISTRY_HOST
     - docker build -t $REGISTRY_IMAGE_NAME/cctv-simulator:$REGISTRY_IMAGE_TAG -f docker/cctv-simulator/Dockerfile .
@@ -88,6 +96,9 @@ build-cctv-simulator:
 deploy-edge:
   stage: deploy
   rules:
+    # Manual deploy on version tag
+    - if: '$CI_COMMIT_TAG =~ /^v\d+/'
+      when: manual
     - if: '$CI_COMMIT_BRANCH == "main"'
       changes:
         - edge/**/*
@@ -121,6 +132,9 @@ deploy-edge:
 deploy-webui:
   stage: deploy
   rules:
+    # Manual deploy on version tag (after build completes)
+    - if: '$CI_COMMIT_TAG =~ /^v\d+/'
+      when: manual
     - if: '$CI_COMMIT_BRANCH == "main"'
       changes:
         - web-ui/**/*
@@ -130,7 +144,7 @@ deploy-webui:
   variables:
     WEBUI_DATA_DIR: "/mnt/data/web-ui/data"
     SHARED_DATA_DIR: "/mnt/data/nodered/shared"
-    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+    REGISTRY_IMAGE_TAG: "${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
   script:
     # 1. Prepare Host Directories (data + shared volume)
     - docker run --interactive --rm --env WEBUI_DATA_DIR --env SHARED_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $WEBUI_DATA_DIR $SHARED_DATA_DIR && chmod 777 $SHARED_DATA_DIR"
@@ -144,6 +158,9 @@ deploy-webui:
 deploy-nodered:
   stage: deploy
   rules:
+    # Manual deploy on version tag (after build completes)
+    - if: '$CI_COMMIT_TAG =~ /^v\d+/'
+      when: manual
     - if: '$CI_COMMIT_BRANCH == "main"'
       changes:
         - nodered/**/*
@@ -153,7 +170,7 @@ deploy-nodered:
   variables:
     NODERED_DATA_DIR: "/mnt/data/nodered/data"
     SHARED_DATA_DIR: "/mnt/data/nodered/shared"
-    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+    REGISTRY_IMAGE_TAG: "${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
   script:
     # 1. Prepare Host Directories (data + shared volume)
     - docker run --interactive --rm --env NODERED_DATA_DIR --env SHARED_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $NODERED_DATA_DIR $SHARED_DATA_DIR && chown -R 1000:1000 $NODERED_DATA_DIR && chmod 777 $SHARED_DATA_DIR"
@@ -178,6 +195,9 @@ deploy-nodered:
 deploy-cctv-simulator:
   stage: deploy
   rules:
+    # Manual deploy on version tag (after build completes)
+    - if: '$CI_COMMIT_TAG =~ /^v\d+/'
+      when: manual
     - if: '$CI_COMMIT_BRANCH == "main"'
       changes:
         - cctv-simulator/**/*
@@ -187,7 +207,7 @@ deploy-cctv-simulator:
   variables:
     CCTV_BG_DIR: "/mnt/data/cctv-simulator/backgrounds"
     SHARED_DATA_DIR: "/mnt/data/nodered/shared"
-    REGISTRY_IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+    REGISTRY_IMAGE_TAG: "${CI_COMMIT_TAG:-$CI_COMMIT_SHORT_SHA}"
   script:
     # 1. Prepare Host Directories (backgrounds + shared volume)
     - docker run --interactive --rm --env CCTV_BG_DIR --env SHARED_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $CCTV_BG_DIR $SHARED_DATA_DIR && chmod 777 $SHARED_DATA_DIR"
