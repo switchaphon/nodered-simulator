@@ -1,7 +1,7 @@
 # Node-RED Simulator - Web UI
 
-**Version:** v4.22
-**Last Updated:** February 13, 2026
+**Version:** v4.23
+**Last Updated:** February 15, 2026
 **Framework:** Laravel 12 + PHP 8.2
 
 A configuration management interface for the Node-RED Simulator with a terminal-inspired aesthetic.
@@ -132,7 +132,7 @@ web-ui/
 
 ## Testing
 
-### PHPUnit Tests (140 tests)
+### PHPUnit Tests (163 tests)
 
 ```bash
 php artisan test

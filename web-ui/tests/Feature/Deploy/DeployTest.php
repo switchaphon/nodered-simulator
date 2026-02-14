@@ -61,7 +61,7 @@ class DeployTest extends TestCase
             'commu_id' => '001-WATERQUALITY',
             'overrides_json' => [
                 'override_sensors' => [
-                    'SENSOR_PH' => ['initial_value' => 8, 'min' => 2, 'max' => 12],
+                    'SENSOR_WATER_PH' => ['initial_value' => 8, 'min' => 2, 'max' => 12],
                 ],
             ],
         ]);
@@ -79,7 +79,7 @@ class DeployTest extends TestCase
             'device_template_id' => $template->id,
             'commu_id' => '001-WATERQUALITY',
             'overrides_json' => [
-                'offline_sensors' => ['SENSOR_PH'],
+                'offline_sensors' => ['SENSOR_WATER_PH'],
             ],
         ]);
 
@@ -102,5 +102,43 @@ class DeployTest extends TestCase
 
         $response = $this->post(route('deploy.export'));
         $response->assertStatus(200);
+    }
+
+    public function test_REQ_DEP_004_export_includes_enabled_true_for_enabled_station(): void
+    {
+        $station = Station::factory()->create(['is_enabled' => true]);
+
+        $response = $this->post(route('deploy.export'));
+        $response->assertStatus(200);
+
+        $configPath = $response->json('file');
+        $config = json_decode(file_get_contents($configPath), true);
+
+        $this->assertTrue($config['stations'][$station->station_id]['enabled']);
+    }
+
+    public function test_REQ_DEP_004_export_includes_enabled_false_for_disabled_station(): void
+    {
+        $station = Station::factory()->create(['is_enabled' => false]);
+
+        $response = $this->post(route('deploy.export'));
+        $response->assertStatus(200);
+
+        $configPath = $response->json('file');
+        $config = json_decode(file_get_contents($configPath), true);
+
+        $this->assertFalse($config['stations'][$station->station_id]['enabled']);
+    }
+
+    public function test_REQ_DEP_004_export_includes_disabled_stations_in_output(): void
+    {
+        Station::factory()->create(['is_enabled' => true, 'station_id' => 'station_a']);
+        Station::factory()->create(['is_enabled' => false, 'station_id' => 'station_b']);
+
+        $response = $this->post(route('deploy.export'));
+        $response->assertStatus(200);
+
+        $data = $response->json();
+        $this->assertEquals(2, $data['stats']['stations']);
     }
 }

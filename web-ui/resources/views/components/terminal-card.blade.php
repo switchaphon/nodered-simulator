@@ -5,11 +5,11 @@
   <div class="flex items-center gap-2 px-4 py-3 border-b border-terminal-border">
     <x-traffic-lights />
     <span
-      class="font-mono text-sm font-bold text-white {{ $linkable ? 'group-hover:text-accent-orange transition-colors' : '' }}">{{ $title }}</span>
+      class="font-mono text-sm font-bold text-foreground {{ $linkable ? 'group-hover:text-accent-orange transition-colors' : '' }}">{{ $title }}</span>
     @if($status)
       @php
         $statusColor = match ($status) {
-          'offline', 'error' => 'text-destructive',
+          'offline', 'error', 'disabled' => 'text-destructive',
           'warning', 'editing' => 'text-accent-orange',
           default => 'text-accent-green',
         };

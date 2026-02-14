@@ -12,6 +12,13 @@ const stations = flow.get("_stations");
 // Send station data separately, using node.send() instead of return
 for (let stationId in stations) {
   const station = stations[stationId];
+
+  // Skip disabled stations (enabled === false, missing key = enabled)
+  if (station.enabled === false) {
+    if (DEBUG) node.warn(`Skipping disabled station: ${stationId}`);
+    continue;
+  }
+
   station.id = stationId;
   const stationOut = []; // array for each station
   const deviceGroups = {}; // key = measurement|type

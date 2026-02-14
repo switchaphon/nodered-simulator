@@ -86,7 +86,7 @@
 
     @if ($isCctv)
         <div class="space-y-4">
-            <h2 class="font-mono"><span class="text-accent-green">$</span> cat cctv_defaults.json <span class="text-muted-foreground"># CCTV defaults</span></h2>
+            <h2 class="font-mono"><span class="text-accent-green">$</span> cat cctv_defaults.json </h2>
             <x-terminal-card title="cctv_defaults.json" status="data">
                 @php
                     $ftpDefaults = $template->config_json['ftp_defaults'] ?? null;
@@ -100,21 +100,23 @@
                         <dt class="text-muted-foreground font-mono">background_image:</dt>
                         <dd class="font-mono">{{ $template->config_json['background_image'] ?? 'N/A' }}</dd>
                     </div>
-                    <div class="pt-2 border-t border-terminal-border/30">
-                        <dt class="text-muted-foreground font-mono mb-2">ftp_defaults:</dt>
+                    <div class="flex gap-4 items-start pt-2">
+                        <dt class="text-muted-foreground font-mono whitespace-nowrap pt-2">ftp_defaults:</dt>
                         @if($ftpDefaults)
-                            <div class="rounded border border-terminal-border/50 p-3 bg-muted/20 ml-4">
-                                <table class="w-full text-sm">
-                                    <tbody>
-                                        <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">host:</td><td class="font-mono py-0.5 text-right">{{ resolve_env_vars($ftpDefaults['host'] ?? '') }}</td></tr>
-                                        <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">port:</td><td class="font-mono py-0.5 text-right">{{ resolve_env_vars($ftpDefaults['port'] ?? 21) }}</td></tr>
-                                        <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">password:</td><td class="font-mono py-0.5 text-right">{{ resolve_env_vars($ftpDefaults['password'] ?? '') }}</td></tr>
-                                        <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">passive_mode:</td><td class="font-mono py-0.5 text-right">{{ ($ftpDefaults['passive_mode'] ?? true) ? 'true' : 'false' }}</td></tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                            <dd class="flex-1">
+                                <div class="rounded border border-terminal-border/50 p-4 bg-muted/20">
+                                    <table class="w-full text-sm">
+                                        <tbody>
+                                            <tr><td class="text-muted-foreground font-mono pr-4 py-1.5 whitespace-nowrap">host:</td><td class="font-mono py-1.5 text-right">{{ resolve_env_vars($ftpDefaults['host'] ?? '') }}</td></tr>
+                                            <tr><td class="text-muted-foreground font-mono pr-4 py-1.5 whitespace-nowrap">port:</td><td class="font-mono py-1.5 text-right">{{ resolve_env_vars($ftpDefaults['port'] ?? 21) }}</td></tr>
+                                            <tr><td class="text-muted-foreground font-mono pr-4 py-1.5 whitespace-nowrap">password:</td><td class="font-mono py-1.5 text-right">****</td></tr>
+                                            <tr><td class="text-muted-foreground font-mono pr-4 py-1.5 whitespace-nowrap">passive_mode:</td><td class="font-mono py-1.5 text-right">{{ ($ftpDefaults['passive_mode'] ?? true) ? 'true' : 'false' }}</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </dd>
                         @else
-                            <p class="text-muted-foreground text-sm pl-4">No FTP defaults configured</p>
+                            <dd class="text-muted-foreground text-sm pt-2">No FTP defaults configured</dd>
                         @endif
                     </div>
                 </dl>

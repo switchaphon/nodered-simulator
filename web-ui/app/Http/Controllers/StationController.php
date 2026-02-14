@@ -23,6 +23,11 @@ class StationController extends Controller
             });
         }
 
+        // Filter by enabled status
+        if ($request->has('status') && $request->input('status') !== '') {
+            $query->where('is_enabled', $request->input('status'));
+        }
+
         // Filter by simulate_mode (stored as string "1" or "0" in config_json)
         if ($request->has('simulate_mode') && $request->input('simulate_mode') !== '') {
             $simulateModeValue = $request->input('simulate_mode'); // "1" or "0"
@@ -173,6 +178,22 @@ class StationController extends Controller
         return redirect()
             ->route('stations.show', $station->id)
             ->with('success', 'Station updated successfully.');
+    }
+
+    /**
+     * Toggle the enabled/disabled status of a station.
+     */
+    public function toggleEnabled($id)
+    {
+        $station = Station::findOrFail($id);
+
+        $station->update(['is_enabled' => !$station->is_enabled]);
+
+        $status = $station->is_enabled ? 'enabled' : 'disabled';
+
+        return redirect()
+            ->route('stations.show', $station->id)
+            ->with('success', "Station {$status} successfully.");
     }
 
     /**

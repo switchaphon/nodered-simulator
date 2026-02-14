@@ -186,7 +186,7 @@ class SeedCctvTest extends TestCase
                             'commu_id' => '001-WATERPUMP',
                             'offline' => false,
                             'override_sensors' => ['STATUS_PUMP_ON' => ['min' => 0, 'max' => 2]],
-                            'offline_sensors' => ['SENSOR_PH'],
+                            'offline_sensors' => ['SENSOR_WATER_PH'],
                             'bias_factor' => 1.5,
                             'disable_abort' => 1,
                             'position' => 'outside',

@@ -232,7 +232,7 @@ class DeviceCctvEditTest extends TestCase
         $response = $this->get(route('devices.edit', $device->id));
 
         $response->assertStatus(200);
-        $response->assertSee('${FTP_HOST}', false);
+        $response->assertSee('ftp.rpro.digitalsmart.city', false);
     }
 
     public function test_REQ_CCTV_024_edit_no_ftp_targets_clears_override(): void

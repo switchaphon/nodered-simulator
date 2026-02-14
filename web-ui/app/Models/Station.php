@@ -25,6 +25,7 @@ class Station extends Model
         'station_id',
         'station_name',
         'config_json',
+        'is_enabled',
     ];
 
     /**
@@ -34,6 +35,7 @@ class Station extends Model
      */
     protected $casts = [
         'config_json' => 'array',
+        'is_enabled' => 'boolean',
     ];
 
     /**

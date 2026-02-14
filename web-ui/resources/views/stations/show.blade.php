@@ -14,10 +14,23 @@
             </a>
             <div class="flex items-start justify-between gap-4">
                 <div class="space-y-1">
-                    <h1 class="font-mono">{{ $station->station_name }}</h1>
+                    <h1 class="font-mono {{ $station->is_enabled ? 'text-accent-green' : 'text-destructive' }}">{{ $station->station_name }}</h1>
                     <p class="text-sm text-muted-foreground font-mono">{{ $station->station_id }}</p>
                 </div>
                 <div class="flex items-center gap-2">
+                    <form method="POST" action="{{ route('stations.toggle-enabled', $station->id) }}" class="inline">
+                        @csrf
+                        @method('PATCH')
+                        <div class="flex gap-1 p-0.5 bg-muted rounded-lg w-fit h-9">
+                            @if($station->is_enabled)
+                                <span class="inline-flex items-center px-3 rounded-md text-sm font-medium font-mono bg-background text-accent-green shadow-sm border border-terminal-border">Enabled</span>
+                                <button type="submit" class="inline-flex items-center px-3 rounded-md text-sm font-medium font-mono transition-colors cursor-pointer text-muted-foreground hover:text-foreground">Disabled</button>
+                            @else
+                                <button type="submit" class="inline-flex items-center px-3 rounded-md text-sm font-medium font-mono transition-colors cursor-pointer text-muted-foreground hover:text-foreground">Enabled</button>
+                                <span class="inline-flex items-center px-3 rounded-md text-sm font-medium font-mono bg-background text-destructive shadow-sm border border-terminal-border">Disabled</span>
+                            @endif
+                        </div>
+                    </form>
                     <a href="{{ route('stations.edit', $station->id) }}"
                         class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono transition-colors border border-terminal-border bg-terminal-card hover:bg-muted hover:border-accent-orange h-9 px-3">
                         <svg class="mr-2 h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -26,6 +39,7 @@
                         </svg>
                         Edit
                     </a>
+                    <div class="flex-1"></div>
                     <form method="POST" action="{{ route('stations.destroy', $station->id) }}"
                         onsubmit="return confirm('Are you sure you want to delete this station? This will also delete all associated devices.');"
                         class="inline">
@@ -78,7 +92,7 @@
                             <dd>
                                 <span
                                     class="inline-flex items-center rounded px-2 py-1 text-xs font-medium font-mono {{ $station->config_json['simulate_mode'] ? 'bg-accent-green/10 text-accent-green' : 'bg-muted text-muted-foreground' }}">
-                                    {{ $station->config_json['simulate_mode'] ? 'Enabled' : 'Disabled' }}
+                                    {{ $station->config_json['simulate_mode'] ? 'Dynamic mode' : 'Static mode' }}
                                 </span>
                             </dd>
                         </div>

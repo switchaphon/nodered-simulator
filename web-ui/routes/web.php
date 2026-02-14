@@ -22,6 +22,7 @@ Route::get('/stations/{id}', [StationController::class, 'show'])->name('stations
 Route::get('/stations/{id}/edit', [StationController::class, 'edit'])->name('stations.edit');
 Route::put('/stations/{id}', [StationController::class, 'update'])->name('stations.update');
 Route::delete('/stations/{id}', [StationController::class, 'destroy'])->name('stations.destroy');
+Route::patch('/stations/{id}/toggle-enabled', [StationController::class, 'toggleEnabled'])->name('stations.toggle-enabled');
 
 // Device routes (RESTful resource)
 Route::get('/devices', [DeviceController::class, 'index'])->name('devices.index');

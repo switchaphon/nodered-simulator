@@ -92,7 +92,7 @@ class DeviceCctvDisplayTest extends TestCase
         $response = $this->get(route('devices.show', $device->id));
 
         $response->assertStatus(200);
-        $response->assertSee('****', false);
+        $response->assertDontSee('password', false);
         $response->assertDontSee('secret123', false);
     }
 
@@ -136,7 +136,7 @@ class DeviceCctvDisplayTest extends TestCase
         $response = $this->get(route('devices.show', $device->id));
 
         $response->assertStatus(200);
-        $response->assertSee('${FTP_HOST}', false);
+        $response->assertSee('ftp.rpro.digitalsmart.city', false);
         $response->assertSee('devftp', false);
         $response->assertSee('testftp', false);
         $response->assertDontSee('No FTP targets configured', false);
@@ -256,7 +256,7 @@ class DeviceCctvDisplayTest extends TestCase
         $response->assertSee('ftp.custom.com', false);
         // Non-overridden target should NOT show "No FTP targets configured"
         $response->assertDontSee('No FTP targets configured', false);
-        // testftp should fall back to ftp_defaults (${FTP_HOST})
-        $response->assertSee('${FTP_HOST}', false);
+        // testftp should fall back to ftp_defaults (resolved from env)
+        $response->assertSee('ftp.rpro.digitalsmart.city', false);
     }
 }

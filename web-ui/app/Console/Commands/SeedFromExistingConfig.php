@@ -193,6 +193,7 @@ class SeedFromExistingConfig extends Command
                 'station_id' => $stationId,
                 'station_name' => $station['station_name'] ?? $stationId,
                 'config_json' => $station,
+                'is_enabled' => $station['enabled'] ?? true,
             ]);
 
             $stationCreated++;

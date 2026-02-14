@@ -105,6 +105,9 @@ def extract_cctv_devices(config: dict) -> list:
 
     cameras = []
     for station_id, station in config.get('stations', {}).items():
+        if station.get('enabled') is False:
+            logger.info("Skipping disabled station %s", station_id)
+            continue
         for device in station.get('devices', []):
             if device.get('template') != 'CCTV_v1':
                 continue

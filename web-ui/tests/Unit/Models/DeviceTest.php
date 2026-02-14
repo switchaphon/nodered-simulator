@@ -45,12 +45,12 @@ class DeviceTest extends TestCase
         $device = Device::factory()->create([
             'station_id' => $station->id,
             'device_template_id' => $template->id,
-            'overrides_json' => ['offline_sensors' => ['SENSOR_PH']],
+            'overrides_json' => ['offline_sensors' => ['SENSOR_WATER_PH']],
         ]);
 
         $device->refresh();
         $this->assertIsArray($device->overrides_json);
-        $this->assertEquals(['SENSOR_PH'], $device->overrides_json['offline_sensors']);
+        $this->assertEquals(['SENSOR_WATER_PH'], $device->overrides_json['offline_sensors']);
     }
 
     public function test_offline_sensors_accessor(): void
@@ -61,17 +61,17 @@ class DeviceTest extends TestCase
             'station_id' => $station->id,
             'device_template_id' => $template->id,
             'overrides_json' => [
-                'offline_sensors' => ['SENSOR_PH', 'SENSOR_DO'],
+                'offline_sensors' => ['SENSOR_WATER_PH', 'SENSOR_WATER_O2'],
             ],
         ]);
 
-        $this->assertEquals(['SENSOR_PH', 'SENSOR_DO'], $device->offline_sensors);
+        $this->assertEquals(['SENSOR_WATER_PH', 'SENSOR_WATER_O2'], $device->offline_sensors);
     }
 
     public function test_override_sensors_accessor(): void
     {
         $overrides = [
-            'SENSOR_PH' => ['initial_value' => 8, 'min' => 1, 'max' => 12],
+            'SENSOR_WATER_PH' => ['initial_value' => 8, 'min' => 1, 'max' => 12],
         ];
         $station = Station::factory()->create();
         $template = DeviceTemplate::factory()->create();

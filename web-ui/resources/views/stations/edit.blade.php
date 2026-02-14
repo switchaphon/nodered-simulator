@@ -12,7 +12,7 @@
                 </svg>
                 cd ../{{ $station->station_name }}
             </a>
-            <h1 class="font-mono"><span class="text-accent-green">$</span> vim config.json</h1>
+            <h1 class="font-mono"><span class="{{ $station->is_enabled ? 'text-accent-green' : 'text-destructive' }}">$</span> vim config.json</h1>
             <p class="text-sm text-muted-foreground font-mono">{{ $station->station_id }}</p>
         </div>
 
@@ -131,7 +131,7 @@
                     <input type="checkbox" id="simulate_mode" name="simulate_mode" value="1" {{ old('simulate_mode', $station->config_json['simulate_mode'] ?? true) ? 'checked' : '' }}
                         class="h-4 w-4 rounded border-terminal-border text-accent-orange focus:ring-2 focus:ring-accent-orange focus:ring-offset-2">
                     <label for="simulate_mode" class="text-sm font-medium leading-none font-mono">
-                        simulate_mode: true <span class="text-muted-foreground">// physics-based simulation</span>
+                        simulate_mode: Dynamic mode (realistic-simulated)
                     </label>
                 </div>
 

@@ -24,6 +24,14 @@ class StationFactory extends Factory
                 'simulate_mode' => 1,
                 'mqtt_targets' => ['dev-cluster'],
             ],
+            'is_enabled' => true,
         ];
+    }
+
+    public function disabled(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'is_enabled' => false,
+        ]);
     }
 }

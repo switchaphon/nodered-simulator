@@ -328,6 +328,72 @@ class SeedMergeTest extends TestCase
     // Without merge: still wipes and re-seeds (backward compat)
     // -------------------------------------------------------
 
+    // -------------------------------------------------------
+    // Seed: enabled flag import
+    // -------------------------------------------------------
+
+    public function test_seed_imports_enabled_false_from_config(): void
+    {
+        DeviceTemplate::factory()->create(['template_id' => 'WATER_PUMP_v1']);
+
+        $station = $this->makeStation('Disabled Station');
+        $station['enabled'] = false;
+
+        $this->writeConfig($this->makeConfig(
+            templates: ['WATER_PUMP_v1' => $this->makeTemplate('Water Pump v1', 'WATER_PUMP')],
+            stations: ['station_disabled' => $station],
+        ));
+
+        $this->artisan('seed:from-files', ['--no-extract' => true, '--force' => true])
+            ->assertExitCode(0);
+
+        $imported = Station::where('station_id', 'station_disabled')->first();
+        $this->assertNotNull($imported);
+        $this->assertFalse($imported->is_enabled);
+    }
+
+    public function test_seed_imports_enabled_true_from_config(): void
+    {
+        DeviceTemplate::factory()->create(['template_id' => 'WATER_PUMP_v1']);
+
+        $station = $this->makeStation('Enabled Station');
+        $station['enabled'] = true;
+
+        $this->writeConfig($this->makeConfig(
+            templates: ['WATER_PUMP_v1' => $this->makeTemplate('Water Pump v1', 'WATER_PUMP')],
+            stations: ['station_enabled' => $station],
+        ));
+
+        $this->artisan('seed:from-files', ['--no-extract' => true, '--force' => true])
+            ->assertExitCode(0);
+
+        $imported = Station::where('station_id', 'station_enabled')->first();
+        $this->assertNotNull($imported);
+        $this->assertTrue($imported->is_enabled);
+    }
+
+    public function test_seed_defaults_to_enabled_when_key_missing(): void
+    {
+        DeviceTemplate::factory()->create(['template_id' => 'WATER_PUMP_v1']);
+
+        // No 'enabled' key in station config (backward compat)
+        $this->writeConfig($this->makeConfig(
+            templates: ['WATER_PUMP_v1' => $this->makeTemplate('Water Pump v1', 'WATER_PUMP')],
+            stations: ['station_old' => $this->makeStation('Old Station')],
+        ));
+
+        $this->artisan('seed:from-files', ['--no-extract' => true, '--force' => true])
+            ->assertExitCode(0);
+
+        $imported = Station::where('station_id', 'station_old')->first();
+        $this->assertNotNull($imported);
+        $this->assertTrue($imported->is_enabled);
+    }
+
+    // -------------------------------------------------------
+    // Without merge: still wipes and re-seeds (backward compat)
+    // -------------------------------------------------------
+
     public function test_without_merge_still_wipes_existing_data(): void
     {
         $template = DeviceTemplate::factory()->create(['template_id' => 'OLD_TEMPLATE']);

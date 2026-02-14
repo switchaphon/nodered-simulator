@@ -28,11 +28,11 @@ class SensorOfflineTest extends TestCase
         $device = $this->createDeviceWithSensor();
 
         $this->patch(
-            route('devices.sensors.toggle-offline', ['device' => $device->id, 'sensorKey' => 'SENSOR_PH'])
+            route('devices.sensors.toggle-offline', ['device' => $device->id, 'sensorKey' => 'SENSOR_WATER_PH'])
         );
 
         $device->refresh();
-        $this->assertContains('SENSOR_PH', $device->overrides_json['offline_sensors'] ?? []);
+        $this->assertContains('SENSOR_WATER_PH', $device->overrides_json['offline_sensors'] ?? []);
     }
 
     public function test_REQ_SEN_021_toggle_online_removes_from_array(): void
@@ -40,16 +40,16 @@ class SensorOfflineTest extends TestCase
         $device = $this->createDeviceWithSensor();
         $device->update([
             'overrides_json' => [
-                'offline_sensors' => ['SENSOR_PH'],
+                'offline_sensors' => ['SENSOR_WATER_PH'],
             ],
         ]);
 
         $this->patch(
-            route('devices.sensors.toggle-offline', ['device' => $device->id, 'sensorKey' => 'SENSOR_PH'])
+            route('devices.sensors.toggle-offline', ['device' => $device->id, 'sensorKey' => 'SENSOR_WATER_PH'])
         );
 
         $device->refresh();
-        $this->assertNotContains('SENSOR_PH', $device->overrides_json['offline_sensors'] ?? []);
+        $this->assertNotContains('SENSOR_WATER_PH', $device->overrides_json['offline_sensors'] ?? []);
     }
 
     public function test_REQ_SEN_022_offline_preserves_overrides(): void
@@ -58,18 +58,18 @@ class SensorOfflineTest extends TestCase
         $device->update([
             'overrides_json' => [
                 'override_sensors' => [
-                    'SENSOR_PH' => ['initial_value' => 8, 'min' => 2, 'max' => 12],
+                    'SENSOR_WATER_PH' => ['initial_value' => 8, 'min' => 2, 'max' => 12],
                 ],
-                'offline_sensors' => ['SENSOR_PH'],
+                'offline_sensors' => ['SENSOR_WATER_PH'],
             ],
         ]);
 
         $this->patch(
-            route('devices.sensors.toggle-offline', ['device' => $device->id, 'sensorKey' => 'SENSOR_PH'])
+            route('devices.sensors.toggle-offline', ['device' => $device->id, 'sensorKey' => 'SENSOR_WATER_PH'])
         );
 
         $device->refresh();
-        $this->assertArrayHasKey('SENSOR_PH', $device->overrides_json['override_sensors'] ?? []);
+        $this->assertArrayHasKey('SENSOR_WATER_PH', $device->overrides_json['override_sensors'] ?? []);
     }
 
     public function test_REQ_SEN_022_back_online_shows_overridden_status(): void
@@ -78,14 +78,14 @@ class SensorOfflineTest extends TestCase
         $device->update([
             'overrides_json' => [
                 'override_sensors' => [
-                    'SENSOR_PH' => ['initial_value' => 8, 'min' => 2, 'max' => 12],
+                    'SENSOR_WATER_PH' => ['initial_value' => 8, 'min' => 2, 'max' => 12],
                 ],
-                'offline_sensors' => ['SENSOR_PH'],
+                'offline_sensors' => ['SENSOR_WATER_PH'],
             ],
         ]);
 
         $this->patch(
-            route('devices.sensors.toggle-offline', ['device' => $device->id, 'sensorKey' => 'SENSOR_PH'])
+            route('devices.sensors.toggle-offline', ['device' => $device->id, 'sensorKey' => 'SENSOR_WATER_PH'])
         );
 
         $response = $this->get(route('devices.show', $device->id));

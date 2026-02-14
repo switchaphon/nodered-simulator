@@ -268,6 +268,12 @@ if (!stationConfig) {
     return null;
 }
 
+if (stationConfig.enabled === false) {
+    if (DEBUG) node.warn(`[${executionId}] Station ${msg.payload.stationCode} is disabled`);
+    sendAck('STATION_NOT_FOUND', 0, executionId);
+    return null;
+}
+
 const serialParts = msg.payload.serial.split('-');
 const deviceCommuId = serialParts.slice(1).join('-');
 

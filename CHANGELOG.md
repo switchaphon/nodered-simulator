@@ -10,6 +10,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ---
+
+## [4.23] - 2026-02-15
+
+### Fixed
+
+- **DeviceTemplateSeeder - Complete Sensor Lists**
+  - Fixed all 7 device templates to include complete sensor data from `managed_config.default.json`
+  - **WATER_PUMP_v1**: 1 → 36 sensors
+    - Previously: Only `STATUS_PUMP_ON`
+    - Now includes: All `TIME_*`, `POWER_*`, `SENSOR_*`, `ERROR_*`, `MODE`, `SELECTOR` fields (36 total)
+  - **WATER_GATE_v1**: 1 → 26 sensors
+    - Previously: Only `SENSOR_DOOR_LEVEL`
+    - Now includes: `VELOCITY`, `FLOW_*`, `STATUS_*`, `ERROR_*`, `GATE_*`, `MODE`, `SELECTOR` fields (26 total)
+  - **MOBILE_PUMP_v1**: 1 → 11 sensors
+    - Previously: Only `STATUS_PUMP_ON`
+    - Now includes: `SENSOR_TEMP_*`, `GPS_*`, `SELECTOR`, `TURN_OFF` fields (11 total)
+  - **WATER_LEVEL_SENSOR_v1**: Added missing attributes `position` and `rate_per_hour` to match config
+  - **RAINFALL_SENSOR_v1**: Added missing attribute `rate_per_hour` to match config
+  - **WATER_QUALITY_SENSOR_v1**: 2 → 5 sensors + FIXED sensor names
+    - Previously: Only `SENSOR_PH` and `SENSOR_DO` (incorrect names)
+    - Now includes: `SENSOR_WATER_PH`, `SENSOR_WATER_O2`, `SENSOR_WATER_SALINITY`, `SENSOR_WATER_CONDUCTIVITY`, `SENSOR_WATER_TEMPERATURE` (5 total)
+    - Corrected sensor names to match config: `SENSOR_PH` → `SENSOR_WATER_PH`, `SENSOR_DO` → `SENSOR_WATER_O2`
+  - **CCTV_v1**: No changes (no sensors)
+
+### Changed
+
+- **DeviceTemplateFactory**: Updated all factory states to match seeder changes
+  - All factory states now generate full sensor lists
+  - Water quality sensor names corrected across all factory methods
+
+- **Test Suite Updates**: Renamed sensor names across 5 test files
+  - `SENSOR_PH` → `SENSOR_WATER_PH`
+  - `SENSOR_DO` → `SENSOR_WATER_O2`
+  - Updated files: `DeployTest.php`, `DeviceTest.php`, `SensorOverrideTest.php`, `SensorOfflineTest.php`, `SeedCctvTest.php`
+
+- **Test Count**
+  - PHPUnit: 140 → 163 tests (424 assertions)
+  - Python pytest: 32 tests (unchanged)
+  - Playwright: 12 tests (unchanged)
+  - Total: 207 tests GREEN
+
+### Production Deployment Note
+
+After deploying v4.23 to production, run the following command to update existing device templates with complete sensor lists:
+
+```bash
+kubectl exec -it deployment/web-ui-0-app -- php artisan db:seed --class=DeviceTemplateSeeder
+```
+
+This will update all templates in the production database to include the full sensor lists.
+
+---
+
 ## [4.22] - 2026-02-14
 
 ### Added
@@ -1261,8 +1314,9 @@ _Problem solved through systematic debugging and collaboration!_
 
 | Version | Date       | Key Features                                                                    |
 | ------- | ---------- | ------------------------------------------------------------------------------- |
-| 4.20    | 2026-02-13 | CCTV Snapshot Simulator, CCTV_v1 template, config passthrough pattern            |
+| 4.23    | 2026-02-15 | DeviceTemplateSeeder sensor data fix: complete sensor lists for all templates   |
 | 4.22    | 2026-02-14 | Default FTP Configuration: ftp_defaults, auto-generated FTP targets for CCTV    |
+| 4.20    | 2026-02-13 | CCTV Snapshot Simulator, CCTV_v1 template, config passthrough pattern            |
 | 4.19    | 2026-02-12 | Database persistence fix, bulk station import --merge, sensor display labels     |
 | 4.18    | 2026-02-10 | Global deploy button, device pagination, template card height consistency       |
 | 4.17    | 2026-02-09 | Documentation overhaul - USER_MANUAL, NODERED_GUIDE, DEPLOYMENT_CHECKLIST       |
@@ -1315,4 +1369,4 @@ _Problem solved through systematic debugging and collaboration!_
 
 **Maintained by:** Development Team @ Digital Smart City
 
-**Last Updated:** 2026-02-13
+**Last Updated:** 2026-02-15

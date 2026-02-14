@@ -221,6 +221,7 @@ class DeployController extends Controller
             return [
                 'station_id' => $station->station_id,
                 'station_name' => $station->station_name,
+                'enabled' => $station->is_enabled,
                 'devices' => $devices,
                 'area' => $station->config_json['area'] ?? 10000,
                 'runoff' => $station->config_json['runoff'] ?? 0.3,

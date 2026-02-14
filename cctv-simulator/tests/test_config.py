@@ -254,3 +254,55 @@ def test_ftp_port_as_string_resolved_to_int(monkeypatch):
     cam = merge_template_with_device(template, device, 'station001')
     assert cam.ftp_targets[0].port == 2121
     assert isinstance(cam.ftp_targets[0].port, int)
+
+
+# --- station enabled/disabled ---
+
+def test_extract_cctv_devices_skips_disabled_station():
+    """Stations with enabled=False should be skipped entirely."""
+    config = make_config(
+        templates={'CCTV_v1': make_cctv_template(ftp_targets=[FTP_TARGET])},
+        stations={
+            'station001': {
+                'enabled': False,
+                'devices': [
+                    make_device(ftp_targets=[FTP_TARGET]),
+                ],
+            },
+        },
+    )
+    cameras = extract_cctv_devices(config)
+    assert len(cameras) == 0
+
+
+def test_extract_cctv_devices_includes_enabled_station():
+    """Stations with enabled=True should be processed normally."""
+    config = make_config(
+        templates={'CCTV_v1': make_cctv_template(ftp_targets=[FTP_TARGET])},
+        stations={
+            'station001': {
+                'enabled': True,
+                'devices': [
+                    make_device(ftp_targets=[FTP_TARGET]),
+                ],
+            },
+        },
+    )
+    cameras = extract_cctv_devices(config)
+    assert len(cameras) == 1
+
+
+def test_extract_cctv_devices_missing_enabled_key_defaults_to_enabled():
+    """Stations without 'enabled' key should be treated as enabled (backward compat)."""
+    config = make_config(
+        templates={'CCTV_v1': make_cctv_template(ftp_targets=[FTP_TARGET])},
+        stations={
+            'station001': {
+                'devices': [
+                    make_device(ftp_targets=[FTP_TARGET]),
+                ],
+            },
+        },
+    )
+    cameras = extract_cctv_devices(config)
+    assert len(cameras) == 1

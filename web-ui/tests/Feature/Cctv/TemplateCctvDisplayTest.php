@@ -41,8 +41,8 @@ class TemplateCctvDisplayTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee('ftp_defaults', false);
-        $response->assertSee('${FTP_HOST}', false);
-        $response->assertSee('${FTP_PORT}', false);
+        $response->assertSee('ftp.rpro.digitalsmart.city', false);
+        $response->assertSee('21', false);
         $response->assertDontSee('No FTP targets configured', false);
     }
 

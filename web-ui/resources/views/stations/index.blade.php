@@ -35,10 +35,15 @@
                     </div>
                 </div>
                 <div class="flex flex-wrap gap-2">
+                    <x-dropdown name="status" :selected="request('status', '')" :options="[
+            ['value' => '', 'label' => '--all-status'],
+            ['value' => '1', 'label' => '--enabled'],
+            ['value' => '0', 'label' => '--disabled'],
+        ]" placeholder="--all-status" :autoSubmit="true" minWidth="140px" />
                     <x-dropdown name="simulate_mode" :selected="request('simulate_mode', '')" :options="[
             ['value' => '', 'label' => '--all-mode'],
-            ['value' => '1', 'label' => '--simulate'],
-            ['value' => '0', 'label' => '--testing'],
+            ['value' => '1', 'label' => '--dynamic'],
+            ['value' => '0', 'label' => '--static'],
         ]" placeholder="--all-mode" :autoSubmit="true" minWidth="140px" />
                     <x-dropdown name="mqtt_target" :selected="request('mqtt_target', '')" :options="array_merge(
             [['value' => '', 'label' => '--all-target-cluster']],
@@ -55,7 +60,7 @@
                         class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono bg-accent-orange text-white hover:bg-accent-orange/90 h-10 px-5 transition-all">
                         <span class="mr-2">$</span> search
                     </button>
-                    @if(request()->hasAny(['search', 'simulate_mode', 'mqtt_target']))
+                    @if(request()->hasAny(['search', 'status', 'simulate_mode', 'mqtt_target']))
                         <a href="{{ route('stations.index') }}"
                             class="inline-flex items-center justify-center rounded-lg text-sm font-medium font-mono bg-muted hover:bg-muted/80 h-10 px-4 transition-all">
                             reset
@@ -97,6 +102,7 @@
                             <th class="text-left px-4 py-3 font-semibold text-sm text-muted-foreground font-mono">devices
                             </th>
                             <th class="text-left px-4 py-3 font-semibold text-sm text-muted-foreground font-mono">mode</th>
+                            <th class="text-left px-4 py-3 font-semibold text-sm text-muted-foreground font-mono">status</th>
                             <th class="text-left px-4 py-3 font-semibold text-sm text-muted-foreground font-mono">
                                 <a href="{{ route('stations.index', array_merge(request()->all(), ['sort_by' => 'updated_at', 'sort_order' => request('sort_by') === 'updated_at' && request('sort_order') === 'asc' ? 'desc' : 'asc'])) }}"
                                     class="flex items-center gap-1 hover:text-accent-orange transition-colors">
@@ -146,12 +152,23 @@
                                     @if($station->config_json['simulate_mode'] ?? true)
                                         <span
                                             class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-medium font-mono bg-accent-orange/10 text-accent-orange">
-                                            Simulate
+                                            Dynamic
                                         </span>
                                     @else
                                         <span
                                             class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-medium font-mono bg-muted text-muted-foreground">
-                                            Testing
+                                            Static
+                                        </span>
+                                    @endif
+                                </td>
+                                <td class="px-4 py-3">
+                                    @if($station->is_enabled)
+                                        <span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-medium font-mono bg-accent-green/10 text-accent-green">
+                                            Enabled
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center rounded px-2.5 py-0.5 text-xs font-medium font-mono bg-destructive/10 text-destructive">
+                                            Disabled
                                         </span>
                                     @endif
                                 </td>
@@ -161,7 +178,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="px-4 py-12 text-center">
+                                <td colspan="7" class="px-4 py-12 text-center">
                                     <div class="space-y-2">
                                         <h3 class="text-base font-semibold font-mono">// no stations found</h3>
                                         <p class="text-muted-foreground text-sm font-mono">

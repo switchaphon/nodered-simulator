@@ -124,7 +124,7 @@
                     <input type="checkbox" id="simulate_mode" name="simulate_mode" value="1" {{ old('simulate_mode', true) ? 'checked' : '' }}
                         class="h-4 w-4 rounded border-terminal-border text-accent-orange focus:ring-2 focus:ring-accent-orange focus:ring-offset-2">
                     <label for="simulate_mode" class="text-sm font-medium leading-none font-mono">
-                        simulate_mode: true <span class="text-muted-foreground">// physics-based simulation</span>
+                        simulate_mode: Dynamic mode (realistic-simulated)
                     </label>
                 </div>
 
