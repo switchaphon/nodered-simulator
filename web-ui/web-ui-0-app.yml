@@ -53,6 +53,12 @@ spec:
               value: "Asia/Bangkok"
             - name: NODERED_API_URL
               value: "http://nodered-0-app:1880"
+            - name: FTP_HOST
+              value: "$FTP_HOST"
+            - name: FTP_PORT
+              value: "$FTP_PORT"
+            - name: FTP_PASSWORD
+              value: "$FTP_PASSWORD"
           ports:
             - containerPort: 80
               name: http

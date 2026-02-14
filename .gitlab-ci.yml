@@ -146,6 +146,9 @@ deploy-webui:
     # 2. Variable substitution
     - sed -i "s|\$REGISTRY_IMAGE_NAME|${REGISTRY_IMAGE_NAME}|g" web-ui/web-ui-0-app.yml
     - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" web-ui/web-ui-0-app.yml
+    - sed -i "s|\$FTP_HOST|${FTP_HOST}|g" web-ui/web-ui-0-app.yml
+    - sed -i "s|\$FTP_PORT|${FTP_PORT}|g" web-ui/web-ui-0-app.yml
+    - sed -i "s|\$FTP_PASSWORD|${FTP_PASSWORD}|g" web-ui/web-ui-0-app.yml
     # 3. Apply Manifests
     - kubectl apply -f web-ui/web-ui-0-app.yml
 

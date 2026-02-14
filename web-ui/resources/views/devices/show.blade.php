@@ -246,32 +246,16 @@
                                         @if($chip['configured'])
                                             <div class="rounded border border-terminal-border/50 p-4 bg-muted/10 space-y-1">
                                                 <p class="text-xs text-muted-foreground font-mono mb-2">ftp_targets — {{ $chip['username'] }}</p>
-                                                <dl class="space-y-1 text-sm">
-                                                    <div class="flex justify-between">
-                                                        <dt class="text-muted-foreground font-mono">host:</dt>
-                                                        <dd class="font-mono">{{ $chip['config']['host'] ?? '' }}</dd>
-                                                    </div>
-                                                    <div class="flex justify-between">
-                                                        <dt class="text-muted-foreground font-mono">port:</dt>
-                                                        <dd class="font-mono">{{ $chip['config']['port'] ?? 21 }}</dd>
-                                                    </div>
-                                                    <div class="flex justify-between">
-                                                        <dt class="text-muted-foreground font-mono">username:</dt>
-                                                        <dd class="font-mono">{{ $chip['username'] }}</dd>
-                                                    </div>
-                                                    <div class="flex justify-between">
-                                                        <dt class="text-muted-foreground font-mono">password:</dt>
-                                                        <dd class="font-mono">****</dd>
-                                                    </div>
-                                                    <div class="flex justify-between">
-                                                        <dt class="text-muted-foreground font-mono">remote_path:</dt>
-                                                        <dd class="font-mono">{{ $chip['config']['remote_path'] ?? '/' }}</dd>
-                                                    </div>
-                                                    <div class="flex justify-between">
-                                                        <dt class="text-muted-foreground font-mono">passive_mode:</dt>
-                                                        <dd class="font-mono">{{ ($chip['config']['passive_mode'] ?? true) ? 'true' : 'false' }}</dd>
-                                                    </div>
-                                                </dl>
+                                                <table class="w-full text-sm">
+                                                    <tbody>
+                                                        <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">host:</td><td class="font-mono py-0.5 text-right">{{ resolve_env_vars($chip['config']['host'] ?? '') }}</td></tr>
+                                                        <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">port:</td><td class="font-mono py-0.5 text-right">{{ resolve_env_vars($chip['config']['port'] ?? 21) }}</td></tr>
+                                                        <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">username:</td><td class="font-mono py-0.5 text-right">{{ $chip['username'] }}</td></tr>
+                                                        <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">password:</td><td class="font-mono py-0.5 text-right">****</td></tr>
+                                                        <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">remote_path:</td><td class="font-mono py-0.5 text-right">{{ $chip['config']['remote_path'] ?? '/' }}</td></tr>
+                                                        <tr><td class="text-muted-foreground font-mono pr-4 py-0.5 whitespace-nowrap">passive_mode:</td><td class="font-mono py-0.5 text-right">{{ ($chip['config']['passive_mode'] ?? true) ? 'true' : 'false' }}</td></tr>
+                                                    </tbody>
+                                                </table>
                                             </div>
                                         @else
                                             <p class="text-muted-foreground text-sm">No FTP targets configured</p>

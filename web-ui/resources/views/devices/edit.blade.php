@@ -184,9 +184,9 @@
                         'username' => $username,
                         'homeDir' => $homeDir,
                         'selected' => $index === $defaultIndex,
-                        'host' => $existing['host'] ?? ($ftpDefaults['host'] ?? ''),
-                        'port' => $existing['port'] ?? ($ftpDefaults['port'] ?? 21),
-                        'password' => $existing['password'] ?? ($ftpDefaults['password'] ?? ''),
+                        'host' => resolve_env_vars($existing['host'] ?? ($ftpDefaults['host'] ?? '')),
+                        'port' => resolve_env_vars($existing['port'] ?? ($ftpDefaults['port'] ?? 21)),
+                        'password' => resolve_env_vars($existing['password'] ?? ($ftpDefaults['password'] ?? '')),
                         'passiveMode' => $existing['passive_mode'] ?? ($ftpDefaults['passive_mode'] ?? true),
                     ];
                 })->values()->toArray();
