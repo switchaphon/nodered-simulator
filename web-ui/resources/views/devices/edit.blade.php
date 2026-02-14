@@ -222,7 +222,7 @@
                                 $homeDir = str_replace('-', '_', $target);
                             @endphp
                             <button type="button"
-                                x-on:click="let was = targets[{{ $i }}].selected; targets.forEach(t => t.selected = false); targets[{{ $i }}].selected = !was;"
+                                x-on:click="if (targets.length > 1) { targets.forEach(t => t.selected = false); targets[{{ $i }}].selected = true; }"
                                 :class="targets[{{ $i }}].selected
                                     ? 'bg-accent-orange/20 border-accent-orange text-accent-orange'
                                     : 'border-terminal-border text-muted-foreground hover:border-accent-orange hover:text-accent-orange'"
