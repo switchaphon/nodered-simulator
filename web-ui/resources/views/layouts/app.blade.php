@@ -112,7 +112,7 @@
             <div class="container flex flex-col items-center justify-between gap-4 md:flex-row">
                 <p class="text-sm text-muted-foreground font-mono">
                     <span class="text-accent-green">$</span> ~/simulator <span
-                        class="text-muted-foreground/50">v4.16</span>
+                        class="text-muted-foreground/50">v{{ config('app.version') }}</span>
                 </p>
                 <p class="text-xs text-muted-foreground font-mono">
                     Node-RED Simulator
