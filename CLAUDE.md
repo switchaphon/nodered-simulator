@@ -1,8 +1,8 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Simulator
-**Version:** 4.22.5
-**Last Updated:** February 14, 2026
+**Version:** 4.23
+**Last Updated:** February 15, 2026
 **Status:** Stable / Maintenance
 
 ---
@@ -29,7 +29,7 @@ to your name.
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.22.5 (Default remote_path to /)
+**Latest Release:** v4.23 (Station toggle, full template sensors, UI polish)
 
 ---
 
@@ -673,7 +673,7 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
 - K8s Manifests: v1.0-SHARED-VOLUME-2026-02-05
 - CCTV Simulator: v1.0-SNAPSHOT-SIM-2026-02-13 (Python 3.12, 15 config + 17 image/camera/ftp tests)
-- Web UI: v4.22.5-FTP-REMOTE-PATH-2026-02-14 (149 PHPUnit + 12 Playwright tests)
+- Web UI: v4.23-SENSOR-DATA-FIX-2026-02-15 (163 PHPUnit + 12 Playwright tests)
 
 ---
 
@@ -736,7 +736,7 @@ cd scripts
 ```bash
 cd web-ui
 php artisan test
-# 149 tests, 395 assertions
+# 163 tests, 424 assertions
 ```
 
 **Run Web UI Tests (Playwright):**
@@ -840,6 +840,46 @@ git push origin vX.Y.Z
 **Assisted by:** Claude (Anthropic)
 
 **Last Updated:** February 14, 2026
+
+---
+
+## Recent Changes (v4.23)
+
+### Station Enable/Disable Toggle (2026-02-15)
+
+- Added `is_enabled` boolean column to stations (default `true`)
+- `PATCH /stations/{id}/toggle-enabled` endpoint flips the flag
+- Index page: Enabled/Disabled badge per station
+- Show page: toggle button with flash message
+- DeployController exports `"enabled": true/false` per station (disabled stations included, not excluded)
+- SeedFromExistingConfig imports `enabled` key (defaults `true` for backward compat)
+- Node-RED `split-stations-devices-data.js`: skips stations where `enabled === false`
+- cctv-simulator `config.py`: skips stations where `enabled is False`
+- 8 new tests in `ToggleStationTest.php` + 3 deploy tests + 3 cctv-simulator tests
+
+### Full Template Sensor Data (2026-02-15)
+
+- DeviceTemplateSeeder updated with complete sensor lists from `managed_config.default.json`
+  - WATER_PUMP_v1: 1 → 36 sensors
+  - WATER_GATE_v1: 1 → 26 sensors
+  - MOBILE_PUMP_v1: 1 → 11 sensors
+  - WATER_LEVEL_SENSOR_v1: added `position`, `rate_per_hour`
+  - RAINFALL_SENSOR_v1: added `rate_per_hour`
+  - WATER_QUALITY_SENSOR_v1: 2 → 5 sensors + name fix (SENSOR_PH→SENSOR_WATER_PH, SENSOR_DO→SENSOR_WATER_O2)
+- DeviceTemplateFactory: all states match seeder
+- 5 test files updated for sensor name renames
+- Production: `kubectl exec -it deployment/web-ui-0-app -- php artisan db:seed --class=DeviceTemplateSeeder`
+
+### UI Polish (2026-02-15)
+
+- Device show: CCTV split-pane FTP layout (30% chips / divider / 70% config)
+- Device show: station card shows station_code, Dynamic/Static mode, enabled/disabled status
+- Template show: resolve FTP env vars, inline ftp_defaults beside label
+- Terminal-card: `text-white` → `text-foreground` (fixes light theme visibility)
+
+### Test Count
+
+- 163 PHPUnit tests (424 assertions) + 32 pytest + 12 Playwright = 207 tests GREEN
 
 ---
 
