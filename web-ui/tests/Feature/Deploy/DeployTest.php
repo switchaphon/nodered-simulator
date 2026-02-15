@@ -141,4 +141,37 @@ class DeployTest extends TestCase
         $data = $response->json();
         $this->assertEquals(2, $data['stats']['stations']);
     }
+
+    public function test_REQ_DEP_010_deploy_returns_json_with_logs(): void
+    {
+        Station::factory()->create();
+
+        $response = $this->post(route('deploy.run'), ['reload_nodered' => false]);
+
+        $response->assertStatus(200);
+        $response->assertJsonStructure(['success', 'message', 'logs']);
+        $this->assertIsArray($response->json('logs'));
+    }
+
+    public function test_REQ_DEP_011_deploy_skip_reload_when_flag_false(): void
+    {
+        Station::factory()->create();
+
+        $response = $this->post(route('deploy.run'), ['reload_nodered' => false]);
+
+        $response->assertStatus(200);
+        $logs = implode("\n", $response->json('logs'));
+        $this->assertStringContainsString('Skipped', $logs);
+    }
+
+    public function test_REQ_DEP_012_export_file_path_returned(): void
+    {
+        Station::factory()->create();
+
+        $response = $this->post(route('deploy.export'));
+
+        $response->assertStatus(200);
+        $this->assertNotEmpty($response->json('file'));
+        $this->assertStringContainsString('managed_config.json', $response->json('file'));
+    }
 }
