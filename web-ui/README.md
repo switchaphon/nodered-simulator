@@ -1,6 +1,6 @@
 # Node-RED Simulator - Web UI
 
-**Version:** v4.23
+**Version:** v4.24
 **Last Updated:** February 15, 2026
 **Framework:** Laravel 12 + PHP 8.2
 
@@ -132,7 +132,7 @@ web-ui/
 
 ## Testing
 
-### PHPUnit Tests (163 tests)
+### PHPUnit Tests (166 tests)
 
 ```bash
 php artisan test

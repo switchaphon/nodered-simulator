@@ -8,6 +8,89 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 
 ## [Unreleased]
+## [4.24] - 2026-02-15
+
+### Changed
+
+- **CCTV Image Overlay Redesign (cctv-simulator)**
+  - Complete rewrite of image overlay system in `image_generator.py`
+  - **New overlay design:** Semi-transparent black bar at bottom of image with RGBA composite
+  - **Two-line overlay:** Device name (bold) + device ID + date/time
+  - **Font sizing:** Proportional to image width (`width // 40`) for consistent appearance across image sizes
+  - **Bold font support:** Extended `get_font()` with `bold: bool = False` parameter for DejaVuSans-Bold
+  - **Old overlay:** White/red box at top-left with timestamp only
+  - **New overlay:** Professional appearance with device metadata and precise timestamp
+
+- **Background Image Pool (cctv-simulator)**
+  - `resolve_background()` now implements background pool feature
+  - When `background_image='default'`, scans directory for all `.jpg/.jpeg/.png` files
+  - Picks random background via `random.choice()` for varied snapshots
+  - Single background file: uses that file directly (backward compatible)
+  - Enhances visual variety in generated snapshots
+
+- **Device Name Export (web-ui)**
+  - DeployController now exports `device_name` field in device array (line 194)
+  - SeedFromExistingConfig imports `device_name` with fallback to `commu_id`
+  - Added `device_name` to structural keys exclusion list (not stored in `overrides_json`)
+
+- **Config Integration (cctv-simulator)**
+  - Added `device_name: str = ''` field to `CameraConfig` dataclass in `config.py`
+  - `merge_template_with_device()` extracts `device_name` from config with fallback to `commu_id`
+  - `CameraThread` passes `device_name` and `device_id` kwargs to `create_image()`
+  - `_config_changed()` now includes `device_name` comparison for hot-reload detection
+
+### Added
+
+- **Test Coverage**
+  - **PHPUnit:** +3 tests (DeployCctvTest, SeedCctvTest) → 163 → 166 tests (433 assertions)
+  - **Python pytest:** +6 tests across 4 files → 39 → 45 tests
+    - `test_config.py`: +2 tests (device_name merge, fallback)
+    - `test_image_generator.py`: +4 tests (metadata overlay, pool behavior)
+    - `test_camera.py`: Updated helpers for device_name
+  - **Total:** 223 tests GREEN (166 PHPUnit + 45 pytest + 12 Playwright)
+
+### Technical Details
+
+**Image Overlay Example (new design):**
+
+```
+┌────────────────────────────────────┐
+│                                    │
+│        [Background Image]          │
+│                                    │
+│ ╔════════════════════════════════╗ │
+│ ║ Main Drainage Pump #1 (bold)   ║ │ ← Semi-transparent black bar
+│ ║ station001-001-pump | 15:30:45 ║ │
+│ ╚════════════════════════════════╝ │
+└────────────────────────────────────┘
+```
+
+**Background Pool Logic:**
+
+```python
+# Single file (default.jpg): uses that file
+background_image = "default" → /backgrounds/default.jpg
+
+# Multiple files (pool):
+background_image = "default" →
+  /backgrounds/ contains [bg1.jpg, bg2.jpg, bg3.jpg]
+  → random.choice([bg1, bg2, bg3])
+```
+
+**API Contract:**
+
+```python
+create_image(
+    width: int,
+    height: int,
+    background_name: str = "default",
+    device_name: str = "",          # NEW: displayed in overlay
+    device_id: str = ""              # NEW: displayed in overlay
+) -> Image
+```
+
+---
+
 
 ---
 
@@ -1314,6 +1397,7 @@ _Problem solved through systematic debugging and collaboration!_
 
 | Version | Date       | Key Features                                                                    |
 | ------- | ---------- | ------------------------------------------------------------------------------- |
+| 4.24    | 2026-02-15 | CCTV overlay redesign: device metadata, background pool, proportional fonts     |
 | 4.23    | 2026-02-15 | DeviceTemplateSeeder sensor data fix: complete sensor lists for all templates   |
 | 4.22    | 2026-02-14 | Default FTP Configuration: ftp_defaults, auto-generated FTP targets for CCTV    |
 | 4.20    | 2026-02-13 | CCTV Snapshot Simulator, CCTV_v1 template, config passthrough pattern            |

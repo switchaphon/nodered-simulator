@@ -50,7 +50,9 @@ def test_generate_filename_milliseconds():
 
 def test_resolve_background_default():
     result = resolve_background('default', BACKGROUNDS_DIR)
-    assert result == os.path.join(BACKGROUNDS_DIR, 'default.jpg')
+    # With pool logic, 'default' picks any image from the backgrounds dir
+    assert result.startswith(BACKGROUNDS_DIR)
+    assert result.endswith(('.jpg', '.jpeg', '.png'))
 
 
 def test_resolve_background_custom(tmp_path):
@@ -64,3 +66,52 @@ def test_resolve_background_custom(tmp_path):
 def test_resolve_background_missing_falls_back(tmp_path):
     result = resolve_background('nonexistent.jpg', str(tmp_path))
     assert result == os.path.join(str(tmp_path), 'default.jpg')
+
+
+def test_create_image_with_device_metadata(tmp_path):
+    """create_image() with device_name and device_id produces valid JPEG."""
+    bg = os.path.join(BACKGROUNDS_DIR, 'default.jpg')
+    out = str(tmp_path / 'test_meta.jpg')
+    create_image(bg, out,
+                 device_name='Front Gate Camera',
+                 device_id='550e8400-e29b-41d4-a716-446655440000')
+    assert os.path.exists(out)
+    with open(out, 'rb') as f:
+        header = f.read(2)
+    assert header == b'\xff\xd8'
+
+
+def test_create_image_without_metadata(tmp_path):
+    """create_image() without kwargs still produces valid JPEG (backward compat)."""
+    bg = os.path.join(BACKGROUNDS_DIR, 'default.jpg')
+    out = str(tmp_path / 'test_no_meta.jpg')
+    create_image(bg, out)
+    assert os.path.exists(out)
+    with open(out, 'rb') as f:
+        header = f.read(2)
+    assert header == b'\xff\xd8'
+
+
+def test_resolve_background_pool(tmp_path):
+    """When name='default' and multiple images exist, pick from pool."""
+    # Create several background files
+    for name in ['bg1.jpg', 'bg2.png', 'bg3.jpeg', 'default.jpg']:
+        (tmp_path / name).write_bytes(b'\xff\xd8fake')
+    # Also put a non-image file that should be ignored
+    (tmp_path / 'readme.txt').write_text('not an image')
+
+    results = set()
+    for _ in range(50):
+        results.add(resolve_background('default', str(tmp_path)))
+    # Should pick from pool (at least 2 different files across 50 runs)
+    assert len(results) >= 2
+    # All results should be valid image files
+    for r in results:
+        assert r.endswith(('.jpg', '.jpeg', '.png'))
+
+
+def test_resolve_background_pool_single_file(tmp_path):
+    """When only default.jpg exists, pool returns that file."""
+    (tmp_path / 'default.jpg').write_bytes(b'\xff\xd8fake')
+    result = resolve_background('default', str(tmp_path))
+    assert result == str(tmp_path / 'default.jpg')

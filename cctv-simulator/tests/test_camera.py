@@ -21,6 +21,7 @@ def make_camera_config(device_id='cam-001', ftp_targets=None, interval=1):
         interval_seconds=interval,
         background_image='default',
         ftp_targets=ftp_targets,
+        device_name='Test Camera',
     )
 
 
@@ -63,7 +64,7 @@ def test_file_cleanup_on_all_success(mock_fn, mock_bg, mock_upload, mock_img, tm
 
     # Create a fake output file that create_image would produce
     fake_file = tmp_path / 'test.jpg'
-    mock_img.side_effect = lambda bg, out: open(out, 'wb').close()
+    mock_img.side_effect = lambda bg, out, **kwargs: open(out, 'wb').close()
 
     thread._capture_and_upload()
 
@@ -83,7 +84,7 @@ def test_file_retained_on_partial_failure(mock_fn, mock_bg, mock_img, tmp_path):
     )
     thread = CameraThread(config, str(tmp_path), str(tmp_path))
 
-    mock_img.side_effect = lambda bg, out: open(out, 'wb').close()
+    mock_img.side_effect = lambda bg, out, **kwargs: open(out, 'wb').close()
 
     with patch('camera.upload_to_ftp') as mock_upload:
         mock_upload.side_effect = [True, FtpUploadError("Failed")]
@@ -105,6 +106,7 @@ def write_config(path, cameras):
             'id': cam_id,
             'template': 'CCTV_v1',
             'commu_id': f'{cam_id}-CCTV',
+            'device_name': f'{cam_id} Camera',
             'offline': False,
             'ftp_targets': [ftp],
         })

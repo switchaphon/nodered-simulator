@@ -1,7 +1,7 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Simulator
-**Version:** 4.23
+**Version:** 4.24
 **Last Updated:** February 15, 2026
 **Status:** Stable / Maintenance
 
@@ -29,7 +29,7 @@ to your name.
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.23 (Station toggle, full template sensors, UI polish)
+**Latest Release:** v4.24 (CCTV overlay redesign, background pool, device_name export)
 
 ---
 
@@ -98,7 +98,7 @@ nodered-simulator/
 │   ├── camera.py                 # CameraThread + CameraManager (hot-reload)
 │   ├── main.py                   # Entry point: signal handlers, reload loop
 │   ├── backgrounds/default.jpg   # Default background image
-│   ├── tests/                    # 32 pytest tests
+│   ├── tests/                    # 45 pytest tests
 │   └── cctv-simulator-0-app.yml  # K8s Deployment manifest
 └── web-ui/                       # Laravel configuration manager
     ├── app/Services/             # CommuIdGenerator service
@@ -672,8 +672,8 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 - Command Registry Cleanup: v1.0-TTL-CLEANUP-2025-11-13
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
 - K8s Manifests: v1.0-SHARED-VOLUME-2026-02-05
-- CCTV Simulator: v1.0-SNAPSHOT-SIM-2026-02-13 (Python 3.12, 15 config + 17 image/camera/ftp tests)
-- Web UI: v4.23-SENSOR-DATA-FIX-2026-02-15 (163 PHPUnit + 12 Playwright tests)
+- CCTV Simulator: v1.1-OVERLAY-POOL-2026-02-15 (Python 3.12, 20 config + 11 image + 8 camera + 6 ftp tests)
+- Web UI: v4.24-CCTV-OVERLAY-2026-02-15 (166 PHPUnit + 12 Playwright tests)
 
 ---
 
@@ -736,7 +736,7 @@ cd scripts
 ```bash
 cd web-ui
 php artisan test
-# 163 tests, 424 assertions
+# 166 tests, 433 assertions
 ```
 
 **Run Web UI Tests (Playwright):**
@@ -753,7 +753,7 @@ npx playwright test
 ```bash
 cd cctv-simulator
 python -m pytest tests/ -v
-# 32 tests passed (15 config + 17 image/camera/ftp)
+# 45 tests passed (20 config + 11 image + 8 camera + 6 ftp)
 ```
 
 **Bulk Station Import (Merge Mode):**
@@ -839,7 +839,39 @@ git push origin vX.Y.Z
 **Maintainers:** Development Team @ Digital Smart City
 **Assisted by:** Claude (Anthropic)
 
-**Last Updated:** February 14, 2026
+**Last Updated:** February 15, 2026
+
+---
+
+## Recent Changes (v4.24)
+
+### CCTV Image Overlay Redesign (2026-02-15)
+
+- `create_image()` rewritten with RGBA composite black bar at bottom
+- Two-line overlay: device name (bold) + device ID + date/time (white text)
+- Font sizing proportional to image width (`max(12, width // 40)`)
+- `get_font()` extended with `bold: bool = False` param for DejaVuSans-Bold
+- Old overlay (white/red box at top-left) replaced entirely
+
+### Background Image Pool (2026-02-15)
+
+- `resolve_background('default', dir)` now scans dir for all `.jpg/.jpeg/.png` files
+- Picks randomly via `random.choice()` from pool
+- Falls back to `default.jpg` if directory is empty
+
+### Device Name Export/Import (2026-02-15)
+
+- `DeployController` exports `device_name` per device in `managed_config.json`
+- `SeedFromExistingConfig` imports `device_name` with fallback to `commu_id`
+- `device_name` added to structural keys (excluded from `overrides_json`)
+- `CameraConfig` dataclass: new `device_name: str = ''` field
+- `merge_template_with_device()`: extracts `device_name` with `commu_id` fallback
+- `CameraThread._capture_and_upload()`: passes `device_name` and `device_id` to `create_image()`
+- `CameraManager._config_changed()`: detects `device_name` changes for hot-reload
+
+### Test Count
+
+- 166 PHPUnit tests (433 assertions) + 45 pytest + 12 Playwright = 223 tests GREEN
 
 ---
 

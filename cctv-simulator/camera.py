@@ -44,7 +44,9 @@ class CameraThread(threading.Thread):
         filename = generate_filename(self.config.device_id)
         local_path = os.path.join(self.output_dir, filename)
 
-        create_image(bg_path, local_path)
+        create_image(bg_path, local_path,
+                     device_name=self.config.device_name,
+                     device_id=self.config.device_id)
         logger.debug("[%s] Generated %s", self.config.commu_id, filename)
 
         all_success = True
@@ -140,6 +142,7 @@ class CameraManager:
             return True
         if (old.interval_seconds != new.interval_seconds
                 or old.background_image != new.background_image
+                or old.device_name != new.device_name
                 or len(old.ftp_targets) != len(new.ftp_targets)):
             return True
         for o, n in zip(old.ftp_targets, new.ftp_targets):

@@ -164,6 +164,66 @@ class SeedCctvTest extends TestCase
         $this->assertEquals(1, Device::count());
     }
 
+    public function test_seed_imports_device_name(): void
+    {
+        $this->writeConfig($this->makeConfig(
+            templates: ['CCTV_v1' => $this->makeCctvTemplate()],
+            stations: [
+                'station001' => [
+                    'station_name' => 'Test Station',
+                    'area' => 10000,
+                    'runoff' => 0.3,
+                    'devices' => [
+                        [
+                            'id' => fake()->uuid(),
+                            'template' => 'CCTV_v1',
+                            'commu_id' => '001-CCTV',
+                            'device_name' => 'Front Gate Camera',
+                            'offline' => false,
+                        ],
+                    ],
+                ],
+            ],
+        ));
+
+        $this->artisan('seed:from-files', ['--no-extract' => true, '--force' => true])
+            ->assertExitCode(0);
+
+        $device = Device::first();
+        $this->assertNotNull($device);
+        $this->assertEquals('Front Gate Camera', $device->device_name);
+    }
+
+    public function test_seed_falls_back_to_commu_id_when_no_device_name(): void
+    {
+        $this->writeConfig($this->makeConfig(
+            templates: ['CCTV_v1' => $this->makeCctvTemplate()],
+            stations: [
+                'station001' => [
+                    'station_name' => 'Test Station',
+                    'area' => 10000,
+                    'runoff' => 0.3,
+                    'devices' => [
+                        [
+                            'id' => fake()->uuid(),
+                            'template' => 'CCTV_v1',
+                            'commu_id' => '001-CCTV',
+                            'offline' => false,
+                            // No device_name key at all
+                        ],
+                    ],
+                ],
+            ],
+        ));
+
+        $this->artisan('seed:from-files', ['--no-extract' => true, '--force' => true])
+            ->assertExitCode(0);
+
+        $device = Device::first();
+        $this->assertNotNull($device);
+        $this->assertEquals('001-CCTV', $device->device_name);
+    }
+
     public function test_passthrough_overrides_preserves_existing_device_fields(): void
     {
         $this->writeConfig($this->makeConfig(

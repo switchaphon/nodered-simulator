@@ -174,6 +174,26 @@ class DeployCctvTest extends TestCase
         $this->assertArrayNotHasKey('background_image', $pump);
     }
 
+    public function test_export_includes_device_name(): void
+    {
+        $station = Station::factory()->create();
+        $template = DeviceTemplate::factory()->cctv()->create();
+        Device::factory()->create([
+            'station_id' => $station->id,
+            'device_template_id' => $template->id,
+            'commu_id' => '001-CCTV',
+            'device_name' => 'Front Gate Camera',
+        ]);
+
+        $config = $this->exportAndReadConfig();
+
+        $stationId = $station->station_id;
+        $device = $config['stations'][$stationId]['devices'][0];
+
+        $this->assertArrayHasKey('device_name', $device);
+        $this->assertEquals('Front Gate Camera', $device['device_name']);
+    }
+
     public function test_existing_template_disable_abort_now_exported(): void
     {
         Station::factory()->create();

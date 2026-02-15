@@ -215,7 +215,7 @@ class SeedFromExistingConfig extends Command
                 }
 
                 // Prepare overrides JSON — passthrough all non-structural keys
-                $structuralKeys = ['template', 'id', 'commu_id', 'offline'];
+                $structuralKeys = ['template', 'id', 'commu_id', 'device_name', 'offline'];
                 $overrides = array_diff_key($device, array_flip($structuralKeys));
 
                 Device::create([
@@ -223,7 +223,7 @@ class SeedFromExistingConfig extends Command
                     'device_template_id' => $templateId,
                     'device_id' => $device['id'],
                     'commu_id' => $device['commu_id'],
-                    'device_name' => $device['commu_id'],
+                    'device_name' => $device['device_name'] ?? $device['commu_id'],
                     'is_offline' => $device['offline'] ?? false,
                     'overrides_json' => !empty($overrides) ? $overrides : null,
                 ]);

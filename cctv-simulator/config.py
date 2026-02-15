@@ -32,6 +32,7 @@ class CameraConfig:
     background_image: str
     ftp_targets: list = field(default_factory=list)
     is_offline: bool = False
+    device_name: str = ''
 
 
 def load_config(path: str) -> dict:
@@ -71,6 +72,7 @@ def merge_template_with_device(template: dict, device: dict, station_id: str) ->
         background_image=background,
         ftp_targets=_parse_ftp_targets(ftp_targets, device['id']),
         is_offline=device.get('offline', False),
+        device_name=device.get('device_name', device.get('commu_id', '')),
     )
 
 

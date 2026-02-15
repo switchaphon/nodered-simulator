@@ -292,6 +292,22 @@ def test_extract_cctv_devices_includes_enabled_station():
     assert len(cameras) == 1
 
 
+def test_merge_device_name_from_config():
+    """device_name from config should be passed into CameraConfig."""
+    template = make_cctv_template(ftp_targets=[FTP_TARGET])
+    device = make_device(device_name='Front Gate Camera')
+    cam = merge_template_with_device(template, device, 'station001')
+    assert cam.device_name == 'Front Gate Camera'
+
+
+def test_merge_device_name_fallback_to_commu_id():
+    """Missing device_name should fall back to commu_id."""
+    template = make_cctv_template(ftp_targets=[FTP_TARGET])
+    device = make_device()  # No device_name key
+    cam = merge_template_with_device(template, device, 'station001')
+    assert cam.device_name == '001-CCTV'
+
+
 def test_extract_cctv_devices_missing_enabled_key_defaults_to_enabled():
     """Stations without 'enabled' key should be treated as enabled (backward compat)."""
     config = make_config(

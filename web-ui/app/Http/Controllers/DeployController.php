@@ -191,6 +191,7 @@ class DeployController extends Controller
                     'template' => $device->deviceTemplate->template_id,
                     'id' => $device->device_id,
                     'commu_id' => $device->commu_id,
+                    'device_name' => $device->device_name,
                     'offline' => $device->is_offline, // Always include offline as boolean
                 ];
 
