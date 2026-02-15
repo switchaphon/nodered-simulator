@@ -228,20 +228,6 @@ if (addCommandRegistry) {
     addCommandRegistry(flow, node, msg.payload.id, msg.payload.serial, executionId);
 }
 
-// ===== STATION FILTERING (HARDCODED FOR TESTING) =====
-// TODO: Remove or update this filter before production deployment
-// const ALLOWED_STATIONS = ["STATION888"]; // Add your test stations here
-
-// if (!ALLOWED_STATIONS.includes(stationPrefix)) {
-//     if (DEBUG) {
-//         node.warn(`[${executionId}] FILTERED: Station ${stationPrefix} not in allowed list [${ALLOWED_STATIONS.join(', ')}]`);
-//         node.warn(`[${executionId}] Command ignored - no response sent`);
-//     }
-//     return null; // Ignore command silently (no ACK sent)
-// }
-
-if (DEBUG) node.warn(`[${executionId}] Station ${stationPrefix} is allowed - processing command`);
-
 const mode = flow.get(`${ctxPrefix}_MODE`) || 'NORMAL';
 if (DEBUG) node.warn(`[${executionId}] Locked MODE: ${mode}`);
 
