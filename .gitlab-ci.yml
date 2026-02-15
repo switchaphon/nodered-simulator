@@ -207,15 +207,8 @@ deploy-cctv-simulator:
   script:
     # 1. Prepare Host Directories (backgrounds + shared volume)
     - docker run --interactive --rm --env CCTV_BG_DIR --env SHARED_DATA_DIR --volume /mnt/data:/mnt/data alpine:latest /bin/sh -c "mkdir -pv $CCTV_BG_DIR $SHARED_DATA_DIR && chmod 777 $SHARED_DATA_DIR"
-    # 2. Copy default background if not present
-    - |
-      if [ ! -f "$CCTV_BG_DIR/default.jpg" ]; then
-        echo "Copying default background image..."
-        docker run --rm --entrypoint /bin/sh \
-          -v $CCTV_BG_DIR:/target \
-          $REGISTRY_IMAGE_NAME/cctv-simulator:$REGISTRY_IMAGE_TAG \
-          -c "cp /app/backgrounds/default.jpg /target/"
-      fi
+    # 2. Sync background images from image to host volume (add new, keep existing)
+    - docker run --rm --entrypoint /bin/sh -v $CCTV_BG_DIR:/target $REGISTRY_IMAGE_NAME/cctv-simulator:$REGISTRY_IMAGE_TAG -c "cp -v /app/backgrounds/*.jpg /target/"
     # 3. Variable substitution
     - sed -i "s|\$REGISTRY_IMAGE_NAME|${REGISTRY_IMAGE_NAME}|g" cctv-simulator/cctv-simulator-0-app.yml
     - sed -i "s|\$REGISTRY_IMAGE_TAG|${REGISTRY_IMAGE_TAG}|g" cctv-simulator/cctv-simulator-0-app.yml
