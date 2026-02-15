@@ -71,6 +71,6 @@ test.describe('Navigation & Theme', () => {
 
   test('footer shows version info', async ({ page }) => {
     await page.goto('/stations');
-    await expect(page.locator('text=v4.16')).toBeVisible();
+    await expect(page.locator('footer >> text=/v\\d+\\.\\d+/')).toBeVisible();
   });
 });

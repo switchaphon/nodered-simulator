@@ -1,9 +1,12 @@
 # Web UI (Laravel) Docker Image
 # Multi-stage build for optimized production image
 
-FROM php:8.2-fpm-alpine AS base
+# =============================================
+# Build stage: Full toolchain for compiling
+# =============================================
+FROM php:8.2-fpm-alpine AS build
 
-# Install system dependencies
+# Install ALL dependencies (build + runtime)
 RUN apk add --no-cache \
     git \
     curl \
@@ -15,8 +18,6 @@ RUN apk add --no-cache \
     sqlite-dev \
     nodejs \
     npm \
-    nginx \
-    supervisor \
     icu-dev \
     openssl
 
@@ -26,13 +27,7 @@ RUN docker-php-ext-install pdo pdo_sqlite zip gd bcmath pcntl intl
 # Install Composer
 COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
-# Set working directory
 WORKDIR /var/www/html
-
-# -----------------------------------
-# Build stage: Install dependencies
-# -----------------------------------
-FROM base AS build
 
 ARG APP_VERSION=dev
 
@@ -63,20 +58,46 @@ RUN php artisan key:generate --force
 # Stamp version from git tag into config
 RUN sed -i "s/'version' => '.*'/'version' => '${APP_VERSION}'/" config/app.php
 
+# Clear stale view cache before building frontend
+RUN php artisan view:clear
+
 # Build frontend assets
 RUN npm run build
 
-# -----------------------------------
-# Production stage
-# -----------------------------------
-FROM base AS production
+# Remove build-only artifacts that must NOT ship to production
+RUN rm -rf node_modules
 
-# Copy application from build stage
+# =============================================
+# Production stage: Minimal runtime image
+# =============================================
+FROM php:8.2-fpm-alpine AS production
+
+# Install ONLY runtime dependencies (no -dev packages, no nodejs/npm/git)
+RUN apk add --no-cache \
+    curl \
+    libpng \
+    libzip \
+    zip \
+    unzip \
+    sqlite-libs \
+    nginx \
+    supervisor \
+    icu-libs \
+    openssl
+
+# Copy pre-compiled PHP extensions from build stage (same base image)
+COPY --from=build /usr/local/lib/php/extensions/ /usr/local/lib/php/extensions/
+COPY --from=build /usr/local/etc/php/conf.d/ /usr/local/etc/php/conf.d/
+
+# Install Composer (kept for potential future entrypoint needs)
+COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+
+# Copy application from build stage (node_modules already removed)
 COPY --from=build /var/www/html /var/www/html
 
 # Copy default configuration from source
-# Note: With the new architecture, JS files load config at runtime from shared volume.
-# We copy the default config to be used for initial DB seeding if needed.
 WORKDIR /tmp/nodered
 COPY config/managed_config.default.json ./config/managed_config.json
 RUN cp config/managed_config.json /var/www/managed_config.json
