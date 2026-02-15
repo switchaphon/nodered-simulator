@@ -44,3 +44,12 @@ web-ui/.env
 # CI/CD (not needed in image)
 .gitlab-ci.yml
 k8s/
+
+# Python development artifacts
+cctv-simulator/.venv
+cctv-simulator/.pytest_cache
+cctv-simulator/__pycache__
+cctv-simulator/tests/__pycache__
+**/__pycache__
+**/*.pyc
+**/*.pyo

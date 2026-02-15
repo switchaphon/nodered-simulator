@@ -1,20 +1,40 @@
-FROM python:3.12-slim
+# =============================================
+# Builder stage: compile Pillow from source
+# =============================================
+FROM python:3.12-alpine AS builder
 
-# System dependencies for Pillow + fonts
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    fonts-dejavu-core \
-    libjpeg62-turbo-dev \
-    zlib1g-dev \
-    && rm -rf /var/lib/apt/lists/*
+# Build dependencies for Pillow (JPEG, PNG, FreeType support)
+RUN apk add --no-cache \
+    build-base \
+    jpeg-dev \
+    zlib-dev \
+    freetype-dev
+
+# Install Python packages to a custom prefix (clean COPY to production)
+COPY cctv-simulator/requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --prefix=/install -r /tmp/requirements.txt
+
+# =============================================
+# Production stage: minimal runtime image
+# =============================================
+FROM python:3.12-alpine
+
+# Runtime libraries only (no compilers, no -dev headers)
+RUN apk add --no-cache \
+    jpeg \
+    zlib \
+    freetype \
+    lcms2 \
+    ttf-dejavu
+
+# Copy pre-compiled Python packages from builder
+COPY --from=builder /install /usr/local
 
 WORKDIR /app
 
-# Python dependencies (Pillow only)
-COPY cctv-simulator/requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
-
-# Application code
-COPY cctv-simulator/ .
+# Copy only runtime application files (no tests, no .venv, no K8s manifests)
+COPY cctv-simulator/*.py ./
+COPY cctv-simulator/backgrounds/ ./backgrounds/
 
 # Create temp output directory
 RUN mkdir -p /tmp/cctv-output

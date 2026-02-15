@@ -16,8 +16,9 @@ def get_font(font_size: int = 40, bold: bool = False):
     """Try DejaVuSans TrueType paths, fall back to default."""
     filename = 'DejaVuSans-Bold.ttf' if bold else 'DejaVuSans.ttf'
     font_paths = [
-        f'/usr/share/fonts/truetype/dejavu/{filename}',
-        f'/usr/share/fonts/TTF/{filename}',
+        f'/usr/share/fonts/truetype/dejavu/{filename}',   # Debian
+        f'/usr/share/fonts/dejavu/{filename}',            # Alpine
+        f'/usr/share/fonts/TTF/{filename}',               # Arch/generic
     ]
     for path in font_paths:
         try:
