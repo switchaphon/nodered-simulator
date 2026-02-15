@@ -61,7 +61,7 @@ build-webui:
       when: manual
   script:
     - echo "$GITLAB_REGISTRY_PASSWORD" | docker login --username $GITLAB_REGISTRY_USER --password-stdin $GITLAB_REGISTRY_HOST
-    - docker build -t $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG -f docker/web-ui/Dockerfile .
+    - docker build --build-arg APP_VERSION=${CI_COMMIT_TAG:-dev} -t $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG -f docker/web-ui/Dockerfile .
     - docker push $REGISTRY_IMAGE_NAME/webui:$REGISTRY_IMAGE_TAG
 
 # Build CCTV Simulator image

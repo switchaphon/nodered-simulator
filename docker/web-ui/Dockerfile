@@ -34,6 +34,8 @@ WORKDIR /var/www/html
 # -----------------------------------
 FROM base AS build
 
+ARG APP_VERSION=dev
+
 # Copy composer files
 COPY web-ui/composer.json web-ui/composer.lock ./
 
@@ -57,6 +59,9 @@ RUN composer dump-autoload --optimize
 
 # Generate application key
 RUN php artisan key:generate --force
+
+# Stamp version from git tag into config
+RUN sed -i "s/'version' => '.*'/'version' => '${APP_VERSION}'/" config/app.php
 
 # Build frontend assets
 RUN npm run build

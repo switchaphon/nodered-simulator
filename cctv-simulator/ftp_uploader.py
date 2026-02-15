@@ -44,13 +44,13 @@ def upload_to_ftp(local_path: str, remote_filename: str, target: FtpTarget, retr
                 ftp.storbinary(f'STOR {remote_filename}', f)
 
             ftp.quit()
-            logger.info("Uploaded %s to %s:%s%s", remote_filename, target.host, target.port, target.remote_path)
+            logger.info("Uploaded %s to %s@%s:%s%s", remote_filename, target.username, target.host, target.port, target.remote_path)
             return True
 
         except ftplib.all_errors as e:
             last_error = e
-            logger.warning("FTP upload attempt %d/%d failed for %s: %s", attempt, retries, target.host, e)
+            logger.warning("FTP upload attempt %d/%d failed for %s@%s: %s", attempt, retries, target.username, target.host, e)
             if attempt < retries:
                 time.sleep(5)
 
-    raise FtpUploadError(f"Failed to upload to {target.host} after {retries} attempts: {last_error}")
+    raise FtpUploadError(f"Failed to upload to {target.username}@{target.host} after {retries} attempts: {last_error}")
