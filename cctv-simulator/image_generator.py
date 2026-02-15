@@ -29,7 +29,7 @@ def get_font(font_size: int = 40, bold: bool = False):
 
 def create_image(background_path: str, output_path: str, *,
                  device_name: str = '', device_id: str = '') -> None:
-    """Open background, overlay CCTV-style black bar at bottom, save as JPEG."""
+    """Open background, overlay CCTV-style black bar at top, save as JPEG."""
     img = Image.open(background_path).convert('RGB')
     width, height = img.size
 
@@ -39,43 +39,49 @@ def create_image(background_path: str, output_path: str, *,
     font_bold = get_font(font_size, bold=True)
 
     now = datetime.datetime.now()
-    date_str = now.strftime('%Y-%m-%d')
-    time_str = now.strftime('%H:%M:%S')
+    datetime_str = now.strftime('%Y-%m-%d  %H:%M:%S')
 
-    # Build overlay lines
-    line1 = device_name or ''
-    line2_parts = []
-    if device_id:
-        line2_parts.append(device_id)
-    line2_parts.append(f'{date_str}  {time_str}')
-    line2 = '   '.join(line2_parts)
+    # Line 1: device_name (left) + date/time (right)
+    line1_left = device_name or ''
+    line1_right = datetime_str
+    # Line 2: device_id (UUID)
+    line2 = device_id or ''
 
-    # Measure text
+    # Measure text for bar sizing
     dummy = ImageDraw.Draw(img)
     padding_x = font_size
     padding_y = font_size // 3
 
-    line1_bbox = dummy.textbbox((0, 0), line1, font=font_bold) if line1 else (0, 0, 0, 0)
-    line2_bbox = dummy.textbbox((0, 0), line2, font=font_small)
-    line1_h = line1_bbox[3] - line1_bbox[1] if line1 else 0
-    line2_h = line2_bbox[3] - line2_bbox[1]
-    line_gap = padding_y if line1 else 0
+    line1_left_bbox = dummy.textbbox((0, 0), line1_left, font=font_bold) if line1_left else (0, 0, 0, 0)
+    line1_right_bbox = dummy.textbbox((0, 0), line1_right, font=font_bold)
+    line2_bbox = dummy.textbbox((0, 0), line2, font=font_small) if line2 else (0, 0, 0, 0)
+
+    line1_h = max(line1_left_bbox[3] - line1_left_bbox[1] if line1_left else 0,
+                  line1_right_bbox[3] - line1_right_bbox[1])
+    line2_h = line2_bbox[3] - line2_bbox[1] if line2 else 0
+    line_gap = padding_y if line2 else 0
 
     bar_height = padding_y + line1_h + line_gap + line2_h + padding_y
+
+    # Position bar at 6% from top (sits on background's black stripe)
+    bar_y = int(height * 0.06)
 
     # Create RGBA overlay for the black bar
     overlay = Image.new('RGBA', (width, height), (0, 0, 0, 0))
     overlay_draw = ImageDraw.Draw(overlay)
+    overlay_draw.rectangle([0, bar_y, width, bar_y + bar_height], fill=(0, 0, 0, 160))
 
-    bar_y = height - bar_height
-    overlay_draw.rectangle([0, bar_y, width, height], fill=(0, 0, 0, 160))
-
-    # Draw text on overlay
+    # Line 1: device name left, date/time right
     text_y = bar_y + padding_y
-    if line1:
-        overlay_draw.text((padding_x, text_y), line1, fill='white', font=font_bold)
+    if line1_left:
+        overlay_draw.text((padding_x, text_y), line1_left, fill='white', font=font_bold)
+    right_w = line1_right_bbox[2] - line1_right_bbox[0]
+    overlay_draw.text((width - padding_x - right_w, text_y), line1_right, fill='white', font=font_bold)
+
+    # Line 2: device_id
+    if line2:
         text_y += line1_h + line_gap
-    overlay_draw.text((padding_x, text_y), line2, fill='white', font=font_small)
+        overlay_draw.text((padding_x, text_y), line2, fill='white', font=font_small)
 
     # Composite overlay onto image
     img_rgba = img.convert('RGBA')
