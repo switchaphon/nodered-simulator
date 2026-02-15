@@ -1,7 +1,7 @@
 # Node-RED Simulator - User Manual
 
-**Version:** 1.0  
-**Last Updated:** February 9, 2026
+**Version:** 2.0
+**Last Updated:** February 15, 2026
 
 A step-by-step guide for managing stations and devices to generate MQTT traffic for your Node-RED simulator.
 
@@ -23,7 +23,7 @@ A step-by-step guide for managing stations and devices to generate MQTT traffic 
 
 ### Accessing the Web UI
 
-1. Open your browser and navigate to the Web UI URL (e.g., `http://localhost:8000`)
+1. Open your browser and navigate to the Web UI URL (e.g., `http://localhost:8001`)
 2. You will see the **Stations** page as the default landing page
 
 ### Understanding the Navigation
@@ -208,6 +208,13 @@ After creating stations and devices, deploy your configuration to Node-RED.
 2. Type your search term
 3. Results show matching stations, devices, and templates
 4. Click a result to navigate directly
+
+### Enable/Disable a Station
+
+1. Navigate to the station detail page
+2. Click the **Enable/Disable** toggle button
+3. Disabled stations are skipped during simulation (but remain in the configuration)
+4. Changes take effect after deployment
 
 ### Toggle Device Online/Offline
 

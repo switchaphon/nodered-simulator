@@ -96,6 +96,19 @@ create_image(
 
 ## [4.23] - 2026-02-15
 
+### Added
+
+- **Station Enable/Disable Toggle (web-ui)**
+  - Added `is_enabled` boolean column to stations (default `true`)
+  - `PATCH /stations/{id}/toggle-enabled` endpoint flips the flag
+  - Index page: Enabled/Disabled badge per station
+  - Show page: toggle button with flash message
+  - DeployController exports `"enabled": true/false` per station (disabled stations included, not excluded)
+  - SeedFromExistingConfig imports `enabled` key (defaults `true` for backward compat)
+  - Node-RED `split-stations-devices-data.js`: skips stations where `enabled === false`
+  - cctv-simulator `config.py`: skips stations where `enabled is False`
+  - 8 new tests in `ToggleStationTest.php` + 3 deploy tests + 3 cctv-simulator tests
+
 ### Fixed
 
 - **DeviceTemplateSeeder - Complete Sensor Lists**
@@ -127,6 +140,12 @@ create_image(
   - `SENSOR_PH` → `SENSOR_WATER_PH`
   - `SENSOR_DO` → `SENSOR_WATER_O2`
   - Updated files: `DeployTest.php`, `DeviceTest.php`, `SensorOverrideTest.php`, `SensorOfflineTest.php`, `SeedCctvTest.php`
+
+- **UI Polish**
+  - Device show: CCTV split-pane FTP layout (30% chips / divider / 70% config)
+  - Device show: station card shows station_code, Dynamic/Static mode, enabled/disabled status
+  - Template show: resolve FTP env vars, inline ftp_defaults beside label
+  - Terminal-card: `text-white` → `text-foreground` (fixes light theme visibility)
 
 - **Test Count**
   - PHPUnit: 140 → 163 tests (424 assertions)
@@ -1398,7 +1417,7 @@ _Problem solved through systematic debugging and collaboration!_
 | Version | Date       | Key Features                                                                    |
 | ------- | ---------- | ------------------------------------------------------------------------------- |
 | 4.24    | 2026-02-15 | CCTV overlay redesign: device metadata, background pool, proportional fonts     |
-| 4.23    | 2026-02-15 | DeviceTemplateSeeder sensor data fix: complete sensor lists for all templates   |
+| 4.23    | 2026-02-15 | Station enable/disable toggle, full template sensors, UI polish                |
 | 4.22    | 2026-02-14 | Default FTP Configuration: ftp_defaults, auto-generated FTP targets for CCTV    |
 | 4.20    | 2026-02-13 | CCTV Snapshot Simulator, CCTV_v1 template, config passthrough pattern            |
 | 4.19    | 2026-02-12 | Database persistence fix, bulk station import --merge, sensor display labels     |
@@ -1445,9 +1464,8 @@ _Problem solved through systematic debugging and collaboration!_
 ## Links
 
 - [README.md](README.md) - Main documentation
-- [TESTING.md](TESTING.md) - Testing procedures and test cases
-- [COMMAND-WATER-PUMP-LOGIC.md](COMMAND-WATER-PUMP-LOGIC.md) - Water pump command logic
-- [COMMAND-WATER-GATE-LOGIC.md](COMMAND-WATER-GATE-LOGIC.md) - Water gate command logic
+- [COMMAND-WATER-PUMP-LOGIC.md](docs/specs/COMMAND-WATER-PUMP-LOGIC.md) - Water pump command logic
+- [COMMAND-WATER-GATE-LOGIC.md](docs/specs/COMMAND-WATER-GATE-LOGIC.md) - Water gate command logic
 
 ---
 

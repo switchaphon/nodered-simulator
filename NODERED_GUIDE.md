@@ -1,7 +1,7 @@
 # Node-RED Simulator Guide
 
-**Version:** v4.16  
-**Last Updated:** February 9, 2026  
+**Version:** v4.24
+**Last Updated:** February 15, 2026
 **Focus:** Node-RED service architecture, business logic, and command processing
 
 This guide documents **only the Node-RED simulator component**. For Web UI documentation, see [USER_MANUAL.md](./USER_MANUAL.md).
@@ -131,6 +131,14 @@ The Node-RED simulator is a water management system simulator that:
 | **Water Flow**     | Volumetric flow rate                                  |
 | **Air Quality**    | PM2.5, PM10, CO2, temperature, humidity               |
 
+### CCTV Simulation
+
+| Device              | Description                                                   |
+| ------------------- | ------------------------------------------------------------- |
+| **CCTV Snapshot v1** | Generates JPEG snapshots with overlay, uploads via FTP       |
+
+CCTV devices are handled by the separate `cctv-simulator` Python service (not Node-RED). The service reads `managed_config.json` and generates snapshots for each CCTV_v1 device.
+
 ---
 
 ## 4. Configuration Management
@@ -150,6 +158,7 @@ Configuration is stored in `config/managed_config.json`:
       "runoff": 0.35,
       "rain_to_rise_delay": 20,
       "passive_drainage_rate": 0.08,
+      "enabled": true,
       "simulate_mode": 1,
       "mqtt_targets": ["dev-cluster", "test-cluster"],
       "devices": [
@@ -174,6 +183,7 @@ Configuration is stored in `config/managed_config.json`:
 | `rain_to_rise_delay`    | number | Delay in seconds before water level rises        |
 | `passive_drainage_rate` | number | Natural drainage rate in cm/second               |
 | `simulate_mode`         | number | 1 = realistic simulation, 0 = testing mode       |
+| `enabled`               | bool   | true = active, false = skipped during simulation |
 | `mqtt_targets`          | array  | List of MQTT cluster names to publish to         |
 
 ### Reload Configuration
@@ -570,5 +580,4 @@ npm run sync      # Sync functions to flows.json
 - [COMMAND-WATER-GATE-LOGIC.md](./specs/COMMAND-WATER-GATE-LOGIC.md) - Detailed water gate behavior
 - [COMMAND-TRASH-SCREEN-LOGIC.md](./specs/COMMAND-TRASH-SCREEN-LOGIC.md) - Trash screen behavior
 - [COMMAND-TRASH-CONVEYOR-LOGIC.md](./specs/COMMAND-TRASH-CONVEYOR-LOGIC.md) - Trash conveyor behavior
-- [TESTING.md](../TESTING.md) - Testing procedures
 - [CHANGELOG.md](../CHANGELOG.md) - Version history

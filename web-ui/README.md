@@ -102,6 +102,7 @@ web-ui/
 - Configure: area, runoff, drainage rate, rain-to-rise delay
 - Assign MQTT targets (dev-cluster, test-cluster)
 - Toggle simulate mode
+- Enable/disable stations (disabled stations skipped during simulation)
 
 ### Device Management
 
@@ -174,6 +175,7 @@ npx playwright test
 | POST   | `/stations`      | Create station    |
 | PUT    | `/stations/{id}` | Update station    |
 | DELETE | `/stations/{id}` | Delete station    |
+| PATCH  | `/stations/{id}/toggle-enabled` | Toggle station enabled/disabled |
 
 ### Devices
 

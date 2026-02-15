@@ -100,7 +100,7 @@ nodered-simulator/
 │
 ├── cctv-simulator/           # CCTV Snapshot Simulator (Python 3.12)
 │   ├── *.py                  # Config, image gen, FTP upload, camera threads
-│   ├── tests/                # 32 pytest tests
+│   ├── tests/                # 45 pytest tests
 │   └── backgrounds/          # Background images for snapshots
 │
 ├── web-ui/                   # Laravel Web UI (see web-ui/README.md)
