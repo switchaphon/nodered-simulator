@@ -72,7 +72,7 @@ RUN rm -rf node_modules
 # =============================================
 FROM php:8.2-fpm-alpine AS production
 
-# Install ONLY runtime dependencies (no -dev packages, no nodejs/npm/git)
+# Install ONLY runtime dependencies (no supervisor/Python, no -dev packages, no nodejs/npm/git)
 RUN apk add --no-cache \
     curl \
     libpng \
@@ -81,7 +81,6 @@ RUN apk add --no-cache \
     unzip \
     sqlite-libs \
     nginx \
-    supervisor \
     icu-libs \
     openssl
 
@@ -94,8 +93,8 @@ COPY --from=composer:latest /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-# Copy application from build stage (node_modules already removed)
-COPY --from=build /var/www/html /var/www/html
+# Copy application from build stage with correct ownership (eliminates chown layer)
+COPY --from=build --chown=www-data:www-data /var/www/html /var/www/html
 
 # Copy default configuration from source
 WORKDIR /tmp/nodered
@@ -105,30 +104,34 @@ RUN cp config/managed_config.json /var/www/managed_config.json
 # Return to application directory
 WORKDIR /var/www/html
 
+# Remove test files from production image
+RUN rm -rf tests/
+
 # Copy nginx configuration
 COPY docker/web-ui/nginx.conf /etc/nginx/http.d/default.conf
 
-# Copy supervisor configuration
-COPY docker/web-ui/supervisord.conf /etc/supervisord.conf
+# Copy process manager script (replaces supervisord — eliminates Python 3.12 dependency)
+COPY docker/web-ui/start-services.sh /start-services.sh
+RUN chmod +x /start-services.sh
 
 # Copy entrypoint script
 COPY docker/web-ui/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
 # Create necessary directories and set permissions
+# Note: app files already owned by www-data via COPY --chown above
 RUN mkdir -p /var/www/html/storage/logs \
     && mkdir -p /var/www/html/storage/framework/cache \
     && mkdir -p /var/www/html/storage/framework/sessions \
     && mkdir -p /var/www/html/storage/framework/views \
     && mkdir -p /var/www/html/bootstrap/cache \
     && mkdir -p /etc/nginx/ssl \
-    && chown -R www-data:www-data /var/www/html \
     && chmod -R 775 /var/www/html/storage \
     && chmod -R 775 /var/www/html/bootstrap/cache
 
 # Expose HTTPS port
 EXPOSE 443
 
-# Start with supervisor (manages nginx + php-fpm)
+# Start with entrypoint (runs migrations, seeding) then process manager
 ENTRYPOINT ["/entrypoint.sh"]
-CMD ["supervisord", "-c", "/etc/supervisord.conf", "-n"]
+CMD ["/start-services.sh"]
