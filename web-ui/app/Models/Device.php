@@ -101,6 +101,20 @@ class Device extends Model
     }
 
     /**
+     * Get the short commu_id without station prefix (NNN-MEASUREMENT).
+     * Strips station prefix if commu_id uses the long format.
+     */
+    public function getShortCommuIdAttribute(): string
+    {
+        $stationPrefix = strtoupper($this->station->station_id) . '-';
+        if (str_starts_with($this->commu_id, $stationPrefix)) {
+            return substr($this->commu_id, strlen($stationPrefix));
+        }
+
+        return $this->commu_id;
+    }
+
+    /**
      * Get offline sensors list from overrides.
      *
      * @return array

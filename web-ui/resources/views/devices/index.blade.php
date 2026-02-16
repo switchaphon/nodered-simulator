@@ -70,7 +70,7 @@
                                     </dd>
                                 </div>
                                 <div class="flex gap-2">
-                                    <dt class="text-muted-foreground font-mono shrink-0">"serial_no":</dt>
+                                    <dt class="text-muted-foreground font-mono shrink-0">"commu_id":</dt>
                                     <dd class="font-mono text-muted-foreground truncate">{{ $device->commu_id }}</dd>
                                 </div>
                                 <div class="flex gap-2">

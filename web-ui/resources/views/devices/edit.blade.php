@@ -122,7 +122,7 @@
             <div class="space-y-2">
                 <div class="flex items-center justify-between">
                     <label class="text-sm font-medium leading-none font-mono">
-                        serial_no
+                        commu_id
                     </label>
                     <button type="button" x-on:click="editSerial = !editSerial"
                         class="text-xs font-mono px-2 py-0.5 rounded transition-colors"
