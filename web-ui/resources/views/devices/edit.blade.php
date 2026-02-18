@@ -27,19 +27,9 @@
                 <h1 class="font-mono {{ $device->is_offline ? 'text-destructive' : 'text-accent-green' }}">{{ $device->device_name }}</h1>
                 <p class="text-sm text-muted-foreground font-mono truncate" title="{{ $device->device_id }} / {{ $serial }}">{{ $device->device_id }} <span class="text-terminal-border">/</span> {{ $serial }}</p>
             </div>
-            <form method="POST" action="{{ route('devices.toggle-offline', $device->id) }}" class="inline">
-                @csrf
-                @method('PATCH')
-                <div class="flex gap-1 p-0.5 bg-muted rounded-lg w-fit h-9">
-                    @if(!$device->is_offline)
-                        <span class="inline-flex items-center px-3 rounded-md text-sm font-medium font-mono bg-background text-accent-green shadow-sm border border-terminal-border">Online</span>
-                        <button type="submit" class="inline-flex items-center px-3 rounded-md text-sm font-medium font-mono transition-colors cursor-pointer text-muted-foreground hover:text-foreground">Offline</button>
-                    @else
-                        <button type="submit" class="inline-flex items-center px-3 rounded-md text-sm font-medium font-mono transition-colors cursor-pointer text-muted-foreground hover:text-foreground">Online</button>
-                        <span class="inline-flex items-center px-3 rounded-md text-sm font-medium font-mono bg-background text-destructive shadow-sm border border-terminal-border">Offline</span>
-                    @endif
-                </div>
-            </form>
+            <span class="inline-flex items-center px-3 h-9 rounded-lg text-sm font-medium font-mono border border-terminal-border bg-muted/30 {{ $device->is_offline ? 'text-destructive' : 'text-accent-green' }}">
+                {{ $device->is_offline ? 'Offline' : 'Online' }}
+            </span>
         </div>
     </div>
 

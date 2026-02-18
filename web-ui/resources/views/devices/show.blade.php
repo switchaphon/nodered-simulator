@@ -100,10 +100,17 @@
                             <dd class="font-mono">{{ $device->overrides_json['position'] ?? 'inside' }}</dd>
                         </div>
                     @endif
-                    @if(isset($device->overrides_json['bias_factor']))
+                    @if(!$isCctv)
                         <div class="flex justify-between">
                             <dt class="text-muted-foreground">Bias Factor:</dt>
-                            <dd class="font-mono">{{ $device->overrides_json['bias_factor'] }}</dd>
+                            <dd class="flex items-center gap-2">
+                                <span class="font-mono">{{ $device->overrides_json['bias_factor'] ?? 0.1 }}</span>
+                                @if(isset($device->overrides_json['bias_factor']))
+                                    <span class="inline-flex items-center rounded bg-accent-orange/10 px-1.5 py-0.5 text-xs font-medium text-accent-orange font-mono">Overridden</span>
+                                @else
+                                    <span class="inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground font-mono">Default</span>
+                                @endif
+                            </dd>
                         </div>
                     @endif
                     @if($isCctv)
