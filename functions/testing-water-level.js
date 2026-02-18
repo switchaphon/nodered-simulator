@@ -78,12 +78,12 @@ for (let commuId in stationDevices) {
     // ดึง template จาก _device_templates สำหรับค่า default
     const template = devices_templates[device.template];
 
-    // Process each sensor
-    for (let sensorKey in device.override_sensors) {
+    // Process each sensor (merge overrides with template defaults)
+    for (let sensorKey in { ...device.override_sensors, ...template?.sensors }) {
         if (device.offline_sensors?.includes(sensorKey)) continue;
 
-        const tmplSensor = template.sensors[sensorKey] || {};
-        const overrideSensor = device.override_sensors[sensorKey];
+        const tmplSensor = template.sensors?.[sensorKey] || {};
+        const overrideSensor = device.override_sensors?.[sensorKey] || {};
 
         // Get sensor configuration
         const min = overrideSensor.min ?? tmplSensor.min ?? 0;
