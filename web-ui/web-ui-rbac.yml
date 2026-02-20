@@ -1,0 +1,31 @@
+# RBAC for web-ui pod — allows reading pod logs only
+# Apply: kubectl apply -f web-ui/web-ui-rbac.yml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: web-ui-sa
+  namespace: default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: web-ui-pod-logs-reader
+  namespace: default
+rules:
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: web-ui-pod-logs-binding
+  namespace: default
+subjects:
+  - kind: ServiceAccount
+    name: web-ui-sa
+    namespace: default
+roleRef:
+  kind: Role
+  name: web-ui-pod-logs-reader
+  apiGroup: rbac.authorization.k8s.io

@@ -103,6 +103,11 @@ class CameraManager:
         except Exception as e:
             logger.error("Config reload failed: %s", e)
 
+    def force_reload(self):
+        """Force config reload without mtime check."""
+        logger.info("Forcing config reload (skip mtime check)")
+        self._load_and_apply()
+
     def _load_and_apply(self):
         config = load_config(self.config_path)
         new_cameras = extract_cctv_devices(config)
