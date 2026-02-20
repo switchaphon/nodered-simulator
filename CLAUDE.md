@@ -1,8 +1,8 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Simulator
-**Version:** 4.24
-**Last Updated:** February 15, 2026
+**Version:** 4.30.2
+**Last Updated:** February 20, 2026
 **Status:** Stable / Maintenance
 
 ---
@@ -29,7 +29,7 @@ to your name.
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.24 (CCTV overlay redesign, background pool, device_name export)
+**Latest Release:** v4.30.2 (deploy log retrieval, CCTV HTTP reload, pod log verification)
 
 ---
 
@@ -660,7 +660,7 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 
 ## Component Versions
 
-**Current (v4.24):**
+**Current (v4.30.2):**
 
 - Command WATER_PUMP: v4.8-TIMESTAMP-FIX-2025-11-28
 - Command WATER_GATE: v4.10-TIMESTAMP-FIX-2025-11-28
@@ -669,9 +669,9 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 - Command Registry Helper: v1.1-TTL-PERSISTENT-2025-11-13
 - Command Registry Cleanup: v1.0-TTL-CLEANUP-2025-11-13
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
-- K8s Manifests: v1.0-SHARED-VOLUME-2026-02-05
-- CCTV Simulator: v1.1-OVERLAY-POOL-2026-02-15 (Python 3.12, 20 config + 11 image + 8 camera + 6 ftp tests)
-- Web UI: v4.24-CCTV-OVERLAY-2026-02-15 (166 PHPUnit + 12 Playwright tests)
+- K8s Manifests: v1.1-RBAC-RELOAD-2026-02-20
+- CCTV Simulator: v1.2-HTTP-RELOAD-2026-02-20 (Python 3.12, 20 config + 11 image + 8 camera + 6 ftp + 3 trigger + 5 reload tests)
+- Web UI: v4.30.2-DEPLOY-LOGS-2026-02-20 (241 PHPUnit + 30 Playwright tests)
 
 ---
 
@@ -734,7 +734,7 @@ cd scripts
 ```bash
 cd web-ui
 php artisan test
-# 166 tests, 433 assertions
+# 241 tests, 589 assertions
 ```
 
 **Run Web UI Tests (Playwright):**
@@ -742,7 +742,7 @@ php artisan test
 ```bash
 cd web-ui
 npx playwright test
-# 12 browser tests (station CRUD, device, navigation, theme)
+# 30 browser tests (station CRUD, device, navigation, theme, deploy)
 ```
 
 
@@ -751,7 +751,7 @@ npx playwright test
 ```bash
 cd cctv-simulator
 python -m pytest tests/ -v
-# 45 tests passed (20 config + 11 image + 8 camera + 6 ftp)
+# 53 tests passed (20 config + 11 image + 8 camera + 6 ftp + 3 trigger + 5 reload)
 ```
 
 **Bulk Station Import (Merge Mode):**
@@ -837,7 +837,7 @@ git push origin vX.Y.Z
 **Maintainers:** Development Team @ Digital Smart City
 **Assisted by:** Claude (Anthropic)
 
-**Last Updated:** February 15, 2026
+**Last Updated:** February 20, 2026
 
 ---
 
