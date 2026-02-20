@@ -54,6 +54,8 @@ spec:
               value: "Asia/Bangkok"
             - name: NODERED_API_URL
               value: "http://nodered-0-app:1880"
+            - name: CCTV_RELOAD_URL
+              value: "http://cctv-simulator-0-app:8080/reload"
             - name: FTP_HOST
               value: "$FTP_HOST"
             - name: FTP_PORT
