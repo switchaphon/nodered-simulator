@@ -34,6 +34,8 @@ spec:
               value: "5"
             - name: TRIGGER_FILE
               value: "/shared-data/.cctv-reload"
+            - name: RELOAD_SERVER_PORT
+              value: "8080"
             - name: PYTHONUNBUFFERED
               value: "1"
             - name: FTP_HOST
@@ -42,6 +44,9 @@ spec:
               value: "$FTP_PORT"
             - name: FTP_PASSWORD
               value: "$FTP_PASSWORD"
+          ports:
+            - containerPort: 8080
+              name: reload
           resources:
             requests:
               memory: "64Mi"
@@ -70,3 +75,21 @@ spec:
           hostPath:
             path: /etc/localtime
             type: File
+---
+# Service for CCTV reload endpoint (used by web-ui deploy flow)
+apiVersion: v1
+kind: Service
+metadata:
+  name: cctv-simulator-0-app
+  namespace: default
+  labels:
+    app: cctv-simulator-0-app
+spec:
+  type: ClusterIP
+  selector:
+    app: cctv-simulator-0-app
+  ports:
+    - name: reload
+      port: 8080
+      targetPort: 8080
+      protocol: TCP
