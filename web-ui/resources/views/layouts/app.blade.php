@@ -227,13 +227,13 @@
     <!-- Global Deploy Modal -->
     <div id="globalDeployModal"
         class="hidden fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="rounded-lg border border-terminal-border bg-terminal-card shadow-2xl max-w-2xl w-full p-6">
+        <div class="rounded-lg border border-terminal-border bg-terminal-card shadow-2xl max-w-5xl w-full p-6">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-xl font-semibold font-mono"><span class="text-accent-green">$</span> npm run deploy</h2>
                 <div id="globalDeployTimestamp" class="text-sm text-muted-foreground font-mono"></div>
             </div>
             <div id="globalDeployLogs"
-                class="bg-background border border-terminal-border rounded-lg p-4 font-mono text-sm space-y-1 max-h-96 overflow-y-auto mb-4">
+                class="bg-background border border-terminal-border rounded-lg p-4 font-mono text-sm space-y-1 max-h-[32rem] overflow-y-auto mb-4">
                 <p class="text-muted-foreground">Waiting to start deployment...</p>
             </div>
             <div class="flex justify-end gap-2">
