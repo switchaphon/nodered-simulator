@@ -1,7 +1,7 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Simulator
-**Version:** 4.31
+**Version:** 4.31.2
 **Last Updated:** February 20, 2026
 **Status:** Stable / Maintenance
 
@@ -29,7 +29,7 @@ to your name.
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.31 (REST API with Sanctum auth, dual station identifiers station_id/station_code)
+**Latest Release:** v4.31.2 (Traefik /api/ bypass, SQLite migration fix, REST API with Sanctum auth)
 
 ---
 
@@ -90,6 +90,11 @@ nodered-simulator/
 │   ├── sync-functions.js         # Sync functions → flows.json
 │   ├── watch.js                  # Auto-sync on file changes
 │   └── test-abort-feature.sh     # Abort feature test suite
+├── edge/                         # Traefik reverse proxy (IngressRoutes)
+│   ├── edge-0-traefik.yml        # Traefik Deployment + CRDs
+│   ├── nodered-ingressroute.yml  # Node-RED routing
+│   ├── web-ui-ingressroute.yml   # Web UI routing (/api/ bypasses basic-auth)
+│   └── ssl/                      # TLS certificates
 ├── cctv-simulator/               # CCTV Snapshot Simulator (Python 3.12)
 │   ├── config.py                 # Config loading, CCTV device extraction
 │   ├── image_generator.py        # JPEG generation with timestamp overlay (Pillow)
@@ -662,7 +667,7 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 
 ## Component Versions
 
-**Current (v4.31):**
+**Current (v4.31.2):**
 
 - Command WATER_PUMP: v4.8-TIMESTAMP-FIX-2025-11-28
 - Command WATER_GATE: v4.10-TIMESTAMP-FIX-2025-11-28
@@ -673,7 +678,7 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
 - K8s Manifests: v1.1-RBAC-RELOAD-2026-02-20
 - CCTV Simulator: v1.2-HTTP-RELOAD-2026-02-20 (Python 3.12, 20 config + 11 image + 8 camera + 6 ftp + 3 trigger + 5 reload tests)
-- Web UI: v4.31-REST-API-2026-02-20 (289 PHPUnit + 30 Playwright tests)
+- Web UI: v4.31.2-API-FIXES-2026-02-20 (290 PHPUnit + 30 Playwright tests)
 
 ---
 

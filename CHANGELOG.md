@@ -9,6 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.31.2] - 2026-02-20
+
+### Fixed
+
+- **Traefik Basic-Auth Intercepting API Bearer Tokens (web-ui / K8s)**
+  - Traefik's basic-auth middleware was stripping `Authorization: Bearer` headers → 401 on all API calls
+  - Added a separate `IngressRoute` for the `/api/` path prefix that bypasses the basic-auth middleware
+  - Web UI routes retain basic-auth protection; API routes use Sanctum token auth exclusively
+
+### Docs
+
+- **API Specification Corrections (`docs/specs/API-SPEC.md` → v1.0.1)**
+  - Corrected deploy response `message` string and `logs` field format
+  - Added missing `file` field to deploy and export response examples
+  - Added `meta` and `device_templates` top-level keys to config output example
+  - Fixed `runoff` validation maximum (was listed incorrectly)
+
+---
+
+## [4.31.1] - 2026-02-20
+
+### Fixed
+
+- **SQLite Migration Crash on Existing Databases (web-ui / K8s)**
+  - `add_station_code_to_stations_table` migration added a `NOT NULL` column without a default, which SQLite rejects when the table already has rows
+  - Pod entered CrashLoopBackOff because `php artisan migrate --force` exits non-zero under `set -e` in the entrypoint
+  - Fix: split migration into three steps — add column as `nullable` → backfill value from `station_name` → add unique index
+  - New databases are unaffected; existing databases now migrate cleanly
+
+---
+
 ## [4.31] - 2026-02-20
 
 ### Added
