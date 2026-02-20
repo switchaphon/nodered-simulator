@@ -63,4 +63,13 @@ class KubernetesLogServiceTest extends TestCase
 
         $this->assertCount(0, $filtered);
     }
+
+    public function test_resolve_pod_name_returns_null_when_no_token(): void
+    {
+        $service = new KubernetesLogService();
+
+        $result = $service->resolvePodName('nodered-0-app');
+
+        $this->assertNull($result);
+    }
 }
