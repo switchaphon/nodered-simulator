@@ -40,6 +40,7 @@ spec:
         component: webui
         tier: frontend
     spec:
+      serviceAccountName: web-ui-sa
       nodeSelector:
         kubernetes.io/hostname: intranet    # Pin to specific node for hostPath
       imagePullSecrets:

@@ -7,6 +7,7 @@ use App\Models\Station;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
+use App\Services\KubernetesLogService;
 
 class DeployController extends Controller
 {
@@ -98,6 +99,13 @@ class DeployController extends Controller
             $logs[] = '✓ Exported ' . count($config['stations']) . ' stations, ' . count($config['device_templates']) . ' templates';
             $logs[] = '  → ' . $outputPath;
 
+            // Write CCTV reload trigger file
+            $triggerFile = '/shared-data/.cctv-reload';
+            if (is_dir('/shared-data') && is_writable('/shared-data')) {
+                @file_put_contents($triggerFile, (string) time());
+                $logs[] = '✓ CCTV reload trigger created';
+            }
+
             // Note: With the new runtime config loading architecture, Node-RED reads
             // managed_config.json directly at startup/reload. We no longer need to:
             // - Convert JSON to JS files
@@ -141,6 +149,54 @@ class DeployController extends Controller
                 }
             } else {
                 $logs[] = 'Step 4: Skipped (reload_nodered=false)';
+            }
+
+            // Step 3: Fetch pod logs for verification
+            $logs[] = '';
+            $logs[] = 'Step 3: Fetching pod logs for verification...';
+
+            $k8sService = app(KubernetesLogService::class);
+
+            // Node-RED logs
+            $nodeRedPod = env('NODERED_POD_NAME', 'nodered-0-app');
+            $nodeRedResult = $k8sService->getPodLogs($nodeRedPod, 20, 10);
+            if ($nodeRedResult['success']) {
+                $filtered = $k8sService->filterLogs($nodeRedResult['logs'], [
+                    '/Device Templates loaded/',
+                    '/Stations Configuration/',
+                ]);
+                if (!empty($filtered)) {
+                    $logs[] = '✓ Node-RED logs:';
+                    foreach ($filtered as $line) {
+                        $logs[] = '  ' . $line;
+                    }
+                } else {
+                    $logs[] = '⚠ Node-RED logs fetched but no reload entries found (may need a moment)';
+                }
+            } else {
+                $logs[] = '⚠ Could not fetch Node-RED logs: ' . $nodeRedResult['error'];
+            }
+
+            // CCTV logs
+            $cctvPod = env('CCTV_POD_NAME', 'cctv-simulator-0-app');
+            $cctvResult = $k8sService->getPodLogs($cctvPod, 20, 10);
+            if ($cctvResult['success']) {
+                $filtered = $k8sService->filterLogs($cctvResult['logs'], [
+                    '/Reload trigger detected/',
+                    '/Forcing config reload/',
+                    '/Active cameras:/',
+                    '/Started \(interval=/',
+                ]);
+                if (!empty($filtered)) {
+                    $logs[] = '✓ CCTV Simulator logs:';
+                    foreach ($filtered as $line) {
+                        $logs[] = '  ' . $line;
+                    }
+                } else {
+                    $logs[] = '⚠ CCTV logs fetched but no reload entries found (trigger check every 5s)';
+                }
+            } else {
+                $logs[] = '⚠ Could not fetch CCTV logs: ' . $cctvResult['error'];
             }
 
             return response()->json([

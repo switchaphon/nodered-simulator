@@ -30,8 +30,10 @@ spec:
               value: "Asia/Bangkok"
             - name: CONFIG_PATH
               value: "/shared-data/managed_config.json"
-            - name: CONFIG_RELOAD_SECONDS
-              value: "60"
+            - name: TRIGGER_CHECK_INTERVAL
+              value: "5"
+            - name: TRIGGER_FILE
+              value: "/shared-data/.cctv-reload"
             - name: PYTHONUNBUFFERED
               value: "1"
             - name: FTP_HOST

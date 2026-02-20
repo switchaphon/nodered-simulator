@@ -52,13 +52,15 @@ def main():
     config_path = os.environ.get("CONFIG_PATH", "/shared-data/managed_config.json")
     output_dir = os.environ.get("OUTPUT_DIR", "/tmp/cctv-output")
     backgrounds_dir = os.environ.get("BACKGROUNDS_DIR", "/app/backgrounds")
-    reload_seconds = int(os.environ.get("CONFIG_RELOAD_SECONDS", "60"))
+    trigger_check_interval = int(os.environ.get("TRIGGER_CHECK_INTERVAL", "5"))
+    trigger_file = os.environ.get("TRIGGER_FILE", "/shared-data/.cctv-reload")
 
     logger.info("CCTV Simulator starting")
     logger.info("  CONFIG_PATH=%s", config_path)
     logger.info("  OUTPUT_DIR=%s", output_dir)
     logger.info("  BACKGROUNDS_DIR=%s", backgrounds_dir)
-    logger.info("  CONFIG_RELOAD_SECONDS=%d", reload_seconds)
+    logger.info("  TRIGGER_CHECK_INTERVAL=%d", trigger_check_interval)
+    logger.info("  TRIGGER_FILE=%s", trigger_file)
 
     # Create output directory
     os.makedirs(output_dir, exist_ok=True)
@@ -74,6 +76,15 @@ def main():
     signal.signal(signal.SIGTERM, handle_signal)
     signal.signal(signal.SIGINT, handle_signal)
 
+    reload_requested = False
+
+    def handle_sighup(signum, frame):
+        nonlocal reload_requested
+        logger.info("Received SIGHUP, requesting config reload...")
+        reload_requested = True
+
+    signal.signal(signal.SIGHUP, handle_sighup)
+
     # Wait for config file (handles race with web-ui deploy)
     wait_for_config(config_path)
 
@@ -85,19 +96,45 @@ def main():
         logger.error("Failed to start: %s", e)
         sys.exit(1)
 
-    # Main loop: reload config + cleanup stale files
-    logger.info("Entering main loop (reload every %ds)", reload_seconds)
+    # Main loop: trigger-file check + SIGHUP flag + cleanup
+    logger.info("Entering main loop (trigger check every %ds)", trigger_check_interval)
+    cleanup_counter = 0
+    cleanup_interval = 12  # Run cleanup every 60s (12 x 5s)
+
     while not shutdown:
-        time.sleep(reload_seconds)
+        try:
+            time.sleep(trigger_check_interval)
+        except InterruptedError:
+            pass  # SIGHUP interrupted sleep — not an error
+
         if shutdown:
             break
 
-        try:
-            manager.reload_config()
-        except Exception as e:
-            logger.error("Config reload error: %s", e)
+        # Check for trigger file OR SIGHUP flag
+        should_reload = False
+        if reload_requested:
+            logger.info("SIGHUP reload requested, forcing config reload...")
+            reload_requested = False
+            should_reload = True
+        elif os.path.exists(trigger_file):
+            logger.info("Reload trigger detected, forcing config reload...")
+            try:
+                os.remove(trigger_file)
+            except OSError as e:
+                logger.warning("Failed to remove trigger file: %s", e)
+            should_reload = True
 
-        cleanup_stale_files(output_dir)
+        if should_reload:
+            try:
+                manager.force_reload()
+            except Exception as e:
+                logger.error("Config reload error: %s", e)
+
+        # Periodic cleanup (throttled to every ~60s)
+        cleanup_counter += 1
+        if cleanup_counter >= cleanup_interval:
+            cleanup_stale_files(output_dir)
+            cleanup_counter = 0
 
     # Graceful shutdown
     logger.info("Stopping all cameras...")
