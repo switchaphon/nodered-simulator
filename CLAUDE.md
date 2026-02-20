@@ -1,7 +1,7 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Simulator
-**Version:** 4.30.2
+**Version:** 4.31
 **Last Updated:** February 20, 2026
 **Status:** Stable / Maintenance
 
@@ -29,7 +29,7 @@ to your name.
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.30.2 (deploy log retrieval, CCTV HTTP reload, pod log verification)
+**Latest Release:** v4.31 (REST API with Sanctum auth, dual station identifiers station_id/station_code)
 
 ---
 
@@ -68,6 +68,7 @@ to your name.
 - [USER_MANUAL.md](./USER_MANUAL.md) - End-user guide for CRUD operations
 - [NODERED_GUIDE.md](./NODERED_GUIDE.md) - Node-RED technical architecture
 - [docs/DEPLOYMENT_CHECKLIST.md](./docs/DEPLOYMENT_CHECKLIST.md) - Production deployment steps
+- [docs/specs/API-SPEC.md](./docs/specs/API-SPEC.md) - REST API specification & curl examples
 - [web-ui/README.md](./web-ui/README.md) - Web UI technical documentation
 
 ---
@@ -420,7 +421,8 @@ for (const cmdId in serialCommands) {
   "stations": {
     "station999": {
       "id": 2,
-      "station_id": "station999",
+      "station_id": "550e8400-e29b-41d4-a716-446655440000",
+      "station_code": "station999",
       "area": 15000, // m² for rainfall calculations
       "runoff": 0.35, // Runoff coefficient (0.0-1.0)
       "rain_to_rise_delay": 20, // Seconds delay
@@ -442,8 +444,8 @@ for (const cmdId in serialCommands) {
 
 **Web UI Workflow:**
 
-1. Start: `cd web-ui && php artisan serve --port=8001`
-2. Manage stations/devices at http://127.0.0.1:8001/
+1. Start: `cd web-ui && php artisan serve`
+2. Manage stations/devices at http://127.0.0.1:8000/
 3. Click "Deploy to Node-RED"
 4. Import updated flows.json to Node-RED
 
@@ -660,7 +662,7 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 
 ## Component Versions
 
-**Current (v4.30.2):**
+**Current (v4.31):**
 
 - Command WATER_PUMP: v4.8-TIMESTAMP-FIX-2025-11-28
 - Command WATER_GATE: v4.10-TIMESTAMP-FIX-2025-11-28
@@ -671,7 +673,7 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
 - K8s Manifests: v1.1-RBAC-RELOAD-2026-02-20
 - CCTV Simulator: v1.2-HTTP-RELOAD-2026-02-20 (Python 3.12, 20 config + 11 image + 8 camera + 6 ftp + 3 trigger + 5 reload tests)
-- Web UI: v4.30.2-DEPLOY-LOGS-2026-02-20 (241 PHPUnit + 30 Playwright tests)
+- Web UI: v4.31-REST-API-2026-02-20 (289 PHPUnit + 30 Playwright tests)
 
 ---
 
@@ -696,8 +698,8 @@ npm run sync
 
 ```bash
 cd web-ui
-php artisan serve --port=8001
-# UI: http://127.0.0.1:8001/
+php artisan serve
+# UI: http://127.0.0.1:8000/
 ```
 
 **Test Command:**
@@ -734,7 +736,7 @@ cd scripts
 ```bash
 cd web-ui
 php artisan test
-# 241 tests, 589 assertions
+# 289 tests, 763 assertions
 ```
 
 **Run Web UI Tests (Playwright):**
@@ -761,6 +763,25 @@ cd web-ui
 php artisan seed:from-files --no-extract --force --merge
 # Skips existing stations/templates, only inserts new ones
 # Without --merge: wipes all data and re-seeds
+```
+
+**REST API (Create Token + Test):**
+
+```bash
+cd web-ui
+php artisan app:create-api-token jenkins
+# Returns: API Token: 1|abc...
+
+# List stations
+curl -s http://127.0.0.1:8000/api/v1/stations \
+  -H "Authorization: Bearer 1|abc..." | python3 -m json.tool
+
+# Create station
+curl -s -X POST http://127.0.0.1:8000/api/v1/stations \
+  -H "Authorization: Bearer 1|abc..." \
+  -H "Content-Type: application/json" \
+  -d '{"station_id":"550e8400-e29b-41d4-a716-446655440000","station_code":"testapi001","station_name":"API Test","area":10000}' \
+  | python3 -m json.tool
 ```
 
 ---

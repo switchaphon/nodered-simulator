@@ -26,9 +26,9 @@ class SearchController extends Controller
 
         // Search stations
         $stations = Station::where('station_name', 'LIKE', "%{$query}%")
-            ->orWhere('station_id', 'LIKE', "%{$query}%")
+            ->orWhere('station_code', 'LIKE', "%{$query}%")
             ->limit(5)
-            ->get(['id', 'station_id', 'station_name', 'updated_at']);
+            ->get(['id', 'station_code', 'station_name', 'updated_at']);
 
         // Search devices
         $devices = Device::with('station:id,station_name')
@@ -50,7 +50,7 @@ class SearchController extends Controller
             'stations' => $stations->map(function ($station) {
                 return [
                     'id' => $station->id,
-                    'station_id' => $station->station_id,
+                    'station_code' => $station->station_code,
                     'station_name' => $station->station_name,
                     'url' => route('stations.show', $station->id),
                     'updated_at' => $station->updated_at->diffForHumans(),

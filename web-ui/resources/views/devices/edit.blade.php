@@ -4,7 +4,7 @@
 
 @section('content')
 @php
-    $stationPrefix = strtoupper($device->station->station_id);
+    $stationPrefix = strtoupper($device->station->station_code);
     $generator = new \App\Services\CommuIdGenerator();
     $measurementKey = $generator->getMeasurementKey($device->deviceTemplate);
     $serial = $device->serial;

@@ -192,7 +192,7 @@
                         // Merge all result types into a flat list
                         const results = [];
                         if (data.stations) data.stations.forEach(s => results.push({
-                            url: s.url, name: s.station_name, type: 'station', subtitle: s.station_id
+                            url: s.url, name: s.station_name, type: 'station', subtitle: s.station_code
                         }));
                         if (data.devices) data.devices.forEach(d => results.push({
                             url: d.url, name: d.device_name, type: 'device', subtitle: d.commu_id

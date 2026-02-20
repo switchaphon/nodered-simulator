@@ -18,7 +18,7 @@ class SecurityTest extends TestCase
     {
         $response = $this->post(route('stations.store'), [
             'id' => 999,
-            'station_id' => 'masstest',
+            'station_code' => 'masstest',
             'station_name' => 'Mass Test',
             'area' => 10000,
             'runoff' => 0.3,
@@ -26,7 +26,7 @@ class SecurityTest extends TestCase
             'passive_drainage_rate' => 0.05,
         ]);
 
-        $station = Station::where('station_id', 'masstest')->first();
+        $station = Station::where('station_code', 'masstest')->first();
         $this->assertNotNull($station);
         $this->assertNotEquals(999, $station->id);
     }
@@ -34,7 +34,7 @@ class SecurityTest extends TestCase
     public function test_SEC_002_station_mass_assignment_ignores_is_enabled(): void
     {
         $this->post(route('stations.store'), [
-            'station_id' => 'enabledtest',
+            'station_code' => 'enabledtest',
             'station_name' => 'Enabled Test',
             'area' => 10000,
             'runoff' => 0.3,
@@ -43,7 +43,7 @@ class SecurityTest extends TestCase
             'is_enabled' => false,
         ]);
 
-        $station = Station::where('station_id', 'enabledtest')->first();
+        $station = Station::where('station_code', 'enabledtest')->first();
         $this->assertNotNull($station);
         // Controller doesn't pass is_enabled, so it defaults to true
         $this->assertTrue($station->is_enabled);

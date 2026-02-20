@@ -15,7 +15,7 @@ class CreateStationTest extends TestCase
         $response = $this->get(route('stations.create'));
 
         $response->assertStatus(200);
-        $response->assertSee('station_id', false);
+        $response->assertSee('station_code', false);
         $response->assertSee('station_name', false);
         $response->assertSee('area', false);
         $response->assertSee('runoff', false);
@@ -25,7 +25,7 @@ class CreateStationTest extends TestCase
         $response->assertSee('mqtt_targets', false);
     }
 
-    public function test_REQ_STA_001_station_id_required(): void
+    public function test_REQ_STA_001_station_code_required(): void
     {
         $response = $this->post(route('stations.store'), [
             'station_name' => 'Test Station',
@@ -35,15 +35,15 @@ class CreateStationTest extends TestCase
             'passive_drainage_rate' => 0.05,
         ]);
 
-        $response->assertSessionHasErrors('station_id');
+        $response->assertSessionHasErrors('station_code');
     }
 
-    public function test_REQ_STA_001_station_id_must_be_unique(): void
+    public function test_REQ_STA_001_station_code_must_be_unique(): void
     {
-        Station::factory()->create(['station_id' => 'station001']);
+        Station::factory()->create(['station_code' => 'station001']);
 
         $response = $this->post(route('stations.store'), [
-            'station_id' => 'station001',
+            'station_code' => 'station001',
             'station_name' => 'Duplicate Station',
             'area' => 10000,
             'runoff' => 0.3,
@@ -51,13 +51,13 @@ class CreateStationTest extends TestCase
             'passive_drainage_rate' => 0.05,
         ]);
 
-        $response->assertSessionHasErrors('station_id');
+        $response->assertSessionHasErrors('station_code');
     }
 
     public function test_REQ_STA_001_area_must_be_positive_integer(): void
     {
         $response = $this->post(route('stations.store'), [
-            'station_id' => 'teststation',
+            'station_code' => 'teststation',
             'station_name' => 'Test Station',
             'area' => -1,
             'runoff' => 0.3,
@@ -71,7 +71,7 @@ class CreateStationTest extends TestCase
     public function test_REQ_STA_001_runoff_must_be_between_0_and_1(): void
     {
         $response = $this->post(route('stations.store'), [
-            'station_id' => 'teststation',
+            'station_code' => 'teststation',
             'station_name' => 'Test Station',
             'area' => 10000,
             'runoff' => 1.5,
@@ -96,7 +96,7 @@ class CreateStationTest extends TestCase
     public function test_REQ_STA_002_redirect_after_creation(): void
     {
         $response = $this->post(route('stations.store'), [
-            'station_id' => 'newstation',
+            'station_code' => 'newstation',
             'station_name' => 'New Station',
             'area' => 10000,
             'runoff' => 0.3,
@@ -104,14 +104,14 @@ class CreateStationTest extends TestCase
             'passive_drainage_rate' => 0.05,
         ]);
 
-        $station = Station::where('station_id', 'newstation')->first();
+        $station = Station::where('station_code', 'newstation')->first();
         $response->assertRedirect(route('stations.show', $station->id));
     }
 
     public function test_REQ_STA_002_success_flash_message(): void
     {
         $response = $this->post(route('stations.store'), [
-            'station_id' => 'newstation',
+            'station_code' => 'newstation',
             'station_name' => 'New Station',
             'area' => 10000,
             'runoff' => 0.3,
@@ -122,23 +122,23 @@ class CreateStationTest extends TestCase
         $response->assertSessionHas('success');
     }
 
-    public function test_REQ_STA_003_station_id_auto_lowercase(): void
+    public function test_REQ_STA_003_station_code_auto_lowercase(): void
     {
         // Laravel 'lowercase' validation rule rejects uppercase input.
         // Verify uppercase is rejected:
         $response = $this->post(route('stations.store'), [
-            'station_id' => 'STATION999',
+            'station_code' => 'STATION999',
             'station_name' => 'Test Station',
             'area' => 10000,
             'runoff' => 0.3,
             'rain_to_rise_delay' => 15,
             'passive_drainage_rate' => 0.05,
         ]);
-        $response->assertSessionHasErrors('station_id');
+        $response->assertSessionHasErrors('station_code');
 
         // Verify lowercase is accepted and stored correctly:
         $this->post(route('stations.store'), [
-            'station_id' => 'station999',
+            'station_code' => 'station999',
             'station_name' => 'Test Station',
             'area' => 10000,
             'runoff' => 0.3,
@@ -147,7 +147,7 @@ class CreateStationTest extends TestCase
         ]);
 
         $this->assertDatabaseHas('stations', [
-            'station_id' => 'station999',
+            'station_code' => 'station999',
         ]);
     }
 }

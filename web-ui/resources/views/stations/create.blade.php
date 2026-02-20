@@ -19,16 +19,16 @@
             <form method="POST" action="{{ route('stations.store') }}" class="space-y-6">
                 @csrf
 
-                <!-- Station ID -->
+                <!-- Station Code -->
                 <div class="space-y-2">
-                    <label for="station_id" class="text-sm font-medium leading-none font-mono">
-                        station_id <span class="text-destructive">*</span>
+                    <label for="station_code" class="text-sm font-medium leading-none font-mono">
+                        station_code <span class="text-destructive">*</span>
                     </label>
-                    <input type="text" id="station_id" name="station_id" value="{{ old('station_id') }}"
-                        class="flex h-10 w-full rounded-lg border border-terminal-border bg-background px-3 py-2 text-sm font-mono ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 @error('station_id') border-destructive @enderror"
+                    <input type="text" id="station_code" name="station_code" value="{{ old('station_code') }}"
+                        class="flex h-10 w-full rounded-lg border border-terminal-border bg-background px-3 py-2 text-sm font-mono ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 @error('station_code') border-destructive @enderror"
                         placeholder="e.g., teststation001" required>
                     <p class="text-xs text-muted-foreground font-mono">// lowercase alphanumeric only</p>
-                    @error('station_id')
+                    @error('station_code')
                         <p class="text-sm text-destructive font-mono">{{ $message }}</p>
                     @enderror
                 </div>

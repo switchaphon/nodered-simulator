@@ -19,7 +19,7 @@ class StationController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('station_name', 'LIKE', "%{$search}%")
-                    ->orWhere('station_id', 'LIKE', "%{$search}%");
+                    ->orWhere('station_code', 'LIKE', "%{$search}%");
             });
         }
 
@@ -44,7 +44,7 @@ class StationController extends Controller
         $sortOrder = $request->input('sort_order', 'desc');
 
         // Validate sort fields
-        $allowedSortFields = ['station_id', 'station_name', 'created_at', 'updated_at'];
+        $allowedSortFields = ['station_code', 'station_name', 'created_at', 'updated_at'];
         if (!in_array($sortBy, $allowedSortFields)) {
             $sortBy = 'updated_at';
         }
@@ -72,7 +72,7 @@ class StationController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'station_id' => 'required|string|max:255|unique:stations,station_id|lowercase',
+            'station_code' => 'required|string|max:255|unique:stations,station_code|lowercase|alpha_num:ascii',
             'station_name' => 'required|string|max:255',
             'area' => 'required|numeric|min:0',
             'runoff' => 'required|numeric|min:0|max:1',
@@ -81,9 +81,6 @@ class StationController extends Controller
             'simulate_mode' => 'nullable',
             'mqtt_targets' => 'nullable|string',
         ]);
-
-        // Convert station_id to lowercase
-        $validated['station_id'] = strtolower($validated['station_id']);
 
         // Parse MQTT targets from comma-separated string
         $mqttTargets = [];
@@ -102,7 +99,8 @@ class StationController extends Controller
         ];
 
         $station = Station::create([
-            'station_id' => $validated['station_id'],
+            'station_id' => (string) Str::uuid(),
+            'station_code' => $validated['station_code'],
             'station_name' => $validated['station_name'],
             'config_json' => $configJson,
         ]);
@@ -140,7 +138,7 @@ class StationController extends Controller
         $station = Station::findOrFail($id);
 
         $validated = $request->validate([
-            'station_id' => 'required|string|max:255|lowercase|unique:stations,station_id,' . $station->id,
+            'station_code' => 'required|string|max:255|lowercase|alpha_num:ascii|unique:stations,station_code,' . $station->id,
             'station_name' => 'required|string|max:255',
             'area' => 'required|numeric|min:0',
             'runoff' => 'required|numeric|min:0|max:1',
@@ -149,9 +147,6 @@ class StationController extends Controller
             'simulate_mode' => 'nullable',
             'mqtt_targets' => 'nullable|string',
         ]);
-
-        // Convert station_id to lowercase
-        $validated['station_id'] = strtolower($validated['station_id']);
 
         // Parse MQTT targets from comma-separated string
         $mqttTargets = [];
@@ -170,7 +165,7 @@ class StationController extends Controller
         ];
 
         $station->update([
-            'station_id' => $validated['station_id'],
+            'station_code' => $validated['station_code'],
             'station_name' => $validated['station_name'],
             'config_json' => $configJson,
         ]);

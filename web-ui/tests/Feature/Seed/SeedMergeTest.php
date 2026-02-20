@@ -92,7 +92,7 @@ class SeedMergeTest extends TestCase
     {
         // Pre-seed station in DB
         $template = DeviceTemplate::factory()->create(['template_id' => 'WATER_PUMP_v1']);
-        Station::factory()->create(['station_id' => 'station001', 'station_name' => 'Original Name']);
+        Station::factory()->create(['station_code' => 'station001', 'station_name' => 'Original Name']);
 
         // Config has same station_id
         $this->writeConfig($this->makeConfig(
@@ -106,7 +106,7 @@ class SeedMergeTest extends TestCase
         // Station count unchanged
         $this->assertEquals(1, Station::count());
         // Original name preserved (not overwritten by config)
-        $this->assertEquals('Original Name', Station::where('station_id', 'station001')->first()->station_name);
+        $this->assertEquals('Original Name', Station::where('station_code', 'station001')->first()->station_name);
     }
 
     // -------------------------------------------------------
@@ -117,7 +117,7 @@ class SeedMergeTest extends TestCase
     {
         // Pre-seed existing station
         $template = DeviceTemplate::factory()->create(['template_id' => 'WATER_PUMP_v1']);
-        Station::factory()->create(['station_id' => 'station001']);
+        Station::factory()->create(['station_code' => 'station001']);
 
         // Config has a NEW station with devices
         $this->writeConfig($this->makeConfig(
@@ -135,7 +135,7 @@ class SeedMergeTest extends TestCase
             ->assertExitCode(0);
 
         $this->assertEquals(2, Station::count());
-        $newStation = Station::where('station_id', 'station002')->first();
+        $newStation = Station::where('station_code', 'station002')->first();
         $this->assertNotNull($newStation);
         $this->assertEquals('New Station', $newStation->station_name);
         $this->assertEquals(2, $newStation->devices()->count());
@@ -178,7 +178,7 @@ class SeedMergeTest extends TestCase
         $this->writeConfig($this->makeConfig(
             templates: ['WATER_PUMP_v1' => $this->makeTemplate('Water Pump v1', 'WATER_PUMP')],
             stations: [
-                'station_new' => $this->makeStation('New Station', [
+                'stationnew' => $this->makeStation('New Station', [
                     $this->makeDevice('WATER_PUMP_v1', '001-WATERPUMP'),
                 ]),
             ],
@@ -200,7 +200,7 @@ class SeedMergeTest extends TestCase
     public function test_merge_does_not_delete_existing_data(): void
     {
         $template = DeviceTemplate::factory()->create(['template_id' => 'WATER_PUMP_v1']);
-        $station = Station::factory()->create(['station_id' => 'station001']);
+        $station = Station::factory()->create(['station_code' => 'station001']);
         Device::factory()->create([
             'station_id' => $station->id,
             'device_template_id' => $template->id,
@@ -210,7 +210,7 @@ class SeedMergeTest extends TestCase
         $this->writeConfig($this->makeConfig(
             templates: ['WATER_PUMP_v1' => $this->makeTemplate('Water Pump v1', 'WATER_PUMP')],
             stations: [
-                'station_other' => $this->makeStation('Other Station', [
+                'stationother' => $this->makeStation('Other Station', [
                     $this->makeDevice('WATER_PUMP_v1', '001-WATERPUMP'),
                 ]),
             ],
@@ -222,7 +222,7 @@ class SeedMergeTest extends TestCase
         // Original data still intact
         $this->assertEquals(1, DeviceTemplate::count());
         $this->assertEquals(2, Station::count());
-        $this->assertNotNull(Station::where('station_id', 'station001')->first());
+        $this->assertNotNull(Station::where('station_code', 'station001')->first());
         // 1 original device + 1 new device
         $this->assertEquals(2, Device::count());
     }
@@ -236,9 +236,9 @@ class SeedMergeTest extends TestCase
         $template = DeviceTemplate::factory()->create(['template_id' => 'WATER_PUMP_v1']);
 
         // Pre-seed 3 stations
-        Station::factory()->create(['station_id' => 'station001']);
-        Station::factory()->create(['station_id' => 'station002']);
-        Station::factory()->create(['station_id' => 'station003']);
+        Station::factory()->create(['station_code' => 'station001']);
+        Station::factory()->create(['station_code' => 'station002']);
+        Station::factory()->create(['station_code' => 'station003']);
 
         // Config has 5 stations (3 existing + 2 new)
         $stations = [];
@@ -270,7 +270,7 @@ class SeedMergeTest extends TestCase
     public function test_merge_does_not_require_force_flag(): void
     {
         $template = DeviceTemplate::factory()->create(['template_id' => 'WATER_PUMP_v1']);
-        Station::factory()->create(['station_id' => 'station001']);
+        Station::factory()->create(['station_code' => 'station001']);
 
         $this->writeConfig($this->makeConfig(
             templates: ['WATER_PUMP_v1' => $this->makeTemplate('Water Pump v1', 'WATER_PUMP')],
@@ -293,7 +293,7 @@ class SeedMergeTest extends TestCase
     public function test_merge_skips_devices_with_duplicate_uuid(): void
     {
         $template = DeviceTemplate::factory()->create(['template_id' => 'WATER_PUMP_v1']);
-        $station = Station::factory()->create(['station_id' => 'station001']);
+        $station = Station::factory()->create(['station_code' => 'station001']);
         $existingDevice = Device::factory()->create([
             'station_id' => $station->id,
             'device_template_id' => $template->id,
@@ -305,7 +305,7 @@ class SeedMergeTest extends TestCase
         $this->writeConfig($this->makeConfig(
             templates: ['WATER_PUMP_v1' => $this->makeTemplate('Water Pump v1', 'WATER_PUMP')],
             stations: [
-                'station_new' => $this->makeStation('New Station', [
+                'stationnew' => $this->makeStation('New Station', [
                     ['id' => 'shared-uuid-1234', 'template' => 'WATER_PUMP_v1', 'commu_id' => '001-WATERPUMP', 'offline' => false],
                     ['id' => 'fresh-uuid-5678', 'template' => 'WATER_PUMP_v1', 'commu_id' => '002-WATERPUMP', 'offline' => false],
                 ]),
@@ -341,13 +341,13 @@ class SeedMergeTest extends TestCase
 
         $this->writeConfig($this->makeConfig(
             templates: ['WATER_PUMP_v1' => $this->makeTemplate('Water Pump v1', 'WATER_PUMP')],
-            stations: ['station_disabled' => $station],
+            stations: ['stationdisabled' => $station],
         ));
 
         $this->artisan('seed:from-files', ['--no-extract' => true, '--force' => true])
             ->assertExitCode(0);
 
-        $imported = Station::where('station_id', 'station_disabled')->first();
+        $imported = Station::where('station_code', 'stationdisabled')->first();
         $this->assertNotNull($imported);
         $this->assertFalse($imported->is_enabled);
     }
@@ -361,13 +361,13 @@ class SeedMergeTest extends TestCase
 
         $this->writeConfig($this->makeConfig(
             templates: ['WATER_PUMP_v1' => $this->makeTemplate('Water Pump v1', 'WATER_PUMP')],
-            stations: ['station_enabled' => $station],
+            stations: ['stationenabled' => $station],
         ));
 
         $this->artisan('seed:from-files', ['--no-extract' => true, '--force' => true])
             ->assertExitCode(0);
 
-        $imported = Station::where('station_id', 'station_enabled')->first();
+        $imported = Station::where('station_code', 'stationenabled')->first();
         $this->assertNotNull($imported);
         $this->assertTrue($imported->is_enabled);
     }
@@ -379,13 +379,13 @@ class SeedMergeTest extends TestCase
         // No 'enabled' key in station config (backward compat)
         $this->writeConfig($this->makeConfig(
             templates: ['WATER_PUMP_v1' => $this->makeTemplate('Water Pump v1', 'WATER_PUMP')],
-            stations: ['station_old' => $this->makeStation('Old Station')],
+            stations: ['stationold' => $this->makeStation('Old Station')],
         ));
 
         $this->artisan('seed:from-files', ['--no-extract' => true, '--force' => true])
             ->assertExitCode(0);
 
-        $imported = Station::where('station_id', 'station_old')->first();
+        $imported = Station::where('station_code', 'stationold')->first();
         $this->assertNotNull($imported);
         $this->assertTrue($imported->is_enabled);
     }
@@ -397,12 +397,12 @@ class SeedMergeTest extends TestCase
     public function test_without_merge_still_wipes_existing_data(): void
     {
         $template = DeviceTemplate::factory()->create(['template_id' => 'OLD_TEMPLATE']);
-        Station::factory()->create(['station_id' => 'old_station']);
+        Station::factory()->create(['station_code' => 'oldstation']);
 
         $this->writeConfig($this->makeConfig(
             templates: ['WATER_PUMP_v1' => $this->makeTemplate('Water Pump v1', 'WATER_PUMP')],
             stations: [
-                'station_new' => $this->makeStation('New Station'),
+                'stationnew' => $this->makeStation('New Station'),
             ],
         ));
 
@@ -413,7 +413,7 @@ class SeedMergeTest extends TestCase
         $this->assertEquals(1, DeviceTemplate::count());
         $this->assertNull(DeviceTemplate::where('template_id', 'OLD_TEMPLATE')->first());
         $this->assertEquals(1, Station::count());
-        $this->assertNull(Station::where('station_id', 'old_station')->first());
-        $this->assertNotNull(Station::where('station_id', 'station_new')->first());
+        $this->assertNull(Station::where('station_code', 'oldstation')->first());
+        $this->assertNotNull(Station::where('station_code', 'stationnew')->first());
     }
 }

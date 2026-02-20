@@ -77,10 +77,10 @@
                     <thead>
                         <tr class="border-b border-terminal-border">
                             <th class="text-left px-4 py-3 font-semibold text-sm text-muted-foreground font-mono">
-                                <a href="{{ route('stations.index', array_merge(request()->all(), ['sort_by' => 'station_id', 'sort_order' => request('sort_by') === 'station_id' && request('sort_order') === 'asc' ? 'desc' : 'asc'])) }}"
+                                <a href="{{ route('stations.index', array_merge(request()->all(), ['sort_by' => 'station_code', 'sort_order' => request('sort_by') === 'station_code' && request('sort_order') === 'asc' ? 'desc' : 'asc'])) }}"
                                     class="flex items-center gap-1 hover:text-accent-orange transition-colors">
-                                    station_id
-                                    @if(request('sort_by') === 'station_id')
+                                    station_code
+                                    @if(request('sort_by') === 'station_code')
                                         <span
                                             class="text-accent-orange">{{ request('sort_order') === 'asc' ? '↑' : '↓' }}</span>
                                     @endif
@@ -123,7 +123,7 @@
                                 onkeydown="if(event.key==='Enter') window.location='{{ route('stations.show', $station->id) }}'"
                                 tabindex="0" role="link">
                                 <td class="px-4 py-3 rounded-l-lg">
-                                    <code class="text-sm font-mono text-accent-orange">{{ $station->station_id }}</code>
+                                    <code class="text-sm font-mono text-accent-orange">{{ $station->station_code }}</code>
                                 </td>
                                 <td class="px-4 py-3">
                                     <span class="font-medium font-mono">{{ $station->station_name }}</span>

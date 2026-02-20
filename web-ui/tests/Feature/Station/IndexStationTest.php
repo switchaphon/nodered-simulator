@@ -41,8 +41,8 @@ class IndexStationTest extends TestCase
 
     public function test_REQ_STA_IDX_010_search_by_station_name(): void
     {
-        Station::factory()->create(['station_name' => 'Alpha Station', 'station_id' => 'alpha']);
-        Station::factory()->create(['station_name' => 'Beta Station', 'station_id' => 'beta']);
+        Station::factory()->create(['station_name' => 'Alpha Station', 'station_code' => 'alpha']);
+        Station::factory()->create(['station_name' => 'Beta Station', 'station_code' => 'beta']);
 
         $response = $this->get(route('stations.index', ['search' => 'Alpha']));
 
@@ -50,10 +50,10 @@ class IndexStationTest extends TestCase
         $response->assertDontSee('Beta Station');
     }
 
-    public function test_REQ_STA_IDX_011_search_by_station_id(): void
+    public function test_REQ_STA_IDX_011_search_by_station_code(): void
     {
-        Station::factory()->create(['station_id' => 'station001', 'station_name' => 'First']);
-        Station::factory()->create(['station_id' => 'station002', 'station_name' => 'Second']);
+        Station::factory()->create(['station_code' => 'station001', 'station_name' => 'First']);
+        Station::factory()->create(['station_code' => 'station002', 'station_name' => 'Second']);
 
         $response = $this->get(route('stations.index', ['search' => 'station001']));
 
@@ -106,12 +106,12 @@ class IndexStationTest extends TestCase
         $response->assertDontSee('Static Station');
     }
 
-    public function test_REQ_STA_IDX_040_sort_by_station_id_asc(): void
+    public function test_REQ_STA_IDX_040_sort_by_station_code_asc(): void
     {
-        Station::factory()->create(['station_id' => 'zzz_station', 'station_name' => 'Zulu']);
-        Station::factory()->create(['station_id' => 'aaa_station', 'station_name' => 'Alpha']);
+        Station::factory()->create(['station_code' => 'zzzstation', 'station_name' => 'Zulu']);
+        Station::factory()->create(['station_code' => 'aaastation', 'station_name' => 'Alpha']);
 
-        $response = $this->get(route('stations.index', ['sort_by' => 'station_id', 'sort_order' => 'asc']));
+        $response = $this->get(route('stations.index', ['sort_by' => 'station_code', 'sort_order' => 'asc']));
 
         $response->assertStatus(200);
         // Alpha (aaa) should come before Zulu (zzz)

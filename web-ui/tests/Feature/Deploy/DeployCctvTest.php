@@ -68,7 +68,7 @@ class DeployCctvTest extends TestCase
 
         $config = $this->exportAndReadConfig();
 
-        $stationId = $station->station_id;
+        $stationId = $station->station_code;
         $device = $config['stations'][$stationId]['devices'][0];
 
         $this->assertEquals($ftpTargets, $device['ftp_targets']);
@@ -93,7 +93,7 @@ class DeployCctvTest extends TestCase
 
         $config = $this->exportAndReadConfig();
 
-        $stationId = $station->station_id;
+        $stationId = $station->station_code;
         $device = $config['stations'][$stationId]['devices'][0];
 
         $this->assertArrayHasKey('ftp_targets', $device);
@@ -127,7 +127,7 @@ class DeployCctvTest extends TestCase
 
         $config = $this->exportAndReadConfig();
 
-        $stationId = $station->station_id;
+        $stationId = $station->station_code;
         $device = $config['stations'][$stationId]['devices'][0];
 
         $this->assertEquals($customFtp, $device['ftp_targets']);
@@ -151,7 +151,7 @@ class DeployCctvTest extends TestCase
 
         $config = $this->exportAndReadConfig();
 
-        $stationId = $station->station_id;
+        $stationId = $station->station_code;
         $device = $config['stations'][$stationId]['devices'][0];
 
         $this->assertArrayNotHasKey('ftp_targets', $device);
@@ -187,7 +187,7 @@ class DeployCctvTest extends TestCase
 
         $config = $this->exportAndReadConfig();
 
-        $stationId = $station->station_id;
+        $stationId = $station->station_code;
         $device = $config['stations'][$stationId]['devices'][0];
 
         $this->assertArrayHasKey('device_name', $device);

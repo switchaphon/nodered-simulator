@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Station;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 class StationFactory extends Factory
 {
@@ -11,11 +12,12 @@ class StationFactory extends Factory
 
     public function definition(): array
     {
-        $id = $this->faker->unique()->numerify('station###');
+        $code = $this->faker->unique()->numerify('station###');
 
         return [
-            'station_id' => $id,
-            'station_name' => 'Station ' . strtoupper($id),
+            'station_id' => (string) Str::uuid(),
+            'station_code' => $code,
+            'station_name' => 'Station ' . strtoupper($code),
             'config_json' => [
                 'area' => 10000,
                 'runoff' => 0.3,

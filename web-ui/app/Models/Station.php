@@ -23,6 +23,7 @@ class Station extends Model
      */
     protected $fillable = [
         'station_id',
+        'station_code',
         'station_name',
         'config_json',
         'is_enabled',
@@ -55,6 +56,7 @@ class Station extends Model
     {
         $config = array_merge([
             'station_id' => $this->station_id,
+            'station_code' => $this->station_code,
             'station_name' => $this->station_name,
         ], $this->config_json);
 

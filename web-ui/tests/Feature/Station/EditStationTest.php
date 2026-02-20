@@ -13,11 +13,11 @@ class EditStationTest extends TestCase
     public function test_REQ_STA_020_redirect_after_edit(): void
     {
         $station = Station::factory()->create([
-            'station_id' => 'teststation',
+            'station_code' => 'teststation',
         ]);
 
         $response = $this->put(route('stations.update', $station->id), [
-            'station_id' => 'teststation',
+            'station_code' => 'teststation',
             'station_name' => 'Updated Station Name',
             'area' => 20000,
             'runoff' => 0.4,
@@ -31,10 +31,10 @@ class EditStationTest extends TestCase
 
     public function test_REQ_STA_021_updated_values_persist_in_database(): void
     {
-        $station = Station::factory()->create(['station_id' => 'editme']);
+        $station = Station::factory()->create(['station_code' => 'editme']);
 
         $this->put(route('stations.update', $station->id), [
-            'station_id' => 'editme',
+            'station_code' => 'editme',
             'station_name' => 'New Name',
             'area' => 25000,
             'runoff' => 0.5,
@@ -52,10 +52,10 @@ class EditStationTest extends TestCase
 
     public function test_REQ_STA_022_mqtt_targets_csv_parsing_on_update(): void
     {
-        $station = Station::factory()->create(['station_id' => 'csvtest']);
+        $station = Station::factory()->create(['station_code' => 'csvtest']);
 
         $this->put(route('stations.update', $station->id), [
-            'station_id' => 'csvtest',
+            'station_code' => 'csvtest',
             'station_name' => 'CSV Test',
             'area' => 10000,
             'runoff' => 0.3,
@@ -70,11 +70,11 @@ class EditStationTest extends TestCase
 
     public function test_REQ_STA_023_simulate_mode_toggle_on_update(): void
     {
-        $station = Station::factory()->create(['station_id' => 'simtest']);
+        $station = Station::factory()->create(['station_code' => 'simtest']);
 
         // With simulate_mode present → "1"
         $this->put(route('stations.update', $station->id), [
-            'station_id' => 'simtest',
+            'station_code' => 'simtest',
             'station_name' => 'Sim Test',
             'area' => 10000,
             'runoff' => 0.3,
@@ -88,7 +88,7 @@ class EditStationTest extends TestCase
 
         // Without simulate_mode → "0"
         $this->put(route('stations.update', $station->id), [
-            'station_id' => 'simtest',
+            'station_code' => 'simtest',
             'station_name' => 'Sim Test',
             'area' => 10000,
             'runoff' => 0.3,
@@ -100,7 +100,7 @@ class EditStationTest extends TestCase
         $this->assertEquals('0', $station->config_json['simulate_mode']);
     }
 
-    public function test_REQ_STA_024_station_id_required_on_update(): void
+    public function test_REQ_STA_024_station_code_required_on_update(): void
     {
         $station = Station::factory()->create();
 
@@ -112,17 +112,17 @@ class EditStationTest extends TestCase
             'passive_drainage_rate' => 0.05,
         ]);
 
-        $response->assertSessionHasErrors('station_id');
+        $response->assertSessionHasErrors('station_code');
     }
 
-    public function test_REQ_STA_025_station_id_unique_except_self(): void
+    public function test_REQ_STA_025_station_code_unique_except_self(): void
     {
-        $station1 = Station::factory()->create(['station_id' => 'station_a']);
-        $station2 = Station::factory()->create(['station_id' => 'station_b']);
+        $station1 = Station::factory()->create(['station_code' => 'stationa']);
+        $station2 = Station::factory()->create(['station_code' => 'stationb']);
 
         // Changing station2's ID to station_a's ID → error
         $response = $this->put(route('stations.update', $station2->id), [
-            'station_id' => 'station_a',
+            'station_code' => 'stationa',
             'station_name' => 'Conflict',
             'area' => 10000,
             'runoff' => 0.3,
@@ -130,15 +130,15 @@ class EditStationTest extends TestCase
             'passive_drainage_rate' => 0.05,
         ]);
 
-        $response->assertSessionHasErrors('station_id');
+        $response->assertSessionHasErrors('station_code');
     }
 
     public function test_REQ_STA_026_area_must_be_positive_on_update(): void
     {
-        $station = Station::factory()->create(['station_id' => 'areatest']);
+        $station = Station::factory()->create(['station_code' => 'areatest']);
 
         $response = $this->put(route('stations.update', $station->id), [
-            'station_id' => 'areatest',
+            'station_code' => 'areatest',
             'station_name' => 'Area Test',
             'area' => -1,
             'runoff' => 0.3,
@@ -151,11 +151,11 @@ class EditStationTest extends TestCase
 
     public function test_REQ_STA_027_runoff_range_on_update(): void
     {
-        $station = Station::factory()->create(['station_id' => 'runofftest']);
+        $station = Station::factory()->create(['station_code' => 'runofftest']);
 
         // runoff=1.5 → error (max is 1)
         $response = $this->put(route('stations.update', $station->id), [
-            'station_id' => 'runofftest',
+            'station_code' => 'runofftest',
             'station_name' => 'Runoff Test',
             'area' => 10000,
             'runoff' => 1.5,
@@ -167,7 +167,7 @@ class EditStationTest extends TestCase
 
         // runoff=0.5 → OK
         $response = $this->put(route('stations.update', $station->id), [
-            'station_id' => 'runofftest',
+            'station_code' => 'runofftest',
             'station_name' => 'Runoff Test',
             'area' => 10000,
             'runoff' => 0.5,
@@ -178,12 +178,12 @@ class EditStationTest extends TestCase
         $response->assertRedirect();
     }
 
-    public function test_REQ_STA_028_station_id_can_remain_unchanged(): void
+    public function test_REQ_STA_028_station_code_can_remain_unchanged(): void
     {
-        $station = Station::factory()->create(['station_id' => 'keepme']);
+        $station = Station::factory()->create(['station_code' => 'keepme']);
 
         $response = $this->put(route('stations.update', $station->id), [
-            'station_id' => 'keepme',
+            'station_code' => 'keepme',
             'station_name' => 'Same ID',
             'area' => 10000,
             'runoff' => 0.3,
@@ -198,7 +198,7 @@ class EditStationTest extends TestCase
     public function test_REQ_STA_029_empty_mqtt_targets_clears_array(): void
     {
         $station = Station::factory()->create([
-            'station_id' => 'cleartest',
+            'station_code' => 'cleartest',
             'config_json' => [
                 'area' => 10000,
                 'runoff' => 0.3,
@@ -210,7 +210,7 @@ class EditStationTest extends TestCase
         ]);
 
         $this->put(route('stations.update', $station->id), [
-            'station_id' => 'cleartest',
+            'station_code' => 'cleartest',
             'station_name' => 'Clear Test',
             'area' => 10000,
             'runoff' => 0.3,
@@ -226,7 +226,7 @@ class EditStationTest extends TestCase
     public function test_REQ_STA_030_edit_form_displays_current_values(): void
     {
         $station = Station::factory()->create([
-            'station_id' => 'formtest',
+            'station_code' => 'formtest',
             'station_name' => 'Form Test Station',
             'config_json' => [
                 'area' => 12345,

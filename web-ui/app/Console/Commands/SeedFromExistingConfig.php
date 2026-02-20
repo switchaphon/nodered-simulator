@@ -180,7 +180,7 @@ class SeedFromExistingConfig extends Command
 
             // In merge mode, skip stations that already exist
             if ($mergeMode) {
-                $existing = Station::where('station_id', $stationId)->first();
+                $existing = Station::where('station_code', $stationId)->first();
                 if ($existing) {
                     $this->line("  Skipping {$stationId} (already exists)");
                     $stationSkipped++;
@@ -190,7 +190,8 @@ class SeedFromExistingConfig extends Command
 
             // Create station
             $stationModel = Station::create([
-                'station_id' => $stationId,
+                'station_code' => $stationId,
+                'station_id' => (string) \Illuminate\Support\Str::uuid(),
                 'station_name' => $station['station_name'] ?? $stationId,
                 'config_json' => $station,
                 'is_enabled' => $station['enabled'] ?? true,

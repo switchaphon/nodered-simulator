@@ -130,7 +130,7 @@ class SeedCctvTest extends TestCase
     public function test_seed_merge_mode_skips_existing_cctv_devices(): void
     {
         $template = DeviceTemplate::factory()->cctv()->create();
-        $station = Station::factory()->create(['station_id' => 'station001']);
+        $station = Station::factory()->create(['station_code' => 'station001']);
         Device::factory()->create([
             'station_id' => $station->id,
             'device_template_id' => $template->id,

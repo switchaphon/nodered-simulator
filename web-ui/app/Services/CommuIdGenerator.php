@@ -17,7 +17,7 @@ class CommuIdGenerator
         $station = Station::findOrFail($stationId);
         $template = DeviceTemplate::findOrFail($templateId);
         $measurementKey = $this->getMeasurementKey($template);
-        $stationPrefix = strtoupper($station->station_id);
+        $stationPrefix = strtoupper($station->station_code);
         $nextNumber = $this->getNextRunningNumber($stationId, $measurementKey, $stationPrefix);
 
         return sprintf('%s-%03d-%s', $stationPrefix, $nextNumber, $measurementKey);

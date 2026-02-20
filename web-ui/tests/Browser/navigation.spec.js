@@ -78,7 +78,7 @@ test.describe('Navigation & Theme', () => {
     // Create a station so search can find something
     await page.goto('/stations/create');
     const stationId = 'searchtest' + Date.now();
-    await page.fill('input[name="station_id"]', stationId);
+    await page.fill('input[name="station_code"]', stationId);
     await page.fill('input[name="station_name"]', 'Searchable Station');
     await page.fill('input[name="area"]', '10000');
     await page.fill('input[name="runoff"]', '0.3');

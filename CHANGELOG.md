@@ -9,6 +9,86 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.31] - 2026-02-20
+
+### Added
+
+- **REST API for External System Integration (web-ui)**
+  - Full CRUD API for stations, devices, and read-only device templates at `/api/v1/*`
+  - Laravel Sanctum token authentication — `Authorization: Bearer {token}` on all API routes
+  - `ForceJsonResponse` middleware ensures JSON-only responses (no HTML ever)
+  - Artisan command `php artisan app:create-api-token {name}` for token generation
+  - Deploy trigger via API — `POST /api/v1/deploy` proxies to existing web controller
+  - JSON envelope `{"data": ...}` on all responses via API Resources
+
+- **Dual Station Identifier System (web-ui)**
+  - New `station_code` field — short lowercase alphanumeric, used as config object key + MQTT prefix
+  - `station_id` becomes UUID v4 — cross-platform unique identifier, API lookup key
+  - `CommuIdGenerator` now uses `station_code` (uppercased) for commu_id prefix
+  - `DeployController` exports config keyed by `station_code`
+  - Migration: `add_station_code_to_stations_table` (unique, not nullable)
+  - All 8 Blade views updated with `station_code` field
+
+- **API Specification Document**
+  - New `docs/specs/API-SPEC.md` — full REST API reference with authentication, endpoints, curl examples, error responses
+
+- **Test Coverage**
+  - **PHPUnit:** +56 tests (6 auth + 21 station API + 14 device API + 4 template API + 4 deploy API + 7 station_code rename) → 241 → 289 tests (763 assertions)
+  - **Total:** 372 tests GREEN (289 PHPUnit + 53 pytest + 30 Playwright)
+
+### New Files (16)
+
+- `web-ui/app/Http/Controllers/Api/V1/StationController.php` — Station CRUD API
+- `web-ui/app/Http/Controllers/Api/V1/DeviceController.php` — Device CRUD API
+- `web-ui/app/Http/Controllers/Api/V1/DeviceTemplateController.php` — Template read-only API
+- `web-ui/app/Http/Controllers/Api/V1/DeployController.php` — Deploy proxy API
+- `web-ui/app/Http/Resources/StationResource.php` — Station JSON transform
+- `web-ui/app/Http/Resources/DeviceResource.php` — Device JSON transform
+- `web-ui/app/Http/Resources/DeviceTemplateResource.php` — Template JSON transform
+- `web-ui/app/Http/Middleware/ForceJsonResponse.php` — Force JSON on API routes
+- `web-ui/app/Console/Commands/CreateApiToken.php` — Artisan token generator
+- `web-ui/routes/api.php` — API v1 route definitions
+- `web-ui/database/migrations/..._create_personal_access_tokens_table.php` — Sanctum tokens table
+- `web-ui/database/migrations/..._add_station_code_to_stations_table.php` — station_code column
+- `web-ui/tests/Feature/Api/AuthApiTest.php` — 6 auth tests
+- `web-ui/tests/Feature/Api/StationApiTest.php` — 21 station API tests
+- `web-ui/tests/Feature/Api/DeviceApiTest.php` — 14 device API tests
+- `web-ui/tests/Feature/Api/DeployApiTest.php` — 4 deploy + 4 template API tests
+- `docs/specs/API-SPEC.md` — REST API specification document
+
+### Technical Details
+
+**API Route Structure:**
+
+```
+POST   /api/v1/stations              → Create station
+GET    /api/v1/stations              → List all stations
+GET    /api/v1/stations/{station_id} → Show station (by UUID)
+PUT    /api/v1/stations/{station_id} → Update station
+DELETE /api/v1/stations/{station_id} → Delete station + cascade devices
+
+POST   /api/v1/devices               → Create device
+GET    /api/v1/devices               → List all devices
+GET    /api/v1/devices/{device_id}   → Show device (by UUID)
+PUT    /api/v1/devices/{device_id}   → Update device
+DELETE /api/v1/devices/{device_id}   → Delete device
+
+GET    /api/v1/device-templates      → List templates
+GET    /api/v1/device-templates/{id} → Show template (by template_id string)
+
+POST   /api/v1/deploy                → Trigger deploy
+GET    /api/v1/deploy/export         → Export config JSON
+```
+
+**Station Identifier Split:**
+
+```
+station_code = "teststation001"     → config key, MQTT prefix (TESTSTATION001)
+station_id   = "550e8400-e29b-..."  → UUID, API lookup key
+```
+
+---
+
 ## [4.30.2] - 2026-02-20
 
 ### Changed

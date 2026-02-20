@@ -1,7 +1,7 @@
 # Node-RED Simulator - Web UI
 
-**Version:** v4.24
-**Last Updated:** February 15, 2026
+**Version:** v4.31
+**Last Updated:** February 20, 2026
 **Framework:** Laravel 12 + PHP 8.2
 
 A configuration management interface for the Node-RED Simulator with a terminal-inspired aesthetic.
@@ -35,11 +35,11 @@ php artisan migrate
 npm run build
 
 # Start development servers
-php artisan serve --port=8001
+php artisan serve
 npm run dev
 ```
 
-Access at: http://127.0.0.1:8001
+Access at: http://127.0.0.1:8000
 
 ---
 
@@ -61,11 +61,16 @@ Access at: http://127.0.0.1:8001
 web-ui/
 ├── app/
 │   ├── Http/Controllers/
-│   │   ├── StationController.php    # Station CRUD
-│   │   ├── DeviceController.php     # Device CRUD + sensor API
+│   │   ├── StationController.php    # Station CRUD (web)
+│   │   ├── DeviceController.php     # Device CRUD + sensor API (web)
 │   │   ├── DeviceTemplateController.php
 │   │   ├── DeployController.php     # Export to Node-RED
-│   │   └── SearchController.php     # Global search
+│   │   ├── SearchController.php     # Global search
+│   │   └── Api/V1/                  # REST API controllers
+│   │       ├── StationController.php
+│   │       ├── DeviceController.php
+│   │       ├── DeviceTemplateController.php
+│   │       └── DeployController.php
 │   ├── Models/
 │   │   ├── Station.php
 │   │   ├── Device.php
@@ -133,7 +138,7 @@ web-ui/
 
 ## Testing
 
-### PHPUnit Tests (166 tests)
+### PHPUnit Tests (289 tests)
 
 ```bash
 php artisan test
@@ -147,8 +152,9 @@ php artisan test
 - Deploy functionality (including CCTV config passthrough)
 - Seed import (including CCTV template/device passthrough)
 - CommuIdGenerator service
+- REST API (56 tests: auth, station CRUD, device CRUD, templates, deploy)
 
-### Playwright Tests (12 tests)
+### Playwright Tests (30 tests)
 
 ```bash
 npx playwright test
@@ -157,14 +163,53 @@ npx playwright test
 **Coverage:**
 
 - Navigation flow
-- Station create/view/list
-- Device CRUD
+- Station create/edit/delete/view/list
+- Device CRUD + index
+- Sensor CRUD
+- Template browsing
 - Theme toggle
 - Search modal
+- Deploy flow
 
 ---
 
-## API Endpoints
+## REST API (v1)
+
+Token-authenticated JSON API for external system integration (CI/CD, scripts).
+
+Full specification: **[API-SPEC.md](../docs/specs/API-SPEC.md)**
+
+**Quick start:**
+```bash
+php artisan app:create-api-token ci-jenkins
+# API Token: 1|a1b2c3d4e5f6...
+
+curl -s -H "Authorization: Bearer 1|a1b2c3d4e5f6..." \
+  http://127.0.0.1:8000/api/v1/stations | python3 -m json.tool
+```
+
+### REST API Endpoints
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/api/v1/stations` | List all stations |
+| POST | `/api/v1/stations` | Create station |
+| GET | `/api/v1/stations/{station_id}` | Show station (UUID) |
+| PUT | `/api/v1/stations/{station_id}` | Update station |
+| DELETE | `/api/v1/stations/{station_id}` | Delete station + cascade |
+| GET | `/api/v1/devices` | List all devices |
+| POST | `/api/v1/devices` | Create device |
+| GET | `/api/v1/devices/{device_id}` | Show device (UUID) |
+| PUT | `/api/v1/devices/{device_id}` | Update device |
+| DELETE | `/api/v1/devices/{device_id}` | Delete device |
+| GET | `/api/v1/device-templates` | List templates |
+| GET | `/api/v1/device-templates/{id}` | Show template |
+| POST | `/api/v1/deploy` | Trigger deploy |
+| GET | `/api/v1/deploy/export` | Export config JSON |
+
+---
+
+## Web Endpoints
 
 ### Stations
 
@@ -205,6 +250,19 @@ npx playwright test
 ---
 
 ## CLI Commands
+
+### API Token Management
+
+```bash
+# Generate a new token
+php artisan app:create-api-token {name}
+
+# List all tokens (ID, name, user, created, last used)
+php artisan app:list-api-tokens
+
+# Revoke a token by ID
+php artisan app:revoke-api-token {id}
+```
 
 ### Database Seeding
 
@@ -256,5 +314,6 @@ php artisan seed:from-files --no-extract --force --merge
 ## Related Documentation
 
 - [User Manual](../USER_MANUAL.md) - End-user guide for CRUD operations
+- [REST API Spec](../docs/specs/API-SPEC.md) - REST API reference with curl examples
 - [Deployment Checklist](../docs/DEPLOYMENT_CHECKLIST.md) - Production deployment
 - [WEB-UI-REQUIREMENTS.md](../docs/specs/WEB-UI-REQUIREMENTS.md) - Requirements specification

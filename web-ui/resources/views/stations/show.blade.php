@@ -15,7 +15,7 @@
             <div class="flex items-start justify-between gap-4">
                 <div class="space-y-1">
                     <h1 class="font-mono {{ $station->is_enabled ? 'text-accent-green' : 'text-destructive' }}">{{ $station->station_name }}</h1>
-                    <p class="text-sm text-muted-foreground font-mono">{{ $station->station_id }}</p>
+                    <p class="text-sm text-muted-foreground font-mono">{{ $station->station_code }}</p>
                 </div>
                 <div class="flex items-center gap-2">
                     <form method="POST" action="{{ route('stations.toggle-enabled', $station->id) }}" class="inline">

@@ -114,7 +114,7 @@ class DeployTest extends TestCase
         $configPath = $response->json('file');
         $config = json_decode(file_get_contents($configPath), true);
 
-        $this->assertTrue($config['stations'][$station->station_id]['enabled']);
+        $this->assertTrue($config['stations'][$station->station_code]['enabled']);
     }
 
     public function test_REQ_DEP_004_export_includes_enabled_false_for_disabled_station(): void
@@ -127,13 +127,13 @@ class DeployTest extends TestCase
         $configPath = $response->json('file');
         $config = json_decode(file_get_contents($configPath), true);
 
-        $this->assertFalse($config['stations'][$station->station_id]['enabled']);
+        $this->assertFalse($config['stations'][$station->station_code]['enabled']);
     }
 
     public function test_REQ_DEP_004_export_includes_disabled_stations_in_output(): void
     {
-        Station::factory()->create(['is_enabled' => true, 'station_id' => 'station_a']);
-        Station::factory()->create(['is_enabled' => false, 'station_id' => 'station_b']);
+        Station::factory()->create(['is_enabled' => true, 'station_code' => 'stationa']);
+        Station::factory()->create(['is_enabled' => false, 'station_code' => 'stationb']);
 
         $response = $this->post(route('deploy.export'));
         $response->assertStatus(200);

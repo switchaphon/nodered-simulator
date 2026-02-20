@@ -10,7 +10,7 @@ test.describe('Station CRUD', () => {
 
   test('create station form loads', async ({ page }) => {
     await page.goto('/stations/create');
-    await expect(page.locator('input[name="station_id"]')).toBeVisible();
+    await expect(page.locator('input[name="station_code"]')).toBeVisible();
     await expect(page.locator('input[name="station_name"]')).toBeVisible();
     await expect(page.locator('input[name="area"]')).toBeVisible();
   });
@@ -18,7 +18,7 @@ test.describe('Station CRUD', () => {
   test('create station and see flash message', async ({ page }) => {
     await page.goto('/stations/create');
     const stationId = 'teststation' + Date.now();
-    await page.fill('input[name="station_id"]', stationId);
+    await page.fill('input[name="station_code"]', stationId);
     await page.fill('input[name="station_name"]', 'Test Station');
     await page.fill('input[name="area"]', '15000');
     await page.fill('input[name="runoff"]', '0.35');
@@ -41,7 +41,7 @@ test.describe('Station CRUD', () => {
     // Create a station first
     await page.goto('/stations/create');
     const stationId = 'showtest' + Date.now();
-    await page.fill('input[name="station_id"]', stationId);
+    await page.fill('input[name="station_code"]', stationId);
     await page.fill('input[name="station_name"]', 'Show Test Station');
     await page.fill('input[name="area"]', '10000');
     await page.fill('input[name="runoff"]', '0.3');
@@ -65,7 +65,7 @@ test.describe('Station CRUD', () => {
     // Create a station first
     await page.goto('/stations/create');
     const stationId = 'edittest' + Date.now();
-    await page.fill('input[name="station_id"]', stationId);
+    await page.fill('input[name="station_code"]', stationId);
     await page.fill('input[name="station_name"]', 'Before Edit');
     await page.fill('input[name="area"]', '10000');
     await page.fill('input[name="runoff"]', '0.3');
@@ -99,7 +99,7 @@ test.describe('Station CRUD', () => {
     // Create a station first
     await page.goto('/stations/create');
     const stationId = 'deltest' + Date.now();
-    await page.fill('input[name="station_id"]', stationId);
+    await page.fill('input[name="station_code"]', stationId);
     await page.fill('input[name="station_name"]', 'Delete Me');
     await page.fill('input[name="area"]', '10000');
     await page.fill('input[name="runoff"]', '0.3');

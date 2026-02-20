@@ -154,11 +154,11 @@
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-muted-foreground">Station Code:</dt>
-                        <dd class="font-mono text-xs">{{ strtoupper($device->station->station_id) }}</dd>
+                        <dd class="font-mono text-xs">{{ strtoupper($device->station->station_code) }}</dd>
                     </div>
                     <div class="flex justify-between">
                         <dt class="text-muted-foreground">Station ID:</dt>
-                        <dd class="font-mono text-xs">{{ $device->station->station_id }}</dd>
+                        <dd class="font-mono text-xs">{{ $device->station->station_code }}</dd>
                     </div>
                     @if($device->station->mqtt_targets)
                         <div class="flex justify-between">

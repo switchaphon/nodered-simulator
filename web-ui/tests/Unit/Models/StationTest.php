@@ -42,7 +42,7 @@ class StationTest extends TestCase
     public function test_get_config_merges_devices(): void
     {
         $station = Station::factory()->create([
-            'station_id' => 'station001',
+            'station_code' => 'station001',
             'station_name' => 'Test Station',
             'config_json' => ['area' => 10000],
         ]);
@@ -57,7 +57,7 @@ class StationTest extends TestCase
         $station->load('devices.deviceTemplate');
         $config = $station->config;
 
-        $this->assertEquals('station001', $config['station_id']);
+        $this->assertEquals('station001', $config['station_code']);
         $this->assertEquals('Test Station', $config['station_name']);
         $this->assertEquals(10000, $config['area']);
         $this->assertArrayHasKey('devices', $config);

@@ -21,7 +21,7 @@ async function selectDropdownOption(page, name, labelText) {
 async function createStation(page, prefix) {
   await page.goto('/stations/create');
   const stationId = prefix + Date.now();
-  await page.fill('input[name="station_id"]', stationId);
+  await page.fill('input[name="station_code"]', stationId);
   await page.fill('input[name="station_name"]', prefix + ' Station');
   await page.fill('input[name="area"]', '10000');
   await page.fill('input[name="runoff"]', '0.3');

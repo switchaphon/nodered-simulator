@@ -23,7 +23,7 @@ class CommuIdGeneratorTest extends TestCase
 
     public function test_REQ_CID_001_format_NNN_MEASUREMENT_KEY(): void
     {
-        $station = Station::factory()->create(['station_id' => 'station001']);
+        $station = Station::factory()->create(['station_code' => 'station001']);
         $template = DeviceTemplate::factory()->create();
 
         $commuId = $this->generator->generate($station->id, $template->id);
@@ -69,8 +69,8 @@ class CommuIdGeneratorTest extends TestCase
 
     public function test_REQ_CID_002_running_number_scoped_per_station(): void
     {
-        $station1 = Station::factory()->create(['station_id' => 'station001']);
-        $station2 = Station::factory()->create(['station_id' => 'station002']);
+        $station1 = Station::factory()->create(['station_code' => 'station001']);
+        $station2 = Station::factory()->create(['station_code' => 'station002']);
         $template = DeviceTemplate::factory()->create();
 
         $commuId1 = $this->generator->generate($station1->id, $template->id);
@@ -88,7 +88,7 @@ class CommuIdGeneratorTest extends TestCase
 
     public function test_REQ_CID_002_running_number_scoped_per_measurement_key(): void
     {
-        $station = Station::factory()->create(['station_id' => 'station001']);
+        $station = Station::factory()->create(['station_code' => 'station001']);
         $pumpTemplate = DeviceTemplate::factory()->create();
         $gateTemplate = DeviceTemplate::factory()->waterGate()->create();
 
@@ -107,7 +107,7 @@ class CommuIdGeneratorTest extends TestCase
 
     public function test_REQ_CID_002_increments_from_highest_existing(): void
     {
-        $station = Station::factory()->create(['station_id' => 'station001']);
+        $station = Station::factory()->create(['station_code' => 'station001']);
         $template = DeviceTemplate::factory()->create();
 
         Device::factory()->create([
@@ -126,7 +126,7 @@ class CommuIdGeneratorTest extends TestCase
 
     public function test_REQ_CID_002_gap_does_not_reuse_numbers(): void
     {
-        $station = Station::factory()->create(['station_id' => 'station001']);
+        $station = Station::factory()->create(['station_code' => 'station001']);
         $template = DeviceTemplate::factory()->create();
 
         Device::factory()->create([
@@ -145,7 +145,7 @@ class CommuIdGeneratorTest extends TestCase
 
     public function test_REQ_CID_002_first_device_starts_at_001(): void
     {
-        $station = Station::factory()->create(['station_id' => 'station001']);
+        $station = Station::factory()->create(['station_code' => 'station001']);
         $template = DeviceTemplate::factory()->create();
 
         $this->assertEquals('STATION001-001-WATERPUMP', $this->generator->generate($station->id, $template->id));
@@ -187,12 +187,12 @@ class CommuIdGeneratorTest extends TestCase
 
     public function test_REQ_CID_007_serial_number_is_commu_id(): void
     {
-        $station = Station::factory()->create(['station_id' => 'station999']);
+        $station = Station::factory()->create(['station_code' => 'station999']);
         $template = DeviceTemplate::factory()->create();
 
         $commuId = $this->generator->generate($station->id, $template->id);
 
         $this->assertEquals('STATION999-001-WATERPUMP', $commuId);
-        $this->assertStringStartsWith(strtoupper($station->station_id), $commuId);
+        $this->assertStringStartsWith(strtoupper($station->station_code), $commuId);
     }
 }

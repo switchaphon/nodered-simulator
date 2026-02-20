@@ -15,7 +15,7 @@ class ShowStationTest extends TestCase
     public function test_REQ_STA_010_displays_station_details(): void
     {
         $station = Station::factory()->create([
-            'station_id' => 'station001',
+            'station_code' => 'station001',
             'station_name' => 'Test Water Station',
             'config_json' => [
                 'area' => 15000,

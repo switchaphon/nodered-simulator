@@ -29,7 +29,7 @@
                 @if($station)
                     <input type="hidden" name="station_id" value="{{ $station->id }}">
                     <div class="flex h-10 w-full items-center rounded-lg border border-terminal-border bg-muted px-3 py-2 text-sm font-mono text-muted-foreground">
-                        {{ $station->station_name }} ({{ $station->station_id }})
+                        {{ $station->station_name }} ({{ $station->station_code }})
                     </div>
                 @else
                     <x-dropdown
@@ -38,7 +38,7 @@
                         :options="collect([['value' => '', 'label' => 'Select a station...']])->merge(
                             $stations->map(fn($s) => [
                                 'value' => (string) $s->id,
-                                'label' => $s->station_name . ' (' . $s->station_id . ')'
+                                'label' => $s->station_name . ' (' . $s->station_code . ')'
                             ])
                         )->toArray()"
                         placeholder="Select a station..."

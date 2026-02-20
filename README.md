@@ -1,7 +1,7 @@
 # Node-RED Simulator
 
-**Version:** 4.24
-**Last Updated:** February 15, 2026
+**Version:** 4.31
+**Last Updated:** February 20, 2026
 **Maintainer:** Development Team
 **Timezone:** GMT+7 (Asia/Bangkok)
 
@@ -55,7 +55,7 @@ docker compose up --build
 **Access:**
 
 - **Node-RED:** http://localhost:1880
-- **Web UI:** http://localhost:8001
+- **Web UI:** http://localhost:8000
 
 ### Local Development
 
@@ -67,7 +67,7 @@ node-red --userDir .
 cd web-ui
 composer install && npm install
 php artisan migrate
-php artisan serve --port=8001
+php artisan serve
 npm run dev
 ```
 
@@ -119,6 +119,7 @@ nodered-simulator/
 | **[User Manual](USER_MANUAL.md)**                        | Step-by-step guide for creating stations, devices, and deploying       |
 | **[Node-RED Guide](NODERED_GUIDE.md)**                   | Technical guide for Node-RED simulator architecture and business logic |
 | **[Web UI README](web-ui/README.md)**                    | Web UI technical documentation, API endpoints, testing                 |
+| **[REST API Spec](docs/specs/API-SPEC.md)**              | REST API reference — authentication, endpoints, curl examples          |
 | **[Deployment Checklist](docs/DEPLOYMENT_CHECKLIST.md)** | Production deployment steps                                            |
 | **[Changelog](CHANGELOG.md)**                            | Version history                                                        |
 
@@ -161,15 +162,15 @@ mosquitto_pub -h dev.rpro.digitalsmart.city -p 1883 \
 
 ```bash
 cd web-ui
-php artisan test          # PHPUnit (166 tests)
-npx playwright test       # Browser tests (12 tests)
+php artisan test          # PHPUnit (289 tests)
+npx playwright test       # Browser tests (30 tests)
 ```
 
 **CCTV Simulator:**
 
 ```bash
 cd cctv-simulator
-python -m pytest tests/ -v  # Python tests (45 tests)
+python -m pytest tests/ -v  # Python tests (53 tests)
 ```
 
 ---
@@ -207,8 +208,8 @@ See [Deployment Checklist](docs/DEPLOYMENT_CHECKLIST.md) for detailed steps.
 
 | Component               | Version                          |
 | ----------------------- | -------------------------------- |
-| Web UI                  | v4.24-CCTV-OVERLAY-2026-02-15    |
-| CCTV Simulator          | v1.1-OVERLAY-POOL-2026-02-15     |
+| Web UI                  | v4.31-REST-API-2026-02-20        |
+| CCTV Simulator          | v1.2-HTTP-RELOAD-2026-02-20      |
 | Command WATER_PUMP      | v4.8-TIMESTAMP-FIX-2025-11-28    |
 | Command WATER_GATE      | v4.10-TIMESTAMP-FIX-2025-11-28   |
 | Command TRASH_SCREEN    | v1.4-TIMESTAMP-FIX-2025-11-28    |

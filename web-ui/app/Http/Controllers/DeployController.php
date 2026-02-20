@@ -304,6 +304,7 @@ class DeployController extends Controller
 
             return [
                 'station_id' => $station->station_id,
+                'station_code' => $station->station_code,
                 'station_name' => $station->station_name,
                 'enabled' => $station->is_enabled,
                 'devices' => $devices,
@@ -314,7 +315,7 @@ class DeployController extends Controller
                 'simulate_mode' => (bool) ($station->config_json['simulate_mode'] ?? true),
                 'mqtt_targets' => $station->config_json['mqtt_targets'] ?? [],
             ];
-        })->keyBy('station_id')->toArray();
+        })->keyBy('station_code')->toArray();
 
         return [
             'meta' => [

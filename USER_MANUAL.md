@@ -1,7 +1,7 @@
 # Node-RED Simulator - User Manual
 
-**Version:** 2.0
-**Last Updated:** February 15, 2026
+**Version:** 2.1
+**Last Updated:** February 20, 2026
 
 A step-by-step guide for managing stations and devices to generate MQTT traffic for your Node-RED simulator.
 
@@ -23,7 +23,7 @@ A step-by-step guide for managing stations and devices to generate MQTT traffic 
 
 ### Accessing the Web UI
 
-1. Open your browser and navigate to the Web UI URL (e.g., `http://localhost:8001`)
+1. Open your browser and navigate to the Web UI URL (e.g., `http://localhost:8000`)
 2. You will see the **Stations** page as the default landing page
 
 ### Understanding the Navigation
@@ -49,16 +49,18 @@ A **Station** represents a physical location or installation that contains multi
 
 ### Step 2: Fill in Station Details
 
-| Field                     | What to Enter                            | Example                      |
-| ------------------------- | ---------------------------------------- | ---------------------------- |
-| **station_id**            | Unique identifier (lowercase, no spaces) | `petchaburi01`               |
-| **station_name**          | Human-readable name                      | `Petchaburi Pump Station 01` |
-| **area**                  | Catchment area in m²                     | `15000`                      |
-| **runoff**                | Runoff coefficient (0.0 - 1.0)           | `0.35`                       |
-| **rain_to_rise_delay**    | Delay in minutes                         | `20`                         |
-| **passive_drainage_rate** | Drainage rate in m³/s                    | `0.05`                       |
-| **mqtt_targets**          | Select target MQTT clusters              | `dev-cluster, test-cluster`  |
-| **simulate_mode**         | Enable simulation                        | ✅ (checked)                 |
+| Field                     | What to Enter                                                         | Example                      |
+| ------------------------- | --------------------------------------------------------------------- | ---------------------------- |
+| **station_code**          | Short unique key (lowercase, alphanumeric) — used as config key and MQTT prefix | `petchaburi01`    |
+| **station_name**          | Human-readable name                                                   | `Petchaburi Pump Station 01` |
+| **area**                  | Catchment area in m²                                                  | `15000`                      |
+| **runoff**                | Runoff coefficient (0.0 - 1.0)                                        | `0.35`                       |
+| **rain_to_rise_delay**    | Delay in minutes                                                      | `20`                         |
+| **passive_drainage_rate** | Drainage rate in m³/s                                                 | `0.05`                       |
+| **mqtt_targets**          | Select target MQTT clusters                                           | `dev-cluster, test-cluster`  |
+| **simulate_mode**         | Enable simulation                                                     | ✅ (checked)                 |
+
+> **Note:** `station_id` (UUID v4) is auto-generated on save — you do not need to enter it.
 
 ### Step 3: Save the Station
 
@@ -226,11 +228,11 @@ After creating stations and devices, deploy your configuration to Node-RED.
 
 ## 7. Troubleshooting
 
-### Station ID Already Exists
+### Station Code Already Exists
 
-**Problem:** "The station_id has already been taken"
+**Problem:** "The station_code has already been taken"
 
-**Solution:** Choose a different, unique station_id
+**Solution:** Choose a different, unique station_code
 
 ### Device Not Appearing in MQTT
 

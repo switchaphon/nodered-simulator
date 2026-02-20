@@ -92,7 +92,7 @@ class Device extends Model
      */
     public function getSerialAttribute(): string
     {
-        $stationPrefix = strtoupper($this->station->station_id);
+        $stationPrefix = strtoupper($this->station->station_code);
         if (str_starts_with($this->commu_id, $stationPrefix . '-')) {
             return $this->commu_id;
         }
@@ -106,7 +106,7 @@ class Device extends Model
      */
     public function getShortCommuIdAttribute(): string
     {
-        $stationPrefix = strtoupper($this->station->station_id) . '-';
+        $stationPrefix = strtoupper($this->station->station_code) . '-';
         if (str_starts_with($this->commu_id, $stationPrefix)) {
             return substr($this->commu_id, strlen($stationPrefix));
         }
