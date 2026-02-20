@@ -8,6 +8,7 @@ import time
 
 from camera import CameraManager
 from config import ConfigError, load_config
+from reload_server import ReloadServer
 
 logger = logging.getLogger("cctv-simulator")
 
@@ -54,6 +55,7 @@ def main():
     backgrounds_dir = os.environ.get("BACKGROUNDS_DIR", "/app/backgrounds")
     trigger_check_interval = int(os.environ.get("TRIGGER_CHECK_INTERVAL", "5"))
     trigger_file = os.environ.get("TRIGGER_FILE", "/shared-data/.cctv-reload")
+    reload_server_port = int(os.environ.get("RELOAD_SERVER_PORT", "8080"))
 
     logger.info("CCTV Simulator starting")
     logger.info("  CONFIG_PATH=%s", config_path)
@@ -61,6 +63,7 @@ def main():
     logger.info("  BACKGROUNDS_DIR=%s", backgrounds_dir)
     logger.info("  TRIGGER_CHECK_INTERVAL=%d", trigger_check_interval)
     logger.info("  TRIGGER_FILE=%s", trigger_file)
+    logger.info("  RELOAD_SERVER_PORT=%d", reload_server_port)
 
     # Create output directory
     os.makedirs(output_dir, exist_ok=True)
@@ -95,6 +98,10 @@ def main():
     except ConfigError as e:
         logger.error("Failed to start: %s", e)
         sys.exit(1)
+
+    # Start HTTP reload server (POST /reload for immediate config reload)
+    reload_server = ReloadServer(manager, port=reload_server_port)
+    reload_server.start()
 
     # Main loop: trigger-file check + SIGHUP flag + cleanup
     logger.info("Entering main loop (trigger check every %ds)", trigger_check_interval)

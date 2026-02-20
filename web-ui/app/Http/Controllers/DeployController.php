@@ -99,11 +99,35 @@ class DeployController extends Controller
             $logs[] = '✓ Exported ' . count($config['stations']) . ' stations, ' . count($config['device_templates']) . ' templates';
             $logs[] = '  → ' . $outputPath;
 
-            // Write CCTV reload trigger file
+            // Trigger CCTV config reload via HTTP endpoint (instant, no polling delay)
+            $cctvReloadUrl = env('CCTV_RELOAD_URL', 'http://cctv-simulator-0-app:8080/reload');
+            try {
+                $ch = curl_init($cctvReloadUrl);
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_POST, true);
+                curl_setopt($ch, CURLOPT_TIMEOUT, 5);
+
+                $response = curl_exec($ch);
+                $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                $error = curl_error($ch);
+                curl_close($ch);
+
+                if ($httpCode >= 200 && $httpCode < 300) {
+                    $logs[] = '✓ CCTV config reload triggered successfully';
+                } else {
+                    $logs[] = '⚠ CCTV reload returned HTTP ' . $httpCode;
+                    if ($error) {
+                        $logs[] = '  → ' . $error;
+                    }
+                }
+            } catch (\Exception $e) {
+                $logs[] = '⚠ Could not reach CCTV simulator: ' . $e->getMessage();
+            }
+
+            // Write trigger file as fallback (in case HTTP endpoint is unavailable)
             $triggerFile = '/shared-data/.cctv-reload';
             if (is_dir('/shared-data') && is_writable('/shared-data')) {
                 @file_put_contents($triggerFile, (string) time());
-                $logs[] = '✓ CCTV reload trigger created';
             }
 
             // Note: With the new runtime config loading architecture, Node-RED reads
@@ -152,8 +176,8 @@ class DeployController extends Controller
             }
 
             // Step 3: Fetch pod logs for verification
-            // Wait for pods to process config reload before fetching logs
-            sleep(3);
+            // Brief wait for log entries to propagate after reload
+            sleep(1);
 
             $logs[] = '';
             $logs[] = 'Step 3: Fetching pod logs for verification...';
