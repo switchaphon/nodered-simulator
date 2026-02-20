@@ -152,6 +152,9 @@ class DeployController extends Controller
             }
 
             // Step 3: Fetch pod logs for verification
+            // Wait for pods to process config reload before fetching logs
+            sleep(3);
+
             $logs[] = '';
             $logs[] = 'Step 3: Fetching pod logs for verification...';
 
