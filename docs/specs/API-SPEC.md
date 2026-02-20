@@ -1,6 +1,6 @@
 # REST API Specification — Node-RED Simulator Web UI
 
-**Version:** v1.0
+**Version:** v1.0.1
 **Date:** February 20, 2026
 **Auth:** Laravel Sanctum (token-based)
 **Base paths:**
@@ -237,7 +237,7 @@ Create a station.
 | `station_code` | string | yes | Lowercase ASCII alphanumeric only (`a-z`, `0-9`). No hyphens, underscores, or spaces. Must be unique. |
 | `station_name` | string | yes | Display name. Max 255 chars. |
 | `area` | number | yes | Station area in m². Used for rainfall calculations. |
-| `runoff` | number | yes | Runoff coefficient, 0.0–1.0. |
+| `runoff` | number | yes | Runoff coefficient. Min 0, max 1. |
 | `rain_to_rise_delay` | number | yes | Seconds of delay before rain raises water level. Min 0. |
 | `passive_drainage_rate` | number | yes | Natural drainage rate in cm/second. Min 0. |
 | `simulate_mode` | boolean | no | `true` = realistic physics mode. Default: `true`. Stored as `"1"`/`"0"`. |
@@ -557,10 +557,25 @@ curl -s -X POST \
 ```json
 {
   "success": true,
-  "message": "Configuration exported and Node-RED reloaded.",
-  "logs": []
+  "message": "Deployment completed successfully",
+  "logs": [
+    "Step 1: Exporting database to managed_config.json...",
+    "✓ Exported 3 stations, 6 templates",
+    "  → /path/to/config/managed_config.json",
+    "✓ CCTV config reload triggered successfully",
+    "Step 2: Triggering Node-RED config reload...",
+    "✓ Node-RED config reload triggered successfully",
+    "",
+    "Step 3: Fetching pod logs for verification...",
+    "✓ Node-RED logs:",
+    "  [info] Device Templates loaded: 6",
+    "✓ CCTV Simulator logs:",
+    "  Reload trigger detected. Forcing config reload."
+  ]
 }
 ```
+
+The `logs` array contains step-by-step deployment output. When `reload_nodered` is `false`, the Node-RED trigger step is skipped. When running outside Kubernetes the pod log entries will be absent (the K8s log fetch returns an error that is surfaced as a warning line, not a failure).
 
 ---
 
@@ -579,7 +594,8 @@ curl -s -X POST \
 ```json
 {
   "success": true,
-  "message": "Configuration exported successfully.",
+  "message": "Configuration exported successfully",
+  "file": "/path/to/config/managed_config.json",
   "stats": {
     "templates": 6,
     "stations": 3
@@ -587,9 +603,19 @@ curl -s -X POST \
 }
 ```
 
+The `file` field contains the absolute path where the config was written. In Docker/K8s environments this is `/shared-data/managed_config.json`; locally it is `{project-root}/config/managed_config.json`.
+
 **Config output format (`managed_config.json`):**
 ```json
 {
+  "meta": {
+    "version": "1.0",
+    "exported_at": "2026-02-20T10:00:00+00:00",
+    "exported_by": "Laravel Web UI"
+  },
+  "device_templates": {
+    "WATER_PUMP_v1": { "...": "..." }
+  },
   "stations": {
     "e2etest001": {
       "station_id": "550e8400-e29b-41d4-a716-446655440000",
@@ -605,6 +631,11 @@ curl -s -X POST \
           "offline": false
         }
       ],
+      "area": 10000,
+      "runoff": 0.3,
+      "rain_to_rise_delay": 15,
+      "passive_drainage_rate": 0.05,
+      "simulate_mode": true,
       "mqtt_targets": ["dev-cluster"]
     }
   }
@@ -757,7 +788,8 @@ curl -sf -X DELETE \
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.0 | 2026-02-20 | Initial specification |
+| 1.0.1 | 2026-02-20 | Corrected deploy/export response (added `file` field, fixed message wording); corrected deploy response (`message` wording, `logs` is a string array not empty); added `meta` and `device_templates` top-level keys to config output format; added station field-level properties to config output; corrected `runoff` validation max (was undocumented, is `max:1`) |
+| 1.0 | 2026-02-20 | Initial specification (v4.31) |
 
 ---
 
