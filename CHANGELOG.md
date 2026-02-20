@@ -8,6 +8,146 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ---
 
 ## [Unreleased]
+
+## [4.30.2] - 2026-02-20
+
+### Changed
+
+- **Deploy Modal Sizing (web-ui)**
+  - Widened deploy modal from `max-w-2xl` (672px) to `max-w-5xl` (1024px) to accommodate pod log output
+  - Increased log area max height from `max-h-96` (384px) to `max-h-[32rem]` (512px)
+
+---
+
+## [4.30.1] - 2026-02-20
+
+### Added
+
+- **CCTV Reload URL Configuration**
+  - Added `CCTV_RELOAD_URL` env var to `web-ui-0-app.yml` K8s manifest for intra-cluster HTTP reload
+  - Added `CCTV_RELOAD_URL` to `.env.example` for local development reference
+
+---
+
+## [4.30] - 2026-02-20
+
+### Added
+
+- **CCTV HTTP Reload Endpoint (cctv-simulator)**
+  - New `reload_server.py` — lightweight HTTP server using stdlib `http.server`, runs on port 8080 in a daemon thread
+  - `POST /reload` triggers instant `CameraManager.force_reload()` — eliminates waiting for trigger-file poll interval
+  - `GET /health` returns health check response for liveness probing
+  - K8s Service `cctv-simulator-0-app` (ClusterIP, port 8080) added for intra-cluster communication
+  - K8s manifest updated: added `containerPort: 8080` and Service definition to `cctv-simulator-0-app.yml`
+
+- **Test Coverage**
+  - **pytest:** +5 tests (reload server HTTP handling) → 48 → 53 tests
+
+### Changed
+
+- **DeployController (web-ui)**
+  - Now POSTs to CCTV HTTP reload endpoint first, writes trigger file as fallback
+  - Reduced `sleep()` before pod log retrieval from 3s to 1s (reload is now synchronous)
+
+### Technical Details
+
+**Reload Flow:**
+
+```
+DeployController writes managed_config.json
+  → POST http://cctv-simulator-0-app:8080/reload
+      → CameraManager.force_reload() (instant)
+  → Write trigger file (fallback for non-HTTP environments)
+  → sleep(1)
+  → Fetch pod logs for verification
+```
+
+---
+
+## [4.29.2] - 2026-02-20
+
+### Fixed
+
+- **Deploy Log Timing (web-ui)**
+  - Added `sleep(3)` before pod log retrieval to allow CCTV reload log entries to propagate before capture
+  - Superseded by the HTTP reload endpoint introduced in v4.30
+
+---
+
+## [4.29.1] - 2026-02-20
+
+### Fixed
+
+- **Pod Name Resolution (web-ui)**
+  - Fixed 404 errors when fetching pod logs — K8s Deployment pods have random hash suffixes (e.g., `nodered-0-app-7b9f5d6c4-x2k9p`)
+  - Added `resolvePodName()` method to `KubernetesLogService` using label selector API (`?labelSelector=app={name}&limit=1`)
+  - Updated RBAC Role to include `pods list` permission (previously only `pods/log get`)
+
+---
+
+## [4.29] - 2026-02-20
+
+### Added
+
+- **Deploy Log Retrieval (web-ui)**
+  - Deploy modal now shows Step 3: filtered pod logs for verification after each deploy
+  - Displays Node-RED config-loaded entries and CCTV Simulator reload entries
+  - New env vars: `K8S_NAMESPACE`, `NODERED_POD_NAME`, `CCTV_POD_NAME`
+
+- **KubernetesLogService (web-ui)**
+  - New `app/Services/KubernetesLogService.php` — cURL-based service using in-cluster ServiceAccount token for K8s API auth
+  - Zero Composer dependencies — uses PHP built-in cURL extension only
+  - Fetches pod logs filtered to relevant config-load and reload entries
+
+- **RBAC (Infrastructure)**
+  - New `web-ui/web-ui-rbac.yml` — ServiceAccount `web-ui-sa` with minimal permissions
+  - Role grants: `pods list`, `pods/log get` — nothing broader
+  - K8s manifest updated: `serviceAccountName: web-ui-sa` added to web-ui pod spec
+
+- **CCTV Trigger-File Reload (cctv-simulator)**
+  - Replaced 60-second mtime polling with instant trigger-file check every 5 seconds
+  - Added `SIGHUP` signal handler for immediate config reload from the OS level
+  - New env vars in CCTV K8s manifest for trigger-file path configuration
+
+- **Test Coverage**
+  - **PHPUnit:** +8 tests (5 unit — KubernetesLogService, 3 feature — deploy with logs) → 233 → 241 tests
+  - **pytest:** +3 tests (trigger-file reload) → 45 → 48 tests
+  - **Total:** 319 tests GREEN (241 PHPUnit + 53 pytest + 30 Playwright — after v4.30 pytest additions)
+
+### Technical Details
+
+**In-Cluster Auth Flow:**
+
+```
+web-ui pod (web-ui-sa ServiceAccount)
+  → GET /api/v1/namespaces/{ns}/pods?labelSelector=app=nodered-0-app
+  → GET /api/v1/namespaces/{ns}/pods/{pod}/log
+Token source: /var/run/secrets/kubernetes.io/serviceaccount/token
+CA bundle:    /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
+```
+
+**RBAC Manifest (`web-ui-rbac.yml`):**
+
+```yaml
+# ServiceAccount, Role (pods list + pods/log get), RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+```
+
+**New Files:**
+
+- `web-ui/app/Services/KubernetesLogService.php`
+- `web-ui/web-ui-rbac.yml`
+
+---
+
 ## [4.24] - 2026-02-15
 
 ### Changed
