@@ -27,9 +27,17 @@
 ## 1. Quick Start
 
 **Step 1 — Generate a token:**
+- Local: `http://127.0.0.1:8000/api/v1`
 ```bash
 cd web-ui
-php artisan app:create-api-token ci-jenkins
+php artisan app:create-api-token <token-name>
+# Output: API Token: 1|a1b2c3d4e5f6...
+```
+
+- Production: `https://admin-simulator.rpro.digitalsmart.city/api/v1`
+```bash
+kubectl get pod
+kubectl exec -it <web-ui-pod-name> -- php artisan app:create-api-token <token-name>
 # Output: API Token: 1|a1b2c3d4e5f6...
 ```
 

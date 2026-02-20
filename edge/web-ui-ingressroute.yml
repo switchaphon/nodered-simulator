@@ -22,6 +22,12 @@ spec:
   entryPoints:
     - websecure
   routes:
+    - match: Host(`admin-$BASE_ENDPOINT_URL`) && PathPrefix(`/api/`)
+      kind: Rule
+      services:
+        - name: web-ui-0-app
+          port: 443
+          serversTransport: webui-insecure-transport
     - match: Host(`admin-$BASE_ENDPOINT_URL`)
       kind: Rule
       services:
