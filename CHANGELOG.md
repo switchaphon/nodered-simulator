@@ -9,6 +9,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.32.0] - 2026-03-12
+
+### Added
+
+- **Water Propulsion Device Type (Node-RED + web-ui)**
+  - New `WATER_PROPULSION` device type with measurement `PROPULSION`
+  - Three function files: `simulate-water-propulsion.js`, `testing-water-propulsion.js`, `command-water-propulsion.js`
+  - `WATER_PROPULSION_v1` template in DeviceTemplateSeeder, DeviceTemplateFactory (`waterPropulsion()`), and `devices-template.js`
+  - Flow routing: PROPULSION rule added to simulate (6→7), testing (6→7), and command (4→5) switch nodes
+  - Command handler follows WATER_PUMP pattern (`switch_on` field, same execution modes)
+  - Simulation follows MOBILE_PUMP pattern (engine, coolant, RPM, oil pressure, battery, fuel, GPS)
+  - 3 new PHPUnit tests in `SeedWaterPropulsionTest.php` (seeder, sensor count, factory state)
+
+### Docs
+
+- **Command Logic Specification (`docs/specs/COMMAND-WATER-PROPULSION-LOGIC.md`)**
+  - Full command behavior documentation modelled from COMMAND-WATER-PUMP-LOGIC.md
+- Updated CLAUDE.md, README.md, USER_MANUAL.md with WATER_PROPULSION references
+
+---
+
 ## [4.31.2] - 2026-02-20
 
 ### Fixed

@@ -1,7 +1,7 @@
 # Node-RED Simulator
 
-**Version:** 4.31
-**Last Updated:** February 20, 2026
+**Version:** 4.32
+**Last Updated:** March 12, 2026
 **Maintainer:** Development Team
 **Timezone:** GMT+7 (Asia/Bangkok)
 
@@ -24,7 +24,7 @@ A sophisticated water management system simulator that models real-world water i
 
 ### What This Project Does
 
-- **Simulates water management devices** - Gates, pumps, mobile pumps, and sensors
+- **Simulates water management devices** - Gates, pumps, mobile pumps, water propulsion, and sensors
 - **Generates physics-based sensor data** - Water levels, flow rates, rainfall with realistic variations
 - **Publishes data via MQTT** - To multiple broker clusters for integration testing
 - **Handles device commands** - Control devices with realistic acknowledgment patterns
@@ -127,10 +127,11 @@ nodered-simulator/
 
 | Document                                                                      | Description                     |
 | ----------------------------------------------------------------------------- | ------------------------------- |
-| [COMMAND-WATER-PUMP-LOGIC.md](docs/specs/COMMAND-WATER-PUMP-LOGIC.md)         | Water pump command behavior     |
-| [COMMAND-WATER-GATE-LOGIC.md](docs/specs/COMMAND-WATER-GATE-LOGIC.md)         | Water gate command behavior     |
-| [COMMAND-TRASH-SCREEN-LOGIC.md](docs/specs/COMMAND-TRASH-SCREEN-LOGIC.md)     | Trash screen command behavior   |
-| [COMMAND-TRASH-CONVEYOR-LOGIC.md](docs/specs/COMMAND-TRASH-CONVEYOR-LOGIC.md) | Trash conveyor command behavior |
+| [COMMAND-WATER-PUMP-LOGIC.md](docs/specs/COMMAND-WATER-PUMP-LOGIC.md)               | Water pump command behavior         |
+| [COMMAND-WATER-GATE-LOGIC.md](docs/specs/COMMAND-WATER-GATE-LOGIC.md)               | Water gate command behavior         |
+| [COMMAND-TRASH-SCREEN-LOGIC.md](docs/specs/COMMAND-TRASH-SCREEN-LOGIC.md)           | Trash screen command behavior       |
+| [COMMAND-TRASH-CONVEYOR-LOGIC.md](docs/specs/COMMAND-TRASH-CONVEYOR-LOGIC.md)       | Trash conveyor command behavior     |
+| [COMMAND-WATER-PROPULSION-LOGIC.md](docs/specs/COMMAND-WATER-PROPULSION-LOGIC.md)   | Water propulsion command behavior   |
 
 ---
 
@@ -206,15 +207,16 @@ See [Deployment Checklist](docs/DEPLOYMENT_CHECKLIST.md) for detailed steps.
 
 ## Component Versions
 
-| Component               | Version                          |
-| ----------------------- | -------------------------------- |
-| Web UI                  | v4.31-REST-API-2026-02-20        |
-| CCTV Simulator          | v1.2-HTTP-RELOAD-2026-02-20      |
-| Command WATER_PUMP      | v4.8-TIMESTAMP-FIX-2025-11-28    |
-| Command WATER_GATE      | v4.10-TIMESTAMP-FIX-2025-11-28   |
-| Command TRASH_SCREEN    | v1.4-TIMESTAMP-FIX-2025-11-28    |
-| Command TRASH_CONVEYOR  | v1.4-TIMESTAMP-FIX-2025-11-28    |
-| Command Registry Helper | v1.1-TTL-PERSISTENT-2025-11-13   |
+| Component                  | Version                          |
+| -------------------------- | -------------------------------- |
+| Web UI                     | v4.32-WATER-PROPULSION-2026-03-12 |
+| CCTV Simulator             | v1.2-HTTP-RELOAD-2026-02-20      |
+| Command WATER_PUMP         | v4.8-TIMESTAMP-FIX-2025-11-28    |
+| Command WATER_GATE         | v4.10-TIMESTAMP-FIX-2025-11-28   |
+| Command TRASH_SCREEN       | v1.4-TIMESTAMP-FIX-2025-11-28    |
+| Command TRASH_CONVEYOR     | v1.4-TIMESTAMP-FIX-2025-11-28    |
+| Command WATER_PROPULSION   | v1.0-WATER-PROPULSION-2026-03-12 |
+| Command Registry Helper    | v1.1-TTL-PERSISTENT-2025-11-13   |
 
 ---
 

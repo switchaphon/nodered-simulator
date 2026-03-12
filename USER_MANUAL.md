@@ -93,10 +93,11 @@ Choose the appropriate template for your device:
 | Water Gate v1           | Sluice gates, water gates |
 | Water Pump v1           | Fixed water pumps         |
 | Mobile Pump v1          | Mobile/temporary pumps    |
+| Water Propulsion v1     | Water propulsion devices  |
 | Water Level Sensor v1   | Water level measurement   |
 | Rainfall Sensor v1      | Rain gauge measurement    |
 | Water Quality Sensor v1 | Water quality monitoring  |
-| CCTV Snapshot v1        | CCTV camera simulation   |
+| CCTV Snapshot v1        | CCTV camera simulation    |
 
 ### Step 4: Fill Device Details
 

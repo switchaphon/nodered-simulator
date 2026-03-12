@@ -177,6 +177,31 @@ class DeviceTemplateFactory extends Factory
         ]);
     }
 
+    public function waterPropulsion(): static
+    {
+        return $this->state(fn () => [
+            'template_id' => 'WATER_PROPULSION_v1',
+            'template_name' => 'Water Propulsion v1',
+            'config_json' => [
+                'measurement' => 'PROPULSION',
+                'version' => '1.0',
+                'sensors' => [
+                    'SENSOR_TEMP_WATER_COOLANT' => ['initial_value' => 55, 'min' => 0, 'max' => 85],
+                    'SENSOR_TEMP_ENGINE' => ['initial_value' => 55, 'min' => 0, 'max' => 90],
+                    'SENSOR_ENGINE_SPEED' => ['initial_value' => 1200, 'min' => 0, 'max' => 1800],
+                    'SENSOR_BATTERY_VOLTAGE' => ['initial_value' => 24.5, 'min' => 0, 'max' => 25.5],
+                    'SENSOR_FUEL_LEVEL' => ['initial_value' => 85, 'min' => 0, 'max' => 100],
+                    'SENSOR_OIL_PRESSURE' => ['initial_value' => 108, 'min' => 0, 'max' => 110],
+                    'STATUS_PUMP_ON' => ['initial_value' => 0, 'min' => 0, 'max' => 1],
+                    'SELECTOR' => ['initial_value' => 'ONLINE', 'min' => 0, 'max' => 1],
+                    'TURN_OFF' => ['initial_value' => 0, 'min' => 0, 'max' => 1],
+                    'GPS_LATITUDE' => ['initial_value' => 15.222578, 'min' => 15.222, 'max' => 15.223],
+                    'GPS_LONGITUDE' => ['initial_value' => 104.8557971, 'min' => 104.855, 'max' => 104.856],
+                ],
+            ],
+        ]);
+    }
+
     public function cctv(): static
     {
         return $this->state(fn () => [

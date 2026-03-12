@@ -1,8 +1,8 @@
 # CLAUDE.md - Project Blueprint
 
 **Project:** Node-RED Simulator
-**Version:** 4.31.2
-**Last Updated:** February 20, 2026
+**Version:** 4.32.0
+**Last Updated:** March 12, 2026
 **Status:** Stable / Maintenance
 
 ---
@@ -29,7 +29,7 @@ to your name.
 
 **Active Focus:** Stable / Maintenance
 **Branch:** main
-**Latest Release:** v4.31.2 (Traefik /api/ bypass, SQLite migration fix, REST API with Sanctum auth)
+**Latest Release:** v4.32.0 (WATER_PROPULSION device type added)
 
 ---
 
@@ -56,6 +56,7 @@ to your name.
 - [COMMAND-WATER-GATE-LOGIC.md](./docs/specs/COMMAND-WATER-GATE-LOGIC.md) - Water gate behavior
 - [COMMAND-TRASH-SCREEN-LOGIC.md](./docs/specs/COMMAND-TRASH-SCREEN-LOGIC.md) - Trash screen behavior
 - [COMMAND-TRASH-CONVEYOR-LOGIC.md](./docs/specs/COMMAND-TRASH-CONVEYOR-LOGIC.md) - Trash conveyor behavior
+- [COMMAND-WATER-PROPULSION-LOGIC.md](./docs/specs/COMMAND-WATER-PROPULSION-LOGIC.md) - Water propulsion behavior
 
 **Configuration:**
 
@@ -81,7 +82,7 @@ nodered-simulator/
 ├── config/managed_config.json    # Station/device configuration
 ├── functions/                    # Source of truth for function code
 │   ├── function-mapping.json     # Node ID mappings
-│   ├── command-*.js              # Command handlers (4 files)
+│   ├── command-*.js              # Command handlers (5 files)
 │   ├── simulate-*.js             # Simulation logic (12 files)
 │   ├── testing-*.js              # Testing variants (12 files)
 │   ├── command-registry-helper.js    # Duplicate prevention (v1.1)
@@ -121,12 +122,13 @@ nodered-simulator/
 
 **Critical Pattern - Must Follow Exactly:**
 
-| Device         | Command Field       | ACK Field           | Flow Context         | data_stream          |
-| -------------- | ------------------- | ------------------- | -------------------- | -------------------- |
-| WATER_PUMP     | `switch_on`         | `switch_on`         | `STATUS_PUMP_ON`     | `STATUS_PUMP_ON`     |
-| WATER_GATE     | `target_door_level` | `door_level`        | `SENSOR_DOOR_LEVEL`  | `SENSOR_DOOR_LEVEL`  |
-| TRASH_SCREEN   | `trash_screen_on`   | `trash_screen_on`   | `STATUS_SCREEN_ON`   | `STATUS_SCREEN_ON`   |
-| TRASH_CONVEYOR | `trash_conveyor_on` | `trash_conveyor_on` | `STATUS_CONVEYOR_ON` | `STATUS_CONVEYOR_ON` |
+| Device            | Command Field       | ACK Field           | Flow Context         | data_stream          |
+| ----------------- | ------------------- | ------------------- | -------------------- | -------------------- |
+| WATER_PUMP        | `switch_on`         | `switch_on`         | `STATUS_PUMP_ON`     | `STATUS_PUMP_ON`     |
+| WATER_GATE        | `target_door_level` | `door_level`        | `SENSOR_DOOR_LEVEL`  | `SENSOR_DOOR_LEVEL`  |
+| TRASH_SCREEN      | `trash_screen_on`   | `trash_screen_on`   | `STATUS_SCREEN_ON`   | `STATUS_SCREEN_ON`   |
+| TRASH_CONVEYOR    | `trash_conveyor_on` | `trash_conveyor_on` | `STATUS_CONVEYOR_ON` | `STATUS_CONVEYOR_ON` |
+| WATER_PROPULSION  | `switch_on`         | `switch_on`         | `STATUS_PUMP_ON`     | `STATUS_PUMP_ON`     |
 
 **Why This Matters:**
 
@@ -667,18 +669,19 @@ echo '/dev/intranet/store /mnt/data ext4 defaults 0 2' >> /etc/fstab
 
 ## Component Versions
 
-**Current (v4.31.2):**
+**Current (v4.32.0):**
 
 - Command WATER_PUMP: v4.8-TIMESTAMP-FIX-2025-11-28
 - Command WATER_GATE: v4.10-TIMESTAMP-FIX-2025-11-28
 - Command TRASH_SCREEN: v1.4-TIMESTAMP-FIX-2025-11-28
 - Command TRASH_CONVEYOR: v1.4-TIMESTAMP-FIX-2025-11-28
+- Command WATER_PROPULSION: v1.0-WATER-PROPULSION-2026-03-12
 - Command Registry Helper: v1.1-TTL-PERSISTENT-2025-11-13
 - Command Registry Cleanup: v1.0-TTL-CLEANUP-2025-11-13
 - Global Utilities: v1.0-SIMULATION-HELPERS-2025-11-18
 - K8s Manifests: v1.1-RBAC-RELOAD-2026-02-20
 - CCTV Simulator: v1.2-HTTP-RELOAD-2026-02-20 (Python 3.12, 20 config + 11 image + 8 camera + 6 ftp + 3 trigger + 5 reload tests)
-- Web UI: v4.31.2-API-FIXES-2026-02-20 (290 PHPUnit + 30 Playwright tests)
+- Web UI: v4.32.0-WATER-PROPULSION-2026-03-12 (293 PHPUnit + 30 Playwright tests)
 
 ---
 
@@ -715,6 +718,14 @@ mosquitto_pub -h dev.rpro.digitalsmart.city -p 1883 \
   -m '{"id":"test123","status":"CREATED","serial":"STATION999-001-WATERPUMP","stationCode":"STATION999","measurement":"WATER_PUMP","switch_on":1,"timestamp":1234567890}'
 ```
 
+**Test Water Propulsion Command:**
+
+```bash
+mosquitto_pub -h dev.rpro.digitalsmart.city -p 1883 \
+  -t "data_command/station999/propulsion" \
+  -m '{"id":"test456","status":"CREATED","serial":"STATION999-001-PROPULSION","stationCode":"STATION999","measurement":"PROPULSION","switch_on":1,"timestamp":1234567890}'
+```
+
 **Monitor MQTT:**
 
 ```bash
@@ -741,7 +752,7 @@ cd scripts
 ```bash
 cd web-ui
 php artisan test
-# 289 tests, 763 assertions
+# 293 tests, 763 assertions
 ```
 
 **Run Web UI Tests (Playwright):**
@@ -863,7 +874,7 @@ git push origin vX.Y.Z
 **Maintainers:** Development Team @ Digital Smart City
 **Assisted by:** Claude (Anthropic)
 
-**Last Updated:** February 20, 2026
+**Last Updated:** March 12, 2026
 
 ---
 

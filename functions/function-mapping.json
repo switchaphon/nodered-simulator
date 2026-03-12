@@ -34,6 +34,11 @@
     "nodeName": "Command WATER_GATE",
     "group": "8a87f018aeb67d26"
   },
+  "command-water-propulsion.js": {
+    "nodeId": "173df540e57a5cad",
+    "nodeName": "Command WATER_PROPULSION",
+    "group": "8a87f018aeb67d26"
+  },
   "command-water-pump.js": {
     "nodeId": "1f42d26df5a01e57",
     "nodeName": "Command WATER_PUMP",
@@ -104,6 +109,11 @@
     "nodeName": "for \"TRASH_SCREEN\"",
     "group": "0d9b6b916e3f127c"
   },
+  "simulate-water-propulsion.js": {
+    "nodeId": "fa51fdd879fc53b7",
+    "nodeName": "for \"WATER_PROPULSION\"",
+    "group": "0d9b6b916e3f127c"
+  },
   "simulate-water-flow.js": {
     "nodeId": "de8a91fb7a8547cc",
     "nodeName": "for \"WATER_FLOW\"",
@@ -167,6 +177,11 @@
   "testing-trash-screen.js": {
     "nodeId": "c8cf10bfd831932c",
     "nodeName": "for \"TRASH_SCREEN\"",
+    "group": "a6d6bcba881f179b"
+  },
+  "testing-water-propulsion.js": {
+    "nodeId": "f6daae75b5585d54",
+    "nodeName": "for \"WATER_PROPULSION\"",
     "group": "a6d6bcba881f179b"
   },
   "testing-water-flow.js": {

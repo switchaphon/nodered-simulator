@@ -135,6 +135,27 @@ const DEFAULT_TEMPLATES = {
       GPS_LONGITUDE: { min: 104.855, max: 104.856, initial_value: 104.8557971 }
     }
   },
+  WATER_PROPULSION_v1: {
+    template_id: "WATER_PROPULSION_v1",
+    template_name: "Water Propulsion v1",
+    device_type: null,
+    measurement: "PROPULSION",
+    type: null,
+    version: 1,
+    sensors: {
+      SENSOR_TEMP_WATER_COOLANT: { min: 0, max: 85, initial_value: 55 },
+      SENSOR_TEMP_ENGINE: { min: 0, max: 90, initial_value: 55 },
+      SENSOR_ENGINE_SPEED: { min: 0, max: 1800, initial_value: 1200 },
+      SENSOR_BATTERY_VOLTAGE: { min: 0, max: 25.5, initial_value: 24.5 },
+      SENSOR_FUEL_LEVEL: { min: 0, max: 100, initial_value: 85 },
+      SENSOR_OIL_PRESSURE: { min: 0, max: 110, initial_value: 108 },
+      STATUS_PUMP_ON: { min: 0, max: 1, initial_value: 0 },
+      SELECTOR: { min: 0, max: 1, initial_value: "ONLINE" },
+      TURN_OFF: { min: 0, max: 1, initial_value: 0 },
+      GPS_LATITUDE: { min: 15.222, max: 15.223, initial_value: 15.222578 },
+      GPS_LONGITUDE: { min: 104.855, max: 104.856, initial_value: 104.8557971 }
+    }
+  },
   WATER_LEVEL_SENSOR_v1: {
     template_id: "WATER_LEVEL_SENSOR_v1",
     template_name: "Water Level Sensor v1",
